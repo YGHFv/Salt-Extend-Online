@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -239,7 +240,7 @@ private fun Cover(ui: SaltNativeUi, token: String, platform: AccountPlatform, mo
 // Salt's 48px search asset has a 3px outline, equivalent to 1.25dp in its 20dp toolbar slot.
 private const val BUTTON_ICON_STROKE = 1.25f
 
-private enum class HeaderGlyph { SEARCH, ACCOUNT, PLAY, SORT, REFRESH, LAYOUT, BACK, CLOSE, DISCOVER, FAVORITES, SUBSCRIPTIONS }
+private enum class HeaderGlyph { SEARCH, ACCOUNT, PLAY, SORT, REFRESH, LAYOUT, BACK, CLOSE, DISCOVER, FAVORITES, SUBSCRIPTIONS, ALBUMS }
 
 @Composable
 private fun HeaderIcon(ui: SaltNativeUi, label: String, glyph: HeaderGlyph, active: Boolean? = null, click: () -> Unit) {
@@ -311,6 +312,10 @@ private fun HeaderGlyphContent(ui: SaltNativeUi, label: String, glyph: HeaderGly
             val bookmark=PathParser().parsePathString("M 5 3 L 15 3 L 15 18 L 10 14 L 5 18 Z").toPath()
             scale(size.width/20f,size.height/20f,Offset.Zero) {drawPath(bookmark,color,style=Stroke(BUTTON_ICON_STROKE))}
         }
+        HeaderGlyph.ALBUMS -> {
+            drawCircle(color,size.width*0.4f,style=Stroke(line))
+            drawCircle(color,size.width*0.12f,style=Stroke(line))
+        }
         }
     } }
     ui.canvas(Modifier.size(20.dp).semantics {contentDescription=label+"\u56fe\u6807"}, draw, currentComposer)
@@ -366,6 +371,9 @@ private fun AccountHeader(ui: SaltNativeUi, platform: AccountPlatform, login: Ac
                     action {ui.desk().browse(platform,destination);memory.view=destination;memory.localSearch=false;memory.localText=""}
                 }
             }
+            if(platform==AccountPlatform.NETEASE) HeaderIcon(ui,"收藏专辑",HeaderGlyph.ALBUMS,memory.view==Catalog.View.ALBUMS) {
+                action {ui.desk().browse(platform,Catalog.View.ALBUMS);memory.view=Catalog.View.ALBUMS;memory.localSearch=false;memory.localText=""}
+            }
             Spacer(Modifier.padding(horizontal=4.dp).width(1.dp).height(16.dp).background(Color(palette.secondary().toULong()).copy(alpha=0.18f)))
         }
         if(enabled && (catalog?.get("view") as? String).orEmpty().isNotEmpty()) {
@@ -419,7 +427,12 @@ private fun SearchControl(ui: SaltNativeUi, state: TextFieldState, expanded: Boo
             SearchInput(ui,state,inside,Modifier.weight(1f),label,expanded,submit)
             Spacer(Modifier.width(8.dp))
             val description="\u5173\u95ed"+label
-            if(ui.nativeSearchAvailable()) ui.searchClose(Modifier.semantics {contentDescription=description},close,currentComposer)
+            if(ui.nativeSearchAvailable()) Box(Modifier.semantics(mergeDescendants=true) {
+                contentDescription=description
+                onClick {close();true}
+            }) {
+                ui.searchClose(close,currentComposer)
+            }
             else HeaderIcon(ui,description,HeaderGlyph.CLOSE,click=close)
         }
     }
@@ -606,7 +619,7 @@ private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,
     LaunchedEffect(menu) {
         if(menu) {
             if(track)ui.desk().loadSavedPlaylists()
-            ui.desk().loadPlatformPlaylists(token)
+            if(row["album"]!=true)ui.desk().loadPlatformPlaylists(token)
             while(true) {playlists=ui.desk().savedPlaylists();favorites=ui.desk().platformPlaylists(token);delay(100)}
         }
     }
@@ -656,7 +669,7 @@ private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,
     } else if(menu && !track && row["enabled"]==true) {
         ui.onlinePlaylistContextMenu(rememberCursorPositionProvider(),{menu=false},
             {action {ui.desk().playPlaylist(token);memory.localSearch=false;memory.localText=""}},
-            {action {ui.desk().subscribePlaylist(token)}},favorites,currentComposer)
+            {action {ui.desk().subscribePlaylist(token)}},if(row["album"]==true) null else favorites,currentComposer)
     }
     }
 }

@@ -74,7 +74,7 @@ final class SaltContextMenuBindings {
                       io.github.yghfv.saltneri.plugin.library.PlatformPlaylistController.Snapshot state,Composer composer) {
         Function1<Object,Unit> content=scope->{
             invoke(item,scope,(Function0<Unit>)()->{dismiss.invoke();play.run();return Unit.INSTANCE;},true,label("播放全部"));
-            invoke(item,scope,(Function0<Unit>)()->{dismiss.invoke();subscribe.run();return Unit.INSTANCE;},
+            if(state!=null)invoke(item,scope,(Function0<Unit>)()->{dismiss.invoke();subscribe.run();return Unit.INSTANCE;},
                     state.subscriptionKnown() && !state.subscribed(),label(state.subscribed()?"已订阅歌单":"订阅歌单"));
             return Unit.INSTANCE;
         };

@@ -189,7 +189,9 @@ public final class LibraryController implements AutoCloseable {
         Item item = s.rows.get(token); if (item == null || !item.enabled()) throw new IllegalStateException("Stale row"); platform = s.platform;
         if (item.kind() != Kind.TRACK) {
             remember(s); reset(s); s.totalCount = item.count(); s.creator = item.subtitle(); s.title=item.title();
-            load(s,platform==AccountPlatform.APPLEMUSIC || platform==AccountPlatform.KUGOU?new Query(platform,View.FOLDER,1,1,0,"",false,Sort.DEFAULT,item.target()):new Query(platform,item.kind() == Kind.COLLECTION ? View.COLLECTION : View.FOLDER,Long.parseLong(item.target()),1,item.owner()));
+            load(s,platform==AccountPlatform.NETEASE && item.target().startsWith("albums/")
+                    ?new Query(platform,View.FOLDER,Long.parseLong(item.target().substring(7)),1,0,"",false,Sort.DEFAULT,item.target())
+                    :platform==AccountPlatform.APPLEMUSIC || platform==AccountPlatform.KUGOU?new Query(platform,View.FOLDER,1,1,0,"",false,Sort.DEFAULT,item.target()):new Query(platform,item.kind() == Kind.COLLECTION ? View.COLLECTION : View.FOLDER,Long.parseLong(item.target()),1,item.owner()));
         } else prepare.accept(new OnlinePlaybackController.Target(platform,item.target()));
     }
     private void remember(State s) {
@@ -301,6 +303,7 @@ public final class LibraryController implements AutoCloseable {
     private static Map<String,Object> presentRow(State s,String token,Item item) {
         Map<String,Object> row=new HashMap<>();
         row.put("token",token); row.put("kind",item.kind().name()); row.put("title",item.title());
+        row.put("album",s.platform==AccountPlatform.NETEASE && item.kind()==Kind.FOLDER && item.target().startsWith("albums/"));
         row.put("subtitle",item.subtitle().isEmpty() ? (s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_COLLECTIONS)?s.authorName:s.creator) : item.subtitle());
         row.put("count",item.count()); row.put("enabled",item.enabled()); row.put("author",s.platform==AccountPlatform.BILIBILI && item.owner()>0);
         row.put("collection",""); row.put("updated",Catalog.updated(item.updatedAt())); row.put("playCount",Catalog.plays(item.playCount()));

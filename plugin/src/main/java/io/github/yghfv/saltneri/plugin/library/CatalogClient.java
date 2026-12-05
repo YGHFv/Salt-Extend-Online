@@ -57,12 +57,12 @@ public final class CatalogClient {
         if(query.platform()==AccountPlatform.APPLEMUSIC)return new AppleMusicCatalog(account,clock,appleHttp).load(query,request);
         if(query.platform()==AccountPlatform.QQMUSIC) return new QqMusicCatalog(account,clock,opener::open,qqRecommendations).load(query,request);
         boolean discover = query.view() == View.DISCOVER || query.view() == View.MUSIC_HOT || query.view() == View.MUSIC_ORIGINAL || query.view()==View.NEW_SONGS;
-        boolean personal = query.view() == View.MINE || query.view() == View.SAVED || query.view()==View.DAILY || query.view()==View.PERSONAL_RADIO
+        boolean personal = query.view() == View.MINE || query.view() == View.SAVED || query.view()==View.ALBUMS || query.view()==View.DAILY || query.view()==View.PERSONAL_RADIO
                 || query.view()==View.PERSONAL_PLAYLISTS || query.platform() == AccountPlatform.BILIBILI && !discover;
         if (personal && (account == null || account.platform() != query.platform())) {
             Stage stage = query.platform() == AccountPlatform.BILIBILI
                     ? query.view() == View.SEARCH ? Stage.BILI_SEARCH : query.view() == View.MINE ? Stage.BILI_CREATED : query.view() == View.SAVED ? Stage.BILI_SAVED : Stage.BILI_CONTENTS
-                    : query.view()==View.MINE || query.view()==View.SAVED?Stage.NET_PLAYLISTS:Stage.NET_DISCOVER;
+                    : query.view()==View.ALBUMS?Stage.NET_ALBUMS:query.view()==View.MINE || query.view()==View.SAVED?Stage.NET_PLAYLISTS:Stage.NET_DISCOVER;
             throw CatalogFailure.of(stage, Reason.LOGIN_REQUIRED);
         }
         try (CatalogHttp http = new CatalogHttp(query.platform(), discover ? null : account, clock, opener,sessions)) {
@@ -204,6 +204,7 @@ public final class CatalogClient {
         catch(Exception error) { throw new IOException("Catalog batch failed"); }
     }
     private Page netease(Query query, CatalogHttp http, RequestScope request) throws IOException {
+        if(query.view()==View.ALBUMS) return neteaseAlbums(query,http,request);
         if(query.view()==View.DAILY || query.view()==View.PERSONAL_RADIO || query.view()==View.PERSONAL_PLAYLISTS || query.view()==View.NEW_SONGS)
             return netRecommendations.load(account,query,clock,request,()->neteaseRecommendationBatch(query,http,request));
         if (query.view() == View.SEARCH) {
@@ -309,7 +310,58 @@ public final class CatalogClient {
         }
         return List.copyOf(items);
     }
+    private Page neteaseAlbums(Query query,CatalogHttp http,RequestScope request) throws IOException {
+        String csrf=http.csrf(request);
+        var root=success(http.json(URI.create("https://music.163.com/weapi/album/sublist?csrf_token="+encode(csrf)),
+                NeteaseWeapi.form(Map.of("limit",20,"offset",(query.page()-1)*20,"total",true,"csrf_token",csrf)),request),200,http.stage());
+        if(!root.containsKey("data")) throw invalid();
+        var rows=bounded(arrayOrEmpty(root.get("data")),1000);
+        var items=new ArrayList<Item>();var seen=new HashSet<Long>();
+        for(Object value:rows.subList(0,Math.min(20,rows.size()))) {
+            if(!(value instanceof Map<?,?>))continue;
+            var album=object(value);long albumId=optionalNumber(album.get("id"),0);String title=display(album.get("name"));
+            if(albumId<=0 || title.isBlank() || !seen.add(albumId))continue;
+            var artists=new ArrayList<String>();
+            if(album.get("artists") instanceof List<?>) for(Object artist:bounded(array(album.get("artists")),64)) {
+                if(artist instanceof Map<?,?> person) {String name=display(person.get("name"));if(!name.isBlank())artists.add(name);}
+            }
+            if(artists.isEmpty() && album.get("artist") instanceof Map<?,?> artist) {
+                String name=display(artist.get("name"));if(!name.isBlank())artists.add(name);
+            }
+            items.add(new Item(Kind.FOLDER,"albums/"+albumId,title,String.join(" / ",artists),
+                    Math.max(-1,optionalNumber(alias(album,"size","songCount"),-1)),true,
+                    firstCover(AccountPlatform.NETEASE,album,"picUrl","coverImgUrl")));
+        }
+        long total=optionalNumber(root.get("count"),-1);
+        boolean more=query.page()<500 && (rows.size()>20 || flag(alias(root,"hasMore","more"),total>=0?query.page()*20L<total:rows.size()==20));
+        if(more && total>=0 && total<=query.page()*20L)total=-1;
+        return page("收藏专辑",items,more,total);
+    }
+    private Map<String,Object> neteaseAlbum(long id,CatalogHttp http,RequestScope request) throws IOException {
+        var root=success(http.json(URI.create("https://music.163.com/api/v1/album/"+id),null,request),200,http.stage());
+        if(id(object(root.get("album")).get("id"))!=id)throw invalid();
+        return root;
+    }
+    private CollectionContents neteaseAlbumContents(Query query,CatalogHttp http,RequestScope request,boolean full) throws IOException {
+        var root=neteaseAlbum(query.folder(),http,request);var album=object(root.get("album"));
+        var songs=bounded(array(root.get("songs")),10000);
+        var items=new ArrayList<Item>();var seen=new HashSet<Long>();
+        int offset=(query.page()-1)*20;
+        for(int index=0;index<songs.size();index++) {
+            request.check();var song=object(songs.get(index));
+            if(!seen.add(id(song.get("id"))))throw invalid();
+            if(!full && (index<offset || index>=offset+20))continue;
+            Item item=neteaseSong(song);
+            URI cover=item.cover()==null?firstCover(AccountPlatform.NETEASE,album,"picUrl","coverImgUrl"):item.cover();
+            items.add(new Item(item.kind(),item.target(),item.title(),item.subtitle(),item.count(),item.enabled(),cover));
+        }
+        long declared=optionalNumber(alias(album,"size","songCount"),songs.size());
+        // Do not submit a silently truncated album as a complete queue.
+        if(declared>songs.size())throw invalid();
+        return new CollectionContents(display(album.get("name")),items,songs.size());
+    }
     private CollectionContents neteaseFolder(Query query,CatalogHttp http,RequestScope request,boolean full) throws IOException {
+            if(!query.resource().isEmpty())return neteaseAlbumContents(query,http,request,full);
             Map<String, Object> root = success(http.json(URI.create("https://music.163.com/api/v6/playlist/detail"), form(Map.of("id", Long.toString(query.folder()), "n", full ? "100" : query.page() == 1 ? "20" : "0", "s", "0")), request), 200, http.stage());
             Map<String, Object> list = object(root.get("playlist")); if (id(list.get("id")) != query.folder()) throw invalid();
             List<Object> ids = array(list.get("trackIds")); if (ids.size() > 10000) throw invalid();
@@ -391,6 +443,14 @@ public final class CatalogClient {
     /** Lazy artwork-only lookup. No audio URL, queue, or recursive fallback; same account and HTTPS policy. */
     public URI neteaseCover(Item item,RequestScope request) throws IOException {
         if(item.kind()!=Kind.TRACK && item.kind()!=Kind.FOLDER) return null;
+        if(item.kind()==Kind.FOLDER && item.target().matches("albums/[1-9][0-9]{0,18}")) {
+            try(var http=new CatalogHttp(AccountPlatform.NETEASE,account,clock,opener)) {
+                if(account!=null)http.verify(request);
+                long albumId;
+                try {albumId=Long.parseLong(item.target().substring(7));}catch(NumberFormatException error){throw invalid();}
+                return firstCover(AccountPlatform.NETEASE,object(neteaseAlbum(albumId,http,request).get("album")),"picUrl","coverImgUrl");
+            }
+        }
         long target;
         try { target=Long.parseLong(item.target()); } catch(NumberFormatException error) {throw invalid();}
         if(target<=0) throw invalid();
@@ -640,6 +700,7 @@ public final class CatalogClient {
             case MUSIC_ORIGINAL -> "\u97f3\u4e50\u539f\u521b\u699c";
             case MINE -> query.platform() == AccountPlatform.BILIBILI ? "\u6536\u85cf" : "\u6211\u7684\u6b4c\u5355";
             case SAVED -> "\u8ba2\u9605";
+            case ALBUMS -> "收藏专辑";
             case AUTHOR_VIDEOS -> "Videos";
             case AUTHOR_COLLECTIONS -> "Collections";
             case FOLDER, COLLECTION -> throw new IllegalArgumentException("Folder title comes from its contents");

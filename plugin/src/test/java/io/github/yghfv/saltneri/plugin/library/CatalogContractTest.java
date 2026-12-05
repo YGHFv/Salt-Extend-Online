@@ -45,6 +45,8 @@ public final class CatalogContractTest {
         String personal = "{\"code\":200,\"more\":true,\"playlist\":[{\"id\":10,\"name\":\"Liked\",\"trackCount\":22,\"creator\":{\"userId\":42,\"nickname\":\"Fixture creator\"},\"specialType\":5},{\"id\":11,\"name\":\"Mine\",\"creator\":{\"userId\":42,\"nickname\":\"Fixture creator\"}},{\"id\":12,\"name\":\"Saved\",\"creator\":{\"userId\":99},\"subscribed\":true}]}";
         String detail = "{\"code\":200,\"playlist\":{\"id\":10,\"name\":\"Playlist\",\"trackIds\":[{\"id\":1},{\"id\":2},{\"id\":3}]}}";
         String songs = "{\"code\":200,\"songs\":[{\"id\":2,\"name\":\"Paid\",\"fee\":1,\"dt\":120000,\"ar\":[]},{\"id\":1,\"name\":\"Free\",\"fee\":0,\"duration\":120000,\"artists\":[{\"name\":\"Artist\"}]}]}";
+        String albums="{\"code\":200,\"count\":0,\"hasMore\":false,\"data\":[]}";
+        String album="{\"code\":200,\"album\":{\"id\":10,\"name\":\"Album\"},\"songs\":[]}";
         String netSearch = "{\"code\":200,\"result\":{\"songCount\":21,\"songs\":["
                 + "{\"id\":1,\"name\":\"Free\",\"fee\":0,\"dt\":120000,\"ar\":[{\"name\":\"A\"},{\"name\":\"B\"}],\"al\":{\"picUrl\":\"http://p1.music.126.net/cover.jpg\"}},"
                 + "{\"id\":2,\"name\":\"Paid\",\"fee\":1,\"duration\":180000,\"artists\":[{\"name\":\"Legacy artist\"}],\"album\":{\"picUrl\":\"https://p2.music.126.net/legacy.jpg\"}},"
@@ -71,6 +73,7 @@ public final class CatalogContractTest {
                 case "/x/web-interface/nav" -> "{\"code\":0,\"data\":{\"isLogin\":true,\"mid\":" + identity + ",\"wbi_img\":{\"img_url\":\"https://i0.hdslb.com/bfs/wbi/abcdefghijklmnopqrstuvwxyz012345.png\",\"sub_url\":\"https://i0.hdslb.com/bfs/wbi/012345abcdefghijklmnopqrstuvwxyz.png\"}}}";
                 case "/weapi/personalized/playlist" -> discovery; case "/weapi/user/playlist" -> personal;
                 case "/api/v6/playlist/detail" -> detail; case "/api/song/detail" -> songs;
+                case "/weapi/album/sublist" -> albums; case "/api/v1/album/10" -> album;
                 case "/weapi/cloudsearch/get/web" -> netSearch;
                 case "/x/v3/fav/folder/created/list", "/x/v3/fav/folder/collected/list" -> created;
                 case "/x/v3/fav/resource/list" -> resources;

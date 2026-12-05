@@ -435,7 +435,7 @@ public final class SaltNativeUi implements AutoCloseable {
     public androidx.compose.animation.ContentTransform searchTransition(androidx.compose.animation.AnimatedContentTransitionScope<Boolean> scope) {
         return search.transition(scope);
     }
-    public void searchClose(Modifier modifier, Function0<kotlin.Unit> action, Composer composer) { search.close(modifier, action, composer); }
+    public void searchClose(Function0<kotlin.Unit> action, Composer composer) { search.close(action, composer); }
     public byte[] cover(String token) {
         if (!available()) return null;
         return covers.requestSource(token, desk.cover(token), scope -> desk.resolveCover(token, scope), scope -> desk.fallbackCover(token, scope),

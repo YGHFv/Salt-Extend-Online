@@ -130,6 +130,7 @@ public final class PlatformPlaylistGateway implements PlatformPlaylistController
         requireAccount(account,request);return Set.copyOf(ids);
     }
     public boolean subscribed(AccountCredentials account,Item item,RequestScope request) throws IOException {
+        if(account.platform()==AccountPlatform.NETEASE && item.target().startsWith("albums/"))throw new IllegalArgumentException("Playlist required");
         if(account.platform()==AccountPlatform.APPLEMUSIC)return item.target().startsWith("playlists/p.") || item.target().startsWith("albums/");
         for(View view:List.of(View.MINE,View.SAVED))for(Item list:lists(account,view,request))
             if(list.kind()==item.kind() && list.target().equals(item.target()))return true;

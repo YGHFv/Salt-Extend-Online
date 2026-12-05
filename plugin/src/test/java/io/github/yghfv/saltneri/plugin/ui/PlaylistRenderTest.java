@@ -86,11 +86,19 @@ public final class PlaylistRenderTest {
                 if(top<0) top=bounds.getTop()+bounds.getBottom();
                 check(bounds.getLeft()>=right && bounds.getRight()<=pixels.getWidth() && Math.abs(bounds.getTop()+bounds.getBottom()-top)<=1);
                 right=bounds.getRight();
-                int ink=0;
+                int ink=0, blue=0;
                 for(int y=Math.max(0,(int)bounds.getTop());y<Math.min(pixels.getHeight(),(int)bounds.getBottom());y++)
-                    for(int x=Math.max(0,(int)bounds.getLeft());x<Math.min(pixels.getWidth(),(int)bounds.getRight());x++)
-                        if((pixels.getRGB(x,y)>>>24)>(expanded?32:200)) ink++;
-                check(ink>20*density*density);
+                    for(int x=Math.max(0,(int)bounds.getLeft());x<Math.min(pixels.getWidth(),(int)bounds.getRight());x++) {
+                        int pixel=pixels.getRGB(x,y);
+                        if((pixel>>>24)>(expanded?32:200)) {
+                            ink++;
+                            if((pixel&255)-((pixel>>>16)&255)>40 && (pixel&255)-((pixel>>>8)&255)>20)blue++;
+                        }
+                    }
+                // Native close is a thin cross over glass; this offscreen fixture has no wallpaper.
+                if(ink<=(expanded?10:20)*density*density) throw new AssertionError("Toolbar ink: "+label+", expanded="+expanded+", density="+density+", ink="+ink+", bounds="+bounds);
+                checks++;
+                if(expanded)check(blue==0);
             }
         }
     }

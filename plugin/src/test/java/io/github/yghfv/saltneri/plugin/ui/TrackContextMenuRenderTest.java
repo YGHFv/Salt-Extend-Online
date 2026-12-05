@@ -31,7 +31,7 @@ public final class TrackContextMenuRenderTest {
         var inserted=new java.util.concurrent.CopyOnWriteArrayList<OnlinePlaybackController.QueueAction>();
         var played=new AtomicInteger(); var armed=new AtomicBoolean();
         var saved=new AtomicInteger();
-        var favoriteSaved=new AtomicInteger();var subscriptions=new AtomicInteger();var playlistPlayed=new AtomicInteger();
+        var favoriteSaved=new AtomicInteger();var subscriptions=new AtomicInteger();var playlistPlayed=new AtomicInteger();var subscriptionReads=new AtomicInteger();
         var accounts=new EnumMap<AccountPlatform,AccountCredentials>(AccountPlatform.class);
         for(var platform:AccountPlatform.values()) {
             var jar=new ScopedCookies(platform,clock);jar.accept(platform.accountUri(),List.of(platform.loginCookie()+"=fixture; Path=/; Secure"));
@@ -53,7 +53,10 @@ public final class TrackContextMenuRenderTest {
             return new OnlinePlaybackController.Audio(qq?TrackKey.qqmusic(target.id()):net?TrackKey.netease(target.id()):TrackKey.bilibili(target.id(),123),new Metadata("Fixture track","Artist","",""),
                     new MediaLease(qq?MediaLease.Platform.QQMUSIC:net?MediaLease.Platform.NETEASE:MediaLease.Platform.BILIBILI,URI.create(qq?"https://dl.stream.qqmusic.qq.com/fixture":net?"https://m7.music.126.net/fixture":"https://test.bilivideo.com/fixture"),Map.of(),scope,expiry,4096),expiry);
         }); var library=new LibraryController(accounts::get,()->true,t->{},()->player.invalidate("Navigation"),clock,a->(query,quality,scope,request)->{
-            requests.incrementAndGet(); return new Catalog.Page("Fixture list",List.of(
+            requests.incrementAndGet();
+            if(query.view()==Catalog.View.ALBUMS)return new Catalog.Page("Albums",List.of(
+                    new Catalog.Item(Catalog.Kind.FOLDER,"albums/77","Fixture album","Artist",2,true)),false,clock.instant().plusSeconds(300),1);
+            return new Catalog.Page("Fixture list",List.of(
                     new Catalog.Item(Catalog.Kind.TRACK,query.platform()==AccountPlatform.QQMUSIC?"00123456789abc":query.platform()==AccountPlatform.KUGOU?"A".repeat(32):
                             query.platform()==AccountPlatform.APPLEMUSIC?"us:123":query.platform()==AccountPlatform.NETEASE?"123":"BV17x411w7KC","Fixture track","Artist",1000,true),
                     new Catalog.Item(Catalog.Kind.FOLDER,"77","Fixture folder","Artist",2,true)),false,clock.instant().plusSeconds(300),1);
@@ -65,7 +68,7 @@ public final class TrackContextMenuRenderTest {
             public Set<String> members(AccountCredentials a,PlatformPlaylistController.Choice c,io.github.yghfv.saltneri.plugin.net.RequestScope r){
                 return c.id().equals("10")?Set.of("123","00123456789abc","BV17x411w7KC","A".repeat(32),"us:123"):Set.of();
             }
-            public boolean subscribed(AccountCredentials a,Catalog.Item item,io.github.yghfv.saltneri.plugin.net.RequestScope r){return false;}
+            public boolean subscribed(AccountCredentials a,Catalog.Item item,io.github.yghfv.saltneri.plugin.net.RequestScope r){subscriptionReads.incrementAndGet();return false;}
             public void add(AccountCredentials a,Catalog.Item item,PlatformPlaylistController.Choice c,io.github.yghfv.saltneri.plugin.net.RequestScope r){
                 check(c.id().equals("11"),"Wrong platform playlist");favoriteSaved.incrementAndGet();
             }
@@ -134,6 +137,15 @@ public final class TrackContextMenuRenderTest {
                             int fullPlay=playlistPlayed.get();
                             secondary(scene,"Fixture folder");NavigationUiRenderTest.choiceClick(scene,"播放全部");render(scene);
                             check(playlistPlayed.get()==fullPlay+1,"Playlist menu did not submit complete playback");
+                            if(platform==AccountPlatform.NETEASE) {
+                                desk.browse(platform,Catalog.View.ALBUMS);render(scene);
+                                int reads=subscriptionReads.get(), writes=subscriptions.get(), albumsPlayed=playlistPlayed.get();
+                                secondary(scene,"Fixture album");
+                                check(find(scene,"播放全部",SemanticsActions.INSTANCE.getOnClick())!=null,"Album play command missing");
+                                check(find(scene,"订阅歌单",null)==null && subscriptionReads.get()==reads,"Album exposed playlist subscription");
+                                NavigationUiRenderTest.choiceClick(scene,"播放全部");render(scene);
+                                check(playlistPlayed.get()==albumsPlayed+1 && subscriptions.get()==writes,"Album playback changed subscriptions");
+                            }
                         } catch(Exception error) {throw new AssertionError(error);}
                         finally {scene.close();}
                     });

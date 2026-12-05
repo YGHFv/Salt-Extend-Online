@@ -19,8 +19,59 @@ public final class NeteaseCatalogCompatibilityTest {
         return "{\"id\":"+id+",\"name\":\"Song\",\"fee\":0,\"dt\":120000,\"ar\":[{\"name\":\"Artist\"}],\"al\":{\"picUrl\":\""+picture+"\"}}";
     }
     public static void main(String[] args) throws Exception {
-        personal(); inline(); radar(); artwork(); revoke();
-        System.out.println("PASS: "+checks+" NetEase partial creator/labels/paging/radar duplicate alg/inline metadata/artwork-only recovery and revocation checks; fake HTTP only");
+        personal(); albums(); inline(); radar(); artwork(); revoke();
+        System.out.println("PASS: "+checks+" NetEase collected albums/partial creator/labels/paging/radar duplicate alg/inline metadata/artwork-only recovery and revocation checks; fake HTTP only");
+    }
+    private static void albums() throws Exception {
+        var account=account(AccountPlatform.NETEASE);Fixture f=new Fixture();
+        Query shelf=new Query(AccountPlatform.NETEASE,View.ALBUMS,0,1);
+        Query contents=new Query(AccountPlatform.NETEASE,View.FOLDER,10,1,0,"",false,Sort.DEFAULT,"albums/10");
+        try {
+            safeFailure(()->f.load(shelf,null),CatalogFailure.Stage.NET_ALBUMS,CatalogFailure.Reason.LOGIN_REQUIRED,null);checks++;
+            check(f.requests.isEmpty());
+            f.albums="""
+                {"code":200,"count":21,"hasMore":true,"data":[
+                  {"id":10,"name":"Album","size":25,"artists":[{"name":"A"},{"name":"B"}],"picUrl":"https://p2.music.126.net/fixture.jpg"},
+                  {"id":10,"name":"Duplicate"},null,{"id":0,"name":"Deleted"}]}
+                """;
+            var page=f.load(shelf,account);
+            check(page.items().size()==1 && page.hasMore() && page.totalPages()==2);
+            Item album=page.items().getFirst();check(album.target().equals("albums/10") && album.subtitle().equals("A / B") && album.count()==25 && COVER.equals(album.cover()));
+            f.albums=f.albums.replace("\"hasMore\":true","\"hasMore\":false");
+            check(!f.load(new Query(AccountPlatform.NETEASE,View.ALBUMS,0,2),account).hasMore());
+            var songs=new ArrayList<String>();for(int i=1;i<=25;i++)songs.add(song(i,""));
+            f.album="{\"code\":200,\"album\":{\"id\":10,\"name\":\"Album\",\"size\":25,\"picUrl\":\""+COVER+"\"},\"songs\":["+String.join(",",songs)+"]}";
+            var first=f.load(contents,account);
+            check(first.items().size()==20 && first.hasMore() && first.totalCount()==25 && COVER.equals(first.items().getFirst().cover()));
+            var last=f.load(new Query(AccountPlatform.NETEASE,View.FOLDER,10,2,0,"",false,Sort.DEFAULT,"albums/10"),account);
+            check(last.items().size()==5 && !last.hasMore() && last.items().getFirst().target().equals("21"));
+            try(var request=new RequestScope(()->true)) {
+                var client=new CatalogClient(account,CLOCK,f);
+                var all=client.loadAll(contents,request);check(all.items().size()==25 && all.items().getLast().target().equals("25"));
+                check(COVER.equals(client.neteaseCover(album,request)));
+            }
+            try(var library=new LibraryController(p->p==AccountPlatform.NETEASE?account:null,()->true,t->{},()->{},CLOCK,
+                    a->(q,k,s,r)->new CatalogClient(a,CLOCK,f).load(q,r))) {
+                library.pageLimit(20);library.browse(AccountPlatform.NETEASE,View.ALBUMS);String token=row(library);
+                check(Boolean.TRUE.equals(((Map<?,?>)((List<?>)library.snapshot().get("items")).getFirst()).get("album")));
+                library.choose(token);row(library);check(library.snapshot().get("view").equals("FOLDER"));
+                library.turn(1);row(library);check(((List<?>)library.snapshot().get("items")).size()==5);
+                library.requestPlaylist();LibraryController.Playlist queue=null;
+                for(int i=0;i<400 && queue==null;i++){queue=library.takePlaylist();Thread.sleep(5);}
+                check(queue!=null && queue.items().size()==25);
+                library.back();row(library);check(library.snapshot().get("view").equals("ALBUMS"));
+                library.accountChanged(AccountPlatform.NETEASE);fails(()->library.choose(token));checks++;
+            }
+            check(f.requests.stream().noneMatch(r->r.getURL().getPath().equals("/api/v6/playlist/detail")));
+            f.album=f.album.replace("\"size\":25","\"size\":26");
+            safeFailure(()->f.load(contents,account),CatalogFailure.Stage.NET_CONTENTS,CatalogFailure.Reason.RESPONSE,null);checks++;
+            f.album=f.album.replace("\"id\":10","\"id\":11");fails(()->f.load(contents,account));checks++;
+            f.albums="{\"code\":200,\"data\":null,\"count\":0}";check(f.load(shelf,account).items().isEmpty());
+            f.albums="{\"code\":200}";safeFailure(()->f.load(shelf,account),CatalogFailure.Stage.NET_ALBUMS,CatalogFailure.Reason.RESPONSE,null);checks++;
+            f.albums="{\"code\":301,\"message\":\"SECRET\"}";safeFailure(()->f.load(shelf,account),CatalogFailure.Stage.NET_ALBUMS,CatalogFailure.Reason.API,301L);checks++;
+            fails(()->new Query(AccountPlatform.BILIBILI,View.ALBUMS,0,1));checks++;
+            fails(()->new Query(AccountPlatform.NETEASE,View.FOLDER,10,1,0,"",false,Sort.DEFAULT,"albums/11"));checks++;
+        } finally {account.retire();}
     }
     private static void personal() throws Exception {
         var account=account(AccountPlatform.NETEASE);

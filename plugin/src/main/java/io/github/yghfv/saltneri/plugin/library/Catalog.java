@@ -7,7 +7,7 @@ import java.util.List;
 public final class Catalog {
     private static final java.time.format.DateTimeFormatter DATE=java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(java.time.ZoneId.of("Asia/Shanghai"));
     private Catalog() { }
-    public enum View { DISCOVER, DAILY, PERSONAL_RADIO, PERSONAL_PLAYLISTS, NEW_SONGS, MUSIC_HOT, MUSIC_ORIGINAL, MINE, SAVED, FOLDER, COLLECTION, SEARCH, AUTHOR_VIDEOS, AUTHOR_COLLECTIONS }
+    public enum View { DISCOVER, DAILY, PERSONAL_RADIO, PERSONAL_PLAYLISTS, NEW_SONGS, MUSIC_HOT, MUSIC_ORIGINAL, MINE, SAVED, ALBUMS, FOLDER, COLLECTION, SEARCH, AUTHOR_VIDEOS, AUTHOR_COLLECTIONS }
     public enum Kind { FOLDER, COLLECTION, TRACK }
     public enum Sort { DEFAULT, REVERSE, TITLE, ARTIST, DURATION, PLAY_COUNT }
     public record Query(AccountPlatform platform, View view, long folder, int page, long owner, String keyword, boolean reverse, Sort order, String resource) {
@@ -19,10 +19,12 @@ public final class Catalog {
         public Query {
             resource=resource==null?"":resource;
             if(!resource.isEmpty() && (view!=View.FOLDER || !(platform==AccountPlatform.APPLEMUSIC && resource.matches("(albums|playlists)/[A-Za-z0-9.-]{1,128}")
-                    || platform==AccountPlatform.KUGOU && KugouCatalog.validCollection(resource))))throw new IllegalArgumentException("Invalid library resource");
+                    || platform==AccountPlatform.KUGOU && KugouCatalog.validCollection(resource)
+                    || platform==AccountPlatform.NETEASE && resource.equals("albums/"+folder))))throw new IllegalArgumentException("Invalid library resource");
             if(platform==AccountPlatform.APPLEMUSIC && view==View.FOLDER && resource.isEmpty())throw new IllegalArgumentException("Missing Apple library resource");
             keyword = keyword == null ? "" : keyword.strip();
             if (platform == null || view == null || page < 1 || page > 500
+                    || view == View.ALBUMS && platform != AccountPlatform.NETEASE
                     || (view == View.MUSIC_HOT || view == View.MUSIC_ORIGINAL) && platform != AccountPlatform.BILIBILI
                     || (view == View.DAILY || view == View.PERSONAL_RADIO) && platform != AccountPlatform.QQMUSIC && platform != AccountPlatform.NETEASE
                     || (view == View.PERSONAL_PLAYLISTS || view == View.NEW_SONGS) && platform != AccountPlatform.NETEASE

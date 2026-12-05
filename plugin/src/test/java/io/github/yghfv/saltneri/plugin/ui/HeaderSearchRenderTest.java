@@ -313,6 +313,10 @@ public final class HeaderSearchRenderTest {
                             queried.set(null);
                             var setText=SemanticsActions.INSTANCE.getSetText();
                             if(find(scene,null,setText)!=null) click(scene,"\u5173\u95ed\u641c\u7d22\u7f51\u6613\u4e91");
+                            click(scene,"收藏专辑");
+                            check(queried.get().platform()==AccountPlatform.NETEASE && queried.get().view()==Catalog.View.ALBUMS);
+                            var albums=find(scene,"收藏专辑",SemanticsActions.INSTANCE.getOnClick()).getBoundsInRoot();
+                            check(albums.getLeft()>=0 && albums.getRight()<=width);
                             click(scene,"\u641c\u7d22\u7f51\u6613\u4e91");
                             var field=find(scene,null,setText); check(field!=null);
                             var icon=find(scene,"\u5173\u95ed\u641c\u7d22\u7f51\u6613\u4e91",SemanticsActions.INSTANCE.getOnClick()).getBoundsInRoot();

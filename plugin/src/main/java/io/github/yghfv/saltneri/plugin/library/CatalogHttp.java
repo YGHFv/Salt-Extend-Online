@@ -19,7 +19,7 @@ public final class CatalogHttp implements AutoCloseable {
             "/x/space/wbi/arc/search", "/x/polymer/web-space/seasons_series_list",
             "/x/copyright-music-publicity/toplist/all_period", "/x/copyright-music-publicity/toplist/music_list");
     private static final Set<String> NET = Set.of("/weapi/personalized/playlist", "/weapi/user/playlist", "/api/v6/playlist/detail", "/api/song/detail", "/weapi/cloudsearch/get/web",
-            "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource", "/weapi/v1/radio/get", "/weapi/personalized/newsong");
+            "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource", "/weapi/v1/radio/get", "/weapi/personalized/newsong", "/weapi/album/sublist");
     private final Opener opener;
     private final ScopedCookies cookies;
     private final AccountCredentials account;
@@ -111,7 +111,8 @@ public final class CatalogHttp implements AutoCloseable {
         stage = endpoint(uri.getPath());
         boolean allowed = platform == AccountPlatform.BILIBILI ? (("api.bilibili.com".equals(uri.getHost()) && BILI.contains(uri.getPath()))
                 || "app.bilibili.com".equals(uri.getHost()) && "/x/v2/rank/region".equals(uri.getPath())) && form == null
-                : "music.163.com".equals(uri.getHost()) && NET.contains(uri.getPath()) && (form == null) == uri.getPath().equals("/api/song/detail");
+                : "music.163.com".equals(uri.getHost()) && (NET.contains(uri.getPath()) && (form == null) == uri.getPath().equals("/api/song/detail")
+                    || uri.getPath().matches("/api/v1/album/[1-9][0-9]{0,18}") && form==null);
         if (!allowed || !"https".equals(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getRawFragment() != null || (uri.getPort() != -1 && uri.getPort() != 443)) throw CatalogFailure.of(stage, Reason.POLICY);
         check(request); HttpURLConnection connection = open(uri, form); request.attach(connection);
         try {
@@ -131,6 +132,7 @@ public final class CatalogHttp implements AutoCloseable {
         catch (IOException error) { throw CatalogFailure.wrap(stage, Reason.NETWORK, error); }
     }
     private static Stage endpoint(String path) {
+        if(path.matches("/api/v1/album/[1-9][0-9]{0,18}"))return Stage.NET_CONTENTS;
         return switch (path) {
             case "/x/v3/fav/folder/created/list" -> Stage.BILI_CREATED;
             case "/x/v3/fav/folder/collected/list" -> Stage.BILI_SAVED;
@@ -142,6 +144,7 @@ public final class CatalogHttp implements AutoCloseable {
             case "/weapi/personalized/playlist", "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource",
                     "/weapi/v1/radio/get", "/weapi/personalized/newsong" -> Stage.NET_DISCOVER;
             case "/weapi/user/playlist" -> Stage.NET_PLAYLISTS;
+            case "/weapi/album/sublist" -> Stage.NET_ALBUMS;
             case "/api/v6/playlist/detail" -> Stage.NET_CONTENTS;
             case "/api/song/detail" -> Stage.NET_SONGS;
             case "/weapi/cloudsearch/get/web" -> Stage.NET_SEARCH;
