@@ -67,6 +67,9 @@ import io.github.yghfv.saltneri.plugin.auth.AccountLoginController
 import io.github.yghfv.saltneri.plugin.library.Catalog
 import io.nayuki.qrcodegen.QrCode
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.collect
 
 /** Compiled with the host Kotlin/Compose ABI; only private bindings use reflection. */
@@ -186,14 +189,34 @@ private fun PageButton(ui: SaltNativeUi,label: String,enabled: Boolean,click: ()
 }
 
 @Composable
+private fun decodedThumbnail(ui: SaltNativeUi, png: ByteArray?): SaltNativeUi.Thumbnail? {
+    var image by remember(ui,png) { mutableStateOf<SaltNativeUi.Thumbnail?>(null) }
+    LaunchedEffect(ui,png) {
+        if(png==null)return@LaunchedEffect
+        var owned: SaltNativeUi.Thumbnail?=null
+        try {
+            withContext(Dispatchers.Default) {
+                // Retain ownership even if cancellation wins the return to the UI dispatcher.
+                owned=try {ui.thumbnail(png)} catch (_: Exception) {null}
+            }
+            image=owned
+            awaitCancellation()
+        } finally {
+            image=null
+            owned?.close()
+        }
+    }
+    return image
+}
+
+@Composable
 private fun Cover(ui: SaltNativeUi, token: String, platform: AccountPlatform, mode: CoverMode, card: Boolean = false, stats: Map<*,*>? = null) {
     var png by remember(ui,token) { mutableStateOf(ui.cover(token)) }
     LaunchedEffect(ui, token) {
         var attempts=0
         while (true) { png = ui.cover(token); if (png != null) break; delay(if(attempts++<10) 100 else 500) }
     }
-    val thumbnail = remember(png) { png?.let { try { ui.thumbnail(it) } catch (_: Exception) { null } } }
-    DisposableEffect(thumbnail) { onDispose { thumbnail?.close() } }
+    val thumbnail = decodedThumbnail(ui,png)
     val ratio=if(platform==AccountPlatform.BILIBILI) 16f/9f else 1f
     val frame=if(card) Modifier.fillMaxWidth().aspectRatio(if(mode==CoverMode.FIT) ratio else 1f)
         else Modifier.width(coverWidth(platform,mode)).height(48.dp)
@@ -329,8 +352,7 @@ private fun AccountHeader(ui: SaltNativeUi, platform: AccountPlatform, login: Ac
     LaunchedEffect(ui, platform, login?.revision(), loggedIn) {
         if (loggedIn) while (true) { png = ui.avatar(platform, login.revision()); if (png != null) break; delay(350) }
     }
-    val image = remember(png) { png?.let { try { ui.thumbnail(it) } catch (_: Exception) { null } } }
-    DisposableEffect(image) { onDispose { image?.close() } }
+    val image = decodedThumbnail(ui,png)
     val palette = ui.palette(currentComposer)
     val menuOffset = with(LocalDensity.current) { 44.dp.roundToPx() }
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=12.dp).semantics {contentDescription="\u5728\u7ebf\u9875\u9762\u6807\u9898\u680f"},
@@ -669,8 +691,10 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
     val catalog = state?.catalog()?.takeIf { it["platform"] == platform.name }
     val login = state?.login()
     val rows = catalog?.get("items") as? List<*>
-    val coverTokens=rows.orEmpty().mapNotNull { (it as? Map<*,*>)?.get("token") as? String }
-    val prefetchTokens=if(catalog?.get("infinite")==true) coverTokens.takeLast(30) else coverTokens
+    val prefetchTokens=remember(rows,catalog?.get("infinite")) {
+        val candidates=if(catalog?.get("infinite")==true) rows.orEmpty().takeLast(30) else rows.orEmpty()
+        candidates.mapNotNull { (it as? Map<*,*>)?.get("token") as? String }
+    }
     LaunchedEffect(ui,prefetchTokens) { ui.prefetchCovers(prefetchTokens) }
     val middleLabel=when(catalog?.get("view")) {
         "FOLDER","COLLECTION" -> ""

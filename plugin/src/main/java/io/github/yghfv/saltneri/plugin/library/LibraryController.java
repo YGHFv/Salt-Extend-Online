@@ -55,6 +55,9 @@ public final class LibraryController implements AutoCloseable {
         String authorName="";
         final Deque<Location> history=new ArrayDeque<>();
         final Map<String, Item> rows = new LinkedHashMap<>();
+        // UI polls at 10 Hz. Format rows only when publishing a new catalog window.
+        List<Map<String,Object>> presentedRows=List.of();
+        boolean onlyTracks;
         final LinkedHashMap<String,java.net.URI> resolvedCovers=new LinkedHashMap<>(32,0.75f,true);
         State(AccountPlatform platform) { this.platform = platform; }
     }
@@ -115,7 +118,7 @@ public final class LibraryController implements AutoCloseable {
             s.query=at(s.query,1);s.resultPage=1;
             if(s.contents!=null)rebuild(s);
             else if(!s.fullMode)load(s,s.query);
-            else {s.visible=null;s.delivered=null;s.rows.clear();}
+            else {s.visible=null;s.delivered=null;clearRows(s);}
         }
     }
     public synchronized boolean enter(AccountPlatform destination) {
@@ -145,7 +148,7 @@ public final class LibraryController implements AutoCloseable {
         State s = current(); if (s.query == null) throw new IllegalStateException("No current catalog");
         s.cache.clear();
         s.resolvedCovers.clear();
-        s.loader.invalidate(""); s.complete.invalidate(""); s.contents = null; s.visible = null; s.delivered=null; s.rows.clear();
+        s.loader.invalidate(""); s.complete.invalidate(""); s.contents = null; s.visible = null; s.delivered=null; clearRows(s);
         s.chunks=1;s.appending=false;s.loadToken=UUID.randomUUID().toString();
         s.playPending = false; s.preserveWindow = false; s.error = ""; s.knownPages = 0; s.totalCount = -1;
         s.radioPlayback=List.of();
@@ -161,7 +164,7 @@ public final class LibraryController implements AutoCloseable {
         s.chunks=1;s.visibleChunks=1;s.appending=false;s.delivered=null;s.loadToken=UUID.randomUUID().toString();
     }
     private void load(State s, Query next) {
-        navigation.run(); s.rows.clear(); s.visible = null; s.delivered=null; s.appending=false; s.chunks=1;s.visibleChunks=1;
+        navigation.run(); clearRows(s); s.visible = null; s.delivered=null; s.appending=false; s.chunks=1;s.visibleChunks=1;
         s.loadToken=UUID.randomUUID().toString();s.error = ""; s.query = next; s.account=accounts.apply(s.platform); s.loader.start(next,CatalogPaging.width(pageLimit));
     }
     private static Query at(Query q, int page) { return new Query(q.platform(),q.view(),q.folder(),page,q.owner(),q.keyword(),q.reverse(),q.order(),q.resource()); }
@@ -273,13 +276,36 @@ public final class LibraryController implements AutoCloseable {
         publish(s,items,false);
     }
     private void publish(State s,List<Item> items,boolean retainPrefix) {
-        var old=new ArrayList<>(s.rows.entrySet());s.rows.clear();int index=0;
+        var old=retainPrefix?new ArrayList<>(s.rows.entrySet()):List.<Map.Entry<String,Item>>of();
+        var previous=s.presentedRows;
+        clearRows(s);int index=0;
+        var presented=new ArrayList<Map<String,Object>>(items.size());
+        boolean onlyTracks=true;
         for(Item item:items)if(item.enabled()) {
             if(retainPrefix && index<old.size() && old.get(index).getValue().equals(item)) {
                 var row=old.get(index);s.rows.put(row.getKey(),row.getValue());
-            } else s.rows.put(UUID.randomUUID().toString(),item);
+                presented.add(previous.get(index));
+            } else {
+                String token=UUID.randomUUID().toString();s.rows.put(token,item);
+                presented.add(presentRow(s,token,item));
+            }
+            onlyTracks &= item.kind()==Kind.TRACK;
             index++;
         }
+        s.presentedRows=List.copyOf(presented);
+        s.onlyTracks=onlyTracks && !presented.isEmpty();
+    }
+    private static void clearRows(State s) {
+        s.rows.clear();s.presentedRows=List.of();s.onlyTracks=false;
+    }
+    private static Map<String,Object> presentRow(State s,String token,Item item) {
+        Map<String,Object> row=new HashMap<>();
+        row.put("token",token); row.put("kind",item.kind().name()); row.put("title",item.title());
+        row.put("subtitle",item.subtitle().isEmpty() ? (s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_COLLECTIONS)?s.authorName:s.creator) : item.subtitle());
+        row.put("count",item.count()); row.put("enabled",item.enabled()); row.put("author",s.platform==AccountPlatform.BILIBILI && item.owner()>0);
+        row.put("collection",""); row.put("updated",Catalog.updated(item.updatedAt())); row.put("playCount",Catalog.plays(item.playCount()));
+        row.put("duration",item.kind()==Kind.TRACK?Catalog.duration(item.count()):"");
+        return Map.copyOf(row);
     }
     private List<Item> ordered(State s, boolean filter) {
         List<Item> items = new ArrayList<>(s.contents.items().stream().map(i->withAuthor(s,i)).toList());
@@ -315,7 +341,7 @@ public final class LibraryController implements AutoCloseable {
     }
     private boolean canPlayAll(State s) {
         return s.query!=null && (s.query.view()==View.FOLDER || s.query.view()==View.COLLECTION
-                || !s.rows.isEmpty() && s.rows.values().stream().allMatch(i->i.kind()==Kind.TRACK));
+                || s.onlyTracks);
     }
     private void complete(State s) {
         s.error="";
@@ -380,18 +406,10 @@ public final class LibraryController implements AutoCloseable {
     }
     public synchronized Map<String,Object> snapshot(AccountPlatform p) { platform=p; return snapshot(); }
     public synchronized Map<String,Object> snapshot() {
-        State s=current(); var status=refresh(s); List<Object> items=new ArrayList<>();
-        s.rows.forEach((token,item)->{
-            Map<String,Object> row=new HashMap<>();
-            row.put("token",token); row.put("kind",item.kind().name()); row.put("title",item.title());
-            row.put("subtitle",item.subtitle().isEmpty() ? (s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_COLLECTIONS)?s.authorName:s.creator) : item.subtitle());
-            row.put("count",item.count()); row.put("enabled",item.enabled()); row.put("author",s.platform==AccountPlatform.BILIBILI && item.owner()>0);
-            row.put("collection",""); row.put("updated",Catalog.updated(item.updatedAt())); row.put("playCount",Catalog.plays(item.playCount()));
-            row.put("duration",item.kind()==Kind.TRACK?Catalog.duration(item.count()):""); items.add(Map.copyOf(row));
-        });
+        State s=current(); var status=refresh(s);
         Map<String,Object> result=new HashMap<>(); result.put("status",status.status()); result.put("title",s.title);
         result.put("platform",platform.name()); result.put("view",s.query==null ? "" : s.query.view().name()); result.put("page",s.query==null ? 1 : s.query.page());
-        result.put("more",s.visible!=null && s.visible.hasMore()); result.put("items",items); result.put("error",!s.error.isEmpty()?s.error:status.failed()?status.status():"");
+        result.put("more",s.visible!=null && s.visible.hasMore()); result.put("items",s.presentedRows); result.put("error",!s.error.isEmpty()?s.error:status.failed()?status.status():"");
         result.put("loaded",s.visible!=null); result.put("totalPages",s.knownPages); result.put("totalCount",s.totalCount); result.put("filter",s.filter); result.put("sort",s.sort.name());
         result.put("canPlayAll",canPlayAll(s));
         result.put("loadingAll",s.fullMode && s.contents==null && !status.failed());
@@ -463,7 +481,7 @@ public final class LibraryController implements AutoCloseable {
         if(s.query!=null && (s.query.view()==View.MINE || s.query.view()==View.SAVED))load(s,s.query);
     }
     public synchronized boolean currentRow(String token) { State s = stateFor(token); if (s == null) return false; refresh(s); return s.rows.containsKey(token); }
-    private void invalidate(State s) { s.cache.clear(); s.resolvedCovers.clear(); reset(s); s.history.clear(); s.authorName=""; s.rows.clear(); s.visible=null; s.query=null; s.loader.invalidate(""); }
+    private void invalidate(State s) { s.cache.clear(); s.resolvedCovers.clear(); reset(s); s.history.clear(); s.authorName=""; clearRows(s); s.visible=null; s.query=null; s.loader.invalidate(""); }
     public synchronized void accountChanged(AccountPlatform changed) { invalidate(states.get(changed)); if(platform==changed) navigation.run(); }
     public synchronized void invalidate() { states.values().forEach(this::invalidate); navigation.run(); }
     @Override public synchronized void close() { invalidate(); for(State s:states.values()) { s.loader.close(); s.complete.close(); } }

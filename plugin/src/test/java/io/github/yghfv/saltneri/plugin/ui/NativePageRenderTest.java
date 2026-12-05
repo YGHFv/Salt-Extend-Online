@@ -13,6 +13,7 @@ import java.net.URI;
 import java.nio.file.*;
 import java.time.Clock;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.SwingUtilities;
@@ -135,6 +136,7 @@ public final class NativePageRenderTest {
                 var response = new CoverLoaderContractTest.Response(uri, fixture); response.type = "image/jpg"; return response;
             }))) {
                 SwingUtilities.invokeAndWait(() -> {});
+                thumbnailLifecycle(ui,fixture);
                 for (AccountPlatform platform : AccountPlatform.values()) for (int width : new int[]{740, 420}) {
                     qr.set(width == 420 ? 1 : 0);
                     Object key = route.getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID + "/native/" + platform.name());
@@ -194,8 +196,9 @@ public final class NativePageRenderTest {
                     ImageComposeScene scene = new ImageComposeScene(740, 820, DensityKt.Density(1f, 1f), LayoutDirection.Ltr, Dispatchers.getUnconfined(),
                             (composer, flags) -> { cached.invoke(coverKey, composer, flags); return Unit.INSTANCE; });
                     try {
-                        for (int frame = 1; frame <= 4; frame++) try (Image image = scene.render(frame * 16_000_000L)) {
-                            if (frame == 1 || frame == 4) try (Data png = image.encodeToData(EncodedImageFormat.PNG, 100, 0)) {
+                        boolean painted=false;long coverDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(3);
+                        while(!painted && System.nanoTime()<coverDeadline) {
+                            try (Image image = scene.render(System.nanoTime()); Data png = image.encodeToData(EncodedImageFormat.PNG, 100, 0)) {
                                 byte[] bytes = png.getBytes(); var pixels = ImageIO.read(new ByteArrayInputStream(bytes));
                                 int colored = 0;
                                 for (int y = 70; y < 720; y++) for (int x = 20; x < 140; x++) {
@@ -204,10 +207,15 @@ public final class NativePageRenderTest {
                                     if ((rgb >>> 24) > 240 && (Math.abs(red-221)<8 && Math.abs(green-85)<8 && blue<8
                                             || red<8 && Math.abs(green-136)<8 && Math.abs(blue-102)<8)) colored++;
                                 }
-                                check(colored > 400); Files.write(output.resolve("cover-prepared-740.png"), bytes);
-                                backdrop(image,output.resolve("cover-prepared-740-backdrop.png"),false);
+                                painted=colored>400;
+                                if(painted) {
+                                    Files.write(output.resolve("cover-prepared-740.png"), bytes);
+                                    backdrop(image,output.resolve("cover-prepared-740-backdrop.png"),false);
+                                }
                             }
+                            if(!painted)Thread.sleep(10);
                         }
+                        check(painted);
                         check(!scene.getSemanticsOwners().isEmpty());
                         var song = findSong(scene.getSemanticsOwners().iterator().next().getRootSemanticsNode()); check(song != null);
                         var root = scene.getSemanticsOwners().iterator().next().getUnmergedRootSemanticsNode();
@@ -280,6 +288,38 @@ public final class NativePageRenderTest {
             SwingUtilities.invokeAndWait(() -> {});
         }
         System.out.println("PASS: " + checks + " offscreen Compose/Skia renders and single/double mouse gesture checks; fake image/queue, no browser/window, real account/network/audio; synthetic PNGs in " + output);
+    }
+    private static void thumbnailLifecycle(SaltNativeUi ui,byte[] fixture) throws Exception {
+        Method decode=Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltNativeContentKt")
+                .getDeclaredMethod("decodedThumbnail",SaltNativeUi.class,byte[].class,Composer.class,int.class);
+        decode.setAccessible(true);
+        SwingUtilities.invokeAndWait(()->{
+            var png=androidx.compose.runtime.SnapshotStateKt.mutableStateOf(fixture,
+                    androidx.compose.runtime.SnapshotStateKt.structuralEqualityPolicy());
+            var rendered=new java.util.concurrent.atomic.AtomicReference<SaltNativeUi.Thumbnail>();
+            var scene=new ImageComposeScene(32,32,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{
+                try {rendered.set((SaltNativeUi.Thumbnail)decode.invoke(null,ui,png.getValue(),c,0));}
+                catch(ReflectiveOperationException error){throw new AssertionError(error);}
+                return Unit.INSTANCE;
+            });
+            SaltNativeUi.Thumbnail last=null;
+            try {
+                for(int replacement=0;replacement<3;replacement++) {
+                    if(replacement>0)png.setValue(fixture.clone());
+                    long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(3);
+                    do {
+                        try(Image ignored=scene.render(System.nanoTime())) { }
+                        if(rendered.get()!=null && rendered.get()!=last)break;
+                        Thread.sleep(5);
+                    } while(System.nanoTime()<deadline);
+                    check(rendered.get()!=null && rendered.get()!=last && !rendered.get().owner().isClosed());
+                    if(last!=null)check(last.owner().isClosed());
+                    last=rendered.get();
+                }
+            } catch(Exception error){throw new AssertionError(error);}
+            finally {scene.close();}
+            check(last!=null && last.owner().isClosed());
+        });
     }
     private static void assertPager(Function3<Object,Composer,Integer,Object> cached, Object key, int width, boolean expected, LibraryController library) throws Exception {
         SwingUtilities.invokeAndWait(() -> {

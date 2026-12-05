@@ -29,7 +29,7 @@ public final class CatalogPagingContractTest {
     public static void main(String[] args) throws Exception {
         for(String invalid:Arrays.asList(null,"","-1","200","unlimited","020"," 30"))check(CatalogPaging.parse(invalid)==30);
         for(int option:new int[]{0,20,30,50,60,100})check(CatalogPaging.parse(""+option)==option);
-        windows();navigation();retryAndCancel();failedFullPrefix();
+        windows();navigation();retryAndCancel();failedFullPrefix();snapshotReuse();
         System.out.println("PASS: "+checks+" configurable windows/30-item default/incremental append/stable rows/search/sort/play-all/retry/revocation checks; fixtures only");
     }
     private static void windows() throws Exception {
@@ -56,6 +56,30 @@ public final class CatalogPagingContractTest {
                 });seen.addAll(result.items().stream().map(Item::target).toList());
             }
             check(seen.size()==21 && new HashSet<>(seen).size()==21);
+        }
+    }
+    private static void snapshotReuse() throws Exception {
+        var permitted=new AtomicBoolean(true);
+        try(var c=new LibraryController(p->null,permitted::get,t->{},()->{},Clock.systemUTC(),a->(q,k,s,r)->page(q,600,true))) {
+            c.pageLimit(0);c.browse(AccountPlatform.NETEASE,View.DISCOVER);await(()->rows(c).size()==30);
+            var first=rows(c);
+            for(int size=60;size<=600;size+=30) {
+                int expected=size;c.loadMore(AccountPlatform.NETEASE,token(c));await(()->rows(c).size()==expected);
+                check(rows(c).getFirst()==first.getFirst());
+            }
+            var stable=rows(c);
+            for(int poll=0;poll<100;poll++)check(rows(c)==stable);
+            check(first.size()==30 && stable.size()==600 && c.snapshot().get("canPlayAll").equals(true));
+            try {stable.clear();throw new AssertionError("Mutable presentation snapshot");}
+            catch(UnsupportedOperationException expected) {check(true);}
+            String stale=(String)stable.getFirst().get("token");
+            c.accountChanged(AccountPlatform.NETEASE);
+            check(rows(c).isEmpty() && !c.currentRow(stale) && c.snapshot().get("canPlayAll").equals(false));
+            check(stable.size()==600); // Existing readers retain an immutable historical snapshot.
+            c.browse(AccountPlatform.NETEASE,View.DISCOVER);await(()->rows(c).size()==30);
+            check(rows(c).getFirst()!=first.getFirst());
+            permitted.set(false);
+            check(rows(c).isEmpty() && c.snapshot().get("canPlayAll").equals(false));
         }
     }
     private static void navigation() throws Exception {
