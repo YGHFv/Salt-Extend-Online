@@ -31,6 +31,7 @@ public final class PlaybackVideoSessionTest {
         Object original=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u0528").invoke(null)).getValue();
         var profile=Salt1193Probe.inspect(PlaybackVideoSessionTest.class.getClassLoader(),"1.19.3","STEAM");check(profile.matched());
         var requests=new CopyOnWriteArrayList<String>();var gate=new CountDownLatch(1);var discovering=new CountDownLatch(1);
+        var discoveries=new CopyOnWriteArrayList<String>();
         var errors=new CopyOnWriteArrayList<String>();
         var transport=TransportContractTest.videoServer(PlaybackVideoFixture.bytes(),()->true);
         transport.cacheLimit(32L*1024*1024);
@@ -39,6 +40,7 @@ public final class PlaybackVideoSessionTest {
             var video=new SaltVideoBindings(PlaybackVideoSessionTest.class.getClassLoader(),new Hooks(),()->true,tracks::find,p->null,errors::add,
                 new SaltVideoBindings.VideoRequests() {
                     public MusicVideoClient.Source discover(MusicVideoClient.Source selected,AccountCredentials account,RequestScope request) throws Exception {
+                        discoveries.add(selected.track().id());
                         if(selected.track().id().equals("30")) {
                             discovering.countDown();
                             while(!gate.await(20,TimeUnit.MILLISECONDS))request.check();
@@ -70,6 +72,8 @@ public final class PlaybackVideoSessionTest {
             update.invoke(null,mv);await(()->requests.contains("10") && video.view().player()!=null && !video.view().loading());
             update.invoke(null,audio);await(()->!video.view().requested() && video.view().player()==null);
             check(!requests.contains("20"));
+            update.invoke(null,mv);await(()->video.view().player()!=null && !video.view().loading());
+            check(Collections.frequency(discoveries,"10")==1);
             update.invoke(null,second);await(()->video.view().requested() && video.view().player()!=null && !video.view().loading());
             update.invoke(null,slow);check(discovering.await(3,TimeUnit.SECONDS));
             await(()->video.view().loading());SwingUtilities.invokeAndWait(video::toggle);gate.countDown();

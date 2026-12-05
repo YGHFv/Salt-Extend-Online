@@ -10,6 +10,7 @@ import io.github.yghfv.saltneri.plugin.transport.*;
 import io.github.yghfv.saltneri.plugin.video.MusicVideoClient;
 import io.github.yghfv.saltneri.plugin.video.VideoResolution;
 import io.github.yghfv.saltneri.plugin.video.VideoPrecache;
+import io.github.yghfv.saltneri.plugin.video.VideoDiscoveryCache;
 import io.github.yghfv.saltneri.plugin.host.NativePlaylistOrder;
 import java.lang.reflect.*;
 import java.net.URI;
@@ -97,6 +98,7 @@ public final class SaltVideoBindings implements AutoCloseable {
         }
     }
     private final VideoRequests requests;
+    private final VideoDiscoveryCache discoveries;
     private final Runnable playbackAction;
     private volatile RequestScope pending;
     private volatile boolean closed;
@@ -151,6 +153,8 @@ public final class SaltVideoBindings implements AutoCloseable {
         NativeWindowCallbackRetention.capture();
         this.host=host;this.active=active;this.tracks=tracks;this.accounts=accounts;this.toast=toast;
         this.requests=requests;
+        this.discoveries=new VideoDiscoveryCache(accounts,()->!closed && active.getAsBoolean(),
+                (target,credentials,request)->requests.discover(new MusicVideoClient.Source(target,""),credentials,request));
         this.playbackAction=playbackAction;
         Class<?> monitor=type("com.xuncorp.pisces.\u0795");
         current=(StateFlow<?>)monitor.getMethod("\u0528").invoke(null);
@@ -186,7 +190,7 @@ public final class SaltVideoBindings implements AutoCloseable {
                 ()->videoMode && view().player()!=null && !view().loading() && this.transport.cacheLimitBytes()>0,
                 this.transport,(target,cap,credentials,request)->{
                     var selected=source;
-                    if(selected==null || !selected.track().equals(target))selected=requests.discover(new MusicVideoClient.Source(target,""),credentials,request);
+                    if(selected==null || !selected.track().equals(target))selected=discoveries.discover(target,credentials,request);
                     return selected==null?null:requests.resolve(selected,cap,credentials,
                             credentials==null?"anonymous-video":credentials.accountScope(),request);
                 });
@@ -578,7 +582,7 @@ public final class SaltVideoBindings implements AutoCloseable {
                         pending=new RequestScope(()->valid(ticket,credentials));var request=pending;
                         resolver.execute(()->{
                             try {
-                                var result=requests.discover(new MusicVideoClient.Source(target,""),credentials,request);
+                                var result=discoveries.discover(target,credentials,request);
                                 synchronized(SaltVideoBindings.this) {
                                     if(valid(ticket,credentials)) {
                                         source=result;
@@ -716,6 +720,7 @@ public final class SaltVideoBindings implements AutoCloseable {
         NativeWindowCallbackRetention.capture();
         if(closed)return;closed=true;generation++;cancelRequest();releasePlayer();
         precache.close();
+        discoveries.close();
         SaltPageContentBinding.onUiThread(this::restoreNativeTransport);
         detachWindowObserver();
         hooks.forEach(HookHandle::close);hooks.clear();worker.shutdownNow();resolver.shutdownNow();transport.close();
