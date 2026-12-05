@@ -696,10 +696,12 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
         candidates.mapNotNull { (it as? Map<*,*>)?.get("token") as? String }
     }
     LaunchedEffect(ui,prefetchTokens) { ui.prefetchCovers(prefetchTokens) }
-    val middleLabel=when(catalog?.get("view")) {
-        "FOLDER","COLLECTION" -> ""
-        "AUTHOR_VIDEOS" -> "\u66f4\u65b0\u65f6\u95f4"
-        else -> if(rows?.any { ((it as? Map<*,*>)?.get("collection") as? String).orEmpty().isNotBlank() }==true) "\u5408\u96c6" else ""
+    val middleLabel=remember(rows,catalog?.get("view")) {
+        when(catalog?.get("view")) {
+            "FOLDER","COLLECTION" -> ""
+            "AUTHOR_VIDEOS" -> "\u66f4\u65b0\u65f6\u95f4"
+            else -> if(rows?.any { ((it as? Map<*,*>)?.get("collection") as? String).orEmpty().isNotBlank() }==true) "\u5408\u96c6" else ""
+        }
     }
     val listState = memory.list
     val location=listOf(catalog?.get("view"),catalog?.get("page"),catalog?.get("title"),catalog?.get("filter"),catalog?.get("sort"),catalog?.get("pageLimit"))
@@ -824,14 +826,17 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                         }
                     }
                 }
-                rows?.chunked(columns)?.forEach { group ->
-                    item(key=(group.first() as Map<*,*>)["token"] as String) {
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.Top) {
-                            group.forEach { value ->
-                                Box(Modifier.weight(1f)) {CatalogRow(ui,platform,value as Map<*,*>,memory,memory.layout==ListLayout.CARDS,columns>1 || narrow,coverMode,middleLabel,action)}
-                            }
-                            repeat(columns-group.size) {Spacer(Modifier.weight(1f))}
+                // One lazy interval; avoid allocating groups and item lambdas for the entire catalog.
+                val rowCount=rows?.size ?: 0
+                items(count=(rowCount+columns-1)/columns,key={ index -> (rows!![index*columns] as Map<*,*>)["token"] as String }) { index ->
+                    val start=index*columns
+                    val groupSize=minOf(columns,rowCount-start)
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.Top) {
+                        repeat(groupSize) { column ->
+                            val value=rows!![start+column]
+                            Box(Modifier.weight(1f)) {CatalogRow(ui,platform,value as Map<*,*>,memory,memory.layout==ListLayout.CARDS,columns>1 || narrow,coverMode,middleLabel,action)}
                         }
+                        repeat(columns-groupSize) {Spacer(Modifier.weight(1f))}
                     }
                 }
                 if (catalog?.get("loaded") == true && rows.isNullOrEmpty()) item {
