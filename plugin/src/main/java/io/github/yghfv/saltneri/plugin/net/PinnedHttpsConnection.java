@@ -26,6 +26,11 @@ import javax.net.ssl.SSLSocket;
 
 /** DNS-pinned HTTP/1.1 over verified TLS, with a credential-free HTTP port for two Kugou audio edges. */
 public final class PinnedHttpsConnection extends HttpURLConnection {
+    private static final Set<String> NETEASE_CATALOG_POST_PATHS = Set.of(
+            "/weapi/personalized/playlist", "/weapi/user/playlist", "/api/v6/playlist/detail",
+            "/weapi/cloudsearch/get/web", "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource",
+            "/weapi/v1/radio/get", "/weapi/personalized/newsong", "/weapi/album/sublist");
+
     @FunctionalInterface interface Resolver { InetAddress[] resolve(String host) throws IOException; }
     interface Sockets {
         Socket create() throws IOException;
@@ -74,10 +79,12 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
         connection.loginForm(form);
         return connection;
     }
+    public static boolean isNeteaseCatalogPostPath(String path) {
+        return path != null && NETEASE_CATALOG_POST_PATHS.contains(path);
+    }
     public static PinnedHttpsConnection neteaseCatalogPost(URI target, byte[] form) throws IOException {
-        if (!"music.163.com".equals(target.getHost()) || !Set.of("/weapi/personalized/playlist", "/weapi/user/playlist",
-                "/api/v6/playlist/detail", "/weapi/cloudsearch/get/web", "/weapi/v3/discovery/recommend/songs",
-                "/weapi/v1/discovery/recommend/resource", "/weapi/v1/radio/get", "/weapi/personalized/newsong").contains(target.getPath())) throw new IOException("Invalid catalog POST target");
+        if (!"music.163.com".equals(target.getHost()) || !isNeteaseCatalogPostPath(target.getPath()))
+            throw new IOException("Invalid catalog POST target");
         PinnedHttpsConnection connection = new PinnedHttpsConnection(target); connection.loginForm(form); return connection;
     }
     public static PinnedHttpsConnection neteaseLyricPost(URI target, byte[] form) throws IOException {

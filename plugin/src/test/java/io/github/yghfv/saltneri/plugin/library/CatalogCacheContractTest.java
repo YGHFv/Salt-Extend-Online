@@ -75,7 +75,43 @@ public final class CatalogCacheContractTest {
         controller();
         autoDiscover();
         sessions();
+        albumFailure();
         System.out.println("PASS: "+checks+" catalog cache TTL/LRU/account/refresh/failure/cancellation/navigation checks; no network or audio");
+    }
+    private static void albumFailure() throws Exception {
+        var clock=new Time();
+        var cache=new CatalogPageCache(clock);
+        var account=CatalogContractTest.account(AccountPlatform.NETEASE);
+        var fixture=new CatalogContractTest.Fixture();
+        var client=new CatalogClient(account,clock,fixture,cache.discovery,cache.sessions);
+        var mine=new Query(AccountPlatform.NETEASE,View.MINE,0,1);
+        var saved=new Query(AccountPlatform.NETEASE,View.SAVED,0,1);
+        var albums=new Query(AccountPlatform.NETEASE,View.ALBUMS,0,1);
+        PlatformResolutionController.Resolver<Query,String,Page> resolver=(q,k,s,r)->client.load(q,r);
+        try(var request=new RequestScope(()->true)) {
+            Page minePage=cache.load(account,mine,"read","fixture",request,resolver);
+            Page savedPage=cache.load(account,saved,"read","fixture",request,resolver);
+            fixture.albums="{\"code\":200}";
+            CatalogContractTest.safeFailure(()->cache.load(account,albums,"read","fixture",request,resolver),
+                    CatalogFailure.Stage.NET_ALBUMS,CatalogFailure.Reason.RESPONSE,null);
+            int before=fixture.requests.size();
+            check(cache.load(account,mine,"read","fixture",request,resolver)==minePage);
+            check(cache.load(account,saved,"read","fixture",request,resolver)==savedPage && fixture.requests.size()==before);
+            try(var cancelled=new RequestScope(()->true)) {
+                try {
+                    cache.load(account,albums,"read","fixture",cancelled,(q,k,s,r)->{
+                        r.close();
+                        throw new java.io.IOException("Fixture disconnected");
+                    });
+                    throw new AssertionError("Expected cancellation");
+                } catch(CancellationException expected) {checks++;}
+            }
+            check(cache.load(account,mine,"read","fixture",request,resolver)==minePage && fixture.requests.size()==before);
+            fixture.albums="{\"code\":301}";
+            CatalogContractTest.safeFailure(()->cache.load(account,albums,"read","fixture",request,resolver),
+                    CatalogFailure.Stage.NET_ALBUMS,CatalogFailure.Reason.API,301L);
+            check(cache.load(account,mine,"read","fixture",request,resolver)!=minePage);
+        } finally {account.retire();}
     }
     private static void sessions() throws Exception {
         for(AccountPlatform platform:List.of(AccountPlatform.BILIBILI,AccountPlatform.NETEASE)) {

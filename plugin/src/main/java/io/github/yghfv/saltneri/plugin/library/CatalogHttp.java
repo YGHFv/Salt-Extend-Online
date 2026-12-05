@@ -18,8 +18,6 @@ public final class CatalogHttp implements AutoCloseable {
             "/x/web-interface/nav", "/x/web-interface/view", "/x/polymer/web-space/seasons_archives_list", "/x/web-interface/wbi/search/type",
             "/x/space/wbi/arc/search", "/x/polymer/web-space/seasons_series_list",
             "/x/copyright-music-publicity/toplist/all_period", "/x/copyright-music-publicity/toplist/music_list");
-    private static final Set<String> NET = Set.of("/weapi/personalized/playlist", "/weapi/user/playlist", "/api/v6/playlist/detail", "/api/song/detail", "/weapi/cloudsearch/get/web",
-            "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource", "/weapi/v1/radio/get", "/weapi/personalized/newsong", "/weapi/album/sublist");
     private final Opener opener;
     private final ScopedCookies cookies;
     private final AccountCredentials account;
@@ -108,11 +106,15 @@ public final class CatalogHttp implements AutoCloseable {
         if(sessions!=null) sessions.store(this,request,false); return csrf;
     }
     public Map<String, Object> json(URI uri, byte[] form, RequestScope request) throws IOException {
-        stage = endpoint(uri.getPath());
-        boolean allowed = platform == AccountPlatform.BILIBILI ? (("api.bilibili.com".equals(uri.getHost()) && BILI.contains(uri.getPath()))
-                || "app.bilibili.com".equals(uri.getHost()) && "/x/v2/rank/region".equals(uri.getPath())) && form == null
-                : "music.163.com".equals(uri.getHost()) && (NET.contains(uri.getPath()) && (form == null) == uri.getPath().equals("/api/song/detail")
-                    || uri.getPath().matches("/api/v1/album/[1-9][0-9]{0,18}") && form==null);
+        String path = uri.getPath();
+        boolean albumDetail = path != null && path.matches("/api/v1/album/[1-9][0-9]{0,18}");
+        stage = albumDetail ? Stage.NET_CONTENTS : path == null ? Stage.UNKNOWN : endpoint(path);
+        boolean allowed = path != null && (platform == AccountPlatform.BILIBILI
+                ? (("api.bilibili.com".equals(uri.getHost()) && BILI.contains(path))
+                    || "app.bilibili.com".equals(uri.getHost()) && "/x/v2/rank/region".equals(path)) && form == null
+                : "music.163.com".equals(uri.getHost()) && (form == null
+                    ? "/api/song/detail".equals(path) || albumDetail
+                    : PinnedHttpsConnection.isNeteaseCatalogPostPath(path)));
         if (!allowed || !"https".equals(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getRawFragment() != null || (uri.getPort() != -1 && uri.getPort() != 443)) throw CatalogFailure.of(stage, Reason.POLICY);
         check(request); HttpURLConnection connection = open(uri, form); request.attach(connection);
         try {
@@ -132,7 +134,6 @@ public final class CatalogHttp implements AutoCloseable {
         catch (IOException error) { throw CatalogFailure.wrap(stage, Reason.NETWORK, error); }
     }
     private static Stage endpoint(String path) {
-        if(path.matches("/api/v1/album/[1-9][0-9]{0,18}"))return Stage.NET_CONTENTS;
         return switch (path) {
             case "/x/v3/fav/folder/created/list" -> Stage.BILI_CREATED;
             case "/x/v3/fav/folder/collected/list" -> Stage.BILI_SAVED;

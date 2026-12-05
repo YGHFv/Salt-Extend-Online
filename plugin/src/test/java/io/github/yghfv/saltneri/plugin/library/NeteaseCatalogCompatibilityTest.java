@@ -19,8 +19,29 @@ public final class NeteaseCatalogCompatibilityTest {
         return "{\"id\":"+id+",\"name\":\"Song\",\"fee\":0,\"dt\":120000,\"ar\":[{\"name\":\"Artist\"}],\"al\":{\"picUrl\":\""+picture+"\"}}";
     }
     public static void main(String[] args) throws Exception {
-        personal(); albums(); inline(); radar(); artwork(); revoke();
+        personal(); collectionTransport(); albums(); inline(); radar(); artwork(); revoke();
         System.out.println("PASS: "+checks+" NetEase collected albums/partial creator/labels/paging/radar duplicate alg/inline metadata/artwork-only recovery and revocation checks; fake HTTP only");
+    }
+    private static void collectionTransport() throws Exception {
+        var account=account(AccountPlatform.NETEASE);
+        var fixture=new Fixture();
+        fixture.albums="{\"code\":200,\"count\":1,\"hasMore\":false,\"data\":[{\"id\":10,\"name\":\"Album\"}]}";
+        try(var request=new RequestScope(()->true)) {
+            var client=new CatalogClient(account,CLOCK,(uri,form)->{
+                var connection=CatalogHttp.openPinned(uri,form);
+                try {
+                    check(connection.getRequestMethod().equals(form==null?"GET":"POST"));
+                } finally {connection.disconnect();}
+                return fixture.open(uri,form);
+            });
+            check(client.load(new Query(AccountPlatform.NETEASE,View.MINE,0,1),request).items().size()==2);
+            check(client.load(new Query(AccountPlatform.NETEASE,View.ALBUMS,0,1),request).items().getFirst().target().equals("albums/10"));
+            check(client.load(new Query(AccountPlatform.NETEASE,View.SAVED,0,1),request).items().getFirst().target().equals("12"));
+            var detail=new Query(AccountPlatform.NETEASE,View.FOLDER,10,1,0,"",false,Sort.DEFAULT,"albums/10");
+            check(client.load(detail,request).title().equals("Album"));
+            fails(()->CatalogHttp.openPinned(URI.create("https://music.163.com/weapi/album/subscribe"),new byte[]{42}));
+            fails(()->CatalogHttp.openPinned(URI.create("https://example.invalid/weapi/album/sublist"),new byte[]{42}));
+        } finally {account.retire();}
     }
     private static void albums() throws Exception {
         var account=account(AccountPlatform.NETEASE);Fixture f=new Fixture();

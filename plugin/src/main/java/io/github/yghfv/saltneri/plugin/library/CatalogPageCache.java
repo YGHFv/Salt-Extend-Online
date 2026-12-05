@@ -71,8 +71,20 @@ final class CatalogPageCache {
             }
             return page;
         } catch (Exception | LinkageError error) {
-            synchronized (this) { if (revision == captured) clear(); }
+            request.check(); // Navigation cancellation or timeout can surface as an I/O error.
+            synchronized (this) { if (revision == captured && invalidatesCache(error)) clear(); }
             throw error;
         }
+    }
+    private static boolean invalidatesCache(Throwable error) {
+        // Album endpoint failures do not invalidate an otherwise usable playlist session.
+        if (!(error instanceof CatalogFailure failure) || failure.stage() != CatalogFailure.Stage.NET_ALBUMS) return true;
+        Long code = failure.code();
+        return switch (failure.reason()) {
+            case AUTH, LOGIN_REQUIRED -> true;
+            case HTTP -> code != null && (code == 401 || code == 403);
+            case API -> code != null && (code == 301 || code == 401 || code == 403 || code == 50000005);
+            default -> false;
+        };
     }
 }
