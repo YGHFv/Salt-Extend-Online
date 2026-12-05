@@ -2,6 +2,7 @@ package io.github.yghfv.saltneri.plugin.diagnostics;
 
 import io.github.yghfv.saltneri.plugin.auth.AccountPlatform;
 import io.github.yghfv.saltneri.plugin.auth.AccountLoginController.Phase;
+import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController;
 import java.io.*;
 import java.lang.management.*;
 import java.nio.charset.StandardCharsets;
@@ -14,12 +15,29 @@ import java.util.function.*;
 
 /** One bounded, background export. Account stores/configuration/raw messages are never serialized. */
 public final class DiagnosticExport implements AutoCloseable {
-    public enum Flag { STARTUP_READY, PLAYBACK_SUPPORT_READY, STOPPED, HOST_MATCHED, CLASS_TRANSFORM_GRANTED, ADAPTER_PRESENT, VIDEO_PRESENT, UI_PRESENT, UI_BOUND, LOGIN_PENDING }
-    public enum Counter { UI_DISPATCHED, UI_SELECTED, UI_RENDERED, VIDEO_RESOLUTION, CACHE_MIB }
+    public enum Flag { STARTUP_READY, PLAYBACK_SUPPORT_READY, STOPPED, HOST_MATCHED, CLASS_TRANSFORM_GRANTED, ADAPTER_PRESENT, ADAPTER_INITIALIZING, VIDEO_PRESENT, UI_PRESENT, UI_BOUND, LOGIN_PENDING }
+    public enum Counter { UI_DISPATCHED, UI_SELECTED, UI_RENDERED, VIDEO_RESOLUTION, CACHE_MIB, ADAPTER_ATTEMPTS }
     public record State(String pluginVersion, String hostVersion, Map<Flag, Boolean> flags,
                         Map<Counter, Long> counters, Map<AccountPlatform, Phase> phases,
-                        io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Snapshot activation) {
-        public State { flags = Map.copyOf(flags); counters = Map.copyOf(counters); phases = Map.copyOf(phases); }
+                        io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Snapshot activation,
+                        OnlinePlaybackController.DiagnosticFailure playbackFailure,
+                        OnlinePlaybackController.DiagnosticFailureDetail playbackFailureDetail,
+                        io.github.yghfv.saltneri.plugin.host.DeferredPlaybackRecovery.Snapshot recovery) {
+        public State {
+            flags = Map.copyOf(flags); counters = Map.copyOf(counters); phases = Map.copyOf(phases);
+            playbackFailure = playbackFailure == null ? OnlinePlaybackController.DiagnosticFailure.NONE : playbackFailure;
+            playbackFailureDetail = playbackFailureDetail == null ? OnlinePlaybackController.DiagnosticFailureDetail.NONE : playbackFailureDetail;
+        }
+        public State(String pluginVersion,String hostVersion,Map<Flag,Boolean> flags,Map<Counter,Long> counters,Map<AccountPlatform,Phase> phases,
+                     io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Snapshot activation,
+                     OnlinePlaybackController.DiagnosticFailure failure,OnlinePlaybackController.DiagnosticFailureDetail detail) {
+            this(pluginVersion,hostVersion,flags,counters,phases,activation,failure,detail,null);
+        }
+        public State(String pluginVersion,String hostVersion,Map<Flag,Boolean> flags,Map<Counter,Long> counters,Map<AccountPlatform,Phase> phases,
+                     io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Snapshot activation) {
+            this(pluginVersion,hostVersion,flags,counters,phases,activation,OnlinePlaybackController.DiagnosticFailure.NONE,
+                    OnlinePlaybackController.DiagnosticFailureDetail.NONE);
+        }
         public State(String pluginVersion,String hostVersion,Map<Flag,Boolean> flags,Map<Counter,Long> counters,Map<AccountPlatform,Phase> phases) {
             this(pluginVersion,hostVersion,flags,counters,phases,null);
         }
@@ -56,7 +74,7 @@ public final class DiagnosticExport implements AutoCloseable {
         try {
             var filter = new SafeDiagnosticLog(symbols);
             try (Writer output = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                output.write("Salt Extend Online diagnostic log / schema 1\n");
+                output.write("Salt Extend Online diagnostic log / schema 2\n");
                 output.write("Exported UTC: " + Instant.now() + "\n");
                 output.write("Privacy: only typed state and verified program symbols; all free text is withheld.\n");
                 output.write("Cookie/account placeholders: qqcookie, bilicookie, neteasecookie, applecookie, kugoucookie.\n");
@@ -65,6 +83,10 @@ public final class DiagnosticExport implements AutoCloseable {
                 output.write("Java feature: " + Runtime.version().feature() + "\nCPU count: " + Runtime.getRuntime().availableProcessors() + "\n");
                 for (Flag flag : Flag.values()) if (state.flags.containsKey(flag)) output.write(flag.name() + "=" + state.flags.get(flag) + "\n");
                 for (Counter counter : Counter.values()) if (state.counters.containsKey(counter)) output.write(counter.name() + "=" + Math.max(0, state.counters.get(counter)) + "\n");
+                output.write("PLAYBACK_FAILURE=" + state.playbackFailure.name() + "\nPLAYBACK_FAILURE_DETAIL="
+                        + state.playbackFailureDetail.name() + "\n");
+                if(state.recovery!=null)output.write("PLAYBACK_RECOVERY="+state.recovery.phase().name()
+                        +"\nPLAYBACK_RECOVERY_FAILURE="+state.recovery.failure().name()+"\n");
                 if(state.activation!=null)output.write("NATIVE_ACTIVATION="+state.activation.phase().name()
                         + "\nNATIVE_ACTIVATION_FAILURE="+state.activation.failure().name()
                         + "\nNATIVE_ACTIVATION_ATTEMPTS="+Math.max(0,state.activation.attempts())+"\n");

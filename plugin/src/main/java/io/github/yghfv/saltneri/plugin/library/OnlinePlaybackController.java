@@ -16,6 +16,10 @@ import java.util.concurrent.*;
 
 /** Preparation is inert; an explicit double-click owns a cancellable, one-use resolve-and-play intent. */
 public final class OnlinePlaybackController implements AutoCloseable {
+    /** Fixed categories safe to include in a diagnostic export; messages and causes are excluded. */
+    public enum DiagnosticFailure { NONE, AUDIO_RESOLUTION, ADAPTER_SETUP, PLAY_STATE_CHANGED, QUEUE_SUBMIT, PLAYLIST_SUBMIT }
+    public enum DiagnosticFailureDetail { NONE, NO_SUCH_METHOD, NO_CLASS_DEF_FOUND, ABSTRACT_METHOD, INCOMPATIBLE_CLASS_CHANGE, UNSATISFIED_LINK, ILLEGAL_ACCESS, INVOCATION_TARGET, SECURITY, IO, ILLEGAL_STATE, UNSUPPORTED_OPERATION, CLASS_CAST, NULL_POINTER, ILLEGAL_ARGUMENT, LINKAGE, REFLECTION, OTHER }
+
     public record Target(AccountPlatform platform, String id) { }
     public record Audio(TrackKey key, Metadata metadata, MediaLease lease, Instant expiresAt, Target target, TrackKey sourceKey,
                         java.net.URI coverSource, io.github.yghfv.saltneri.plugin.ui.CoverMode coverMode) {
@@ -57,6 +61,8 @@ public final class OnlinePlaybackController implements AutoCloseable {
     private String status = "No track prepared.";
     private boolean consumed;
     private boolean submissionFailed;
+    private DiagnosticFailure diagnosticFailure = DiagnosticFailure.NONE;
+    private DiagnosticFailureDetail diagnosticFailureDetail = DiagnosticFailureDetail.NONE;
     private final java.util.Set<MediaLease> transferred=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private record PlayIntent(String token, Runnable setup, long deadline, QueueAction action) { }
     private PlayIntent intent;
@@ -147,6 +153,8 @@ public final class OnlinePlaybackController implements AutoCloseable {
             } catch(Exception | LinkageError failure) {
                 synchronized(this) { if(token.equals(expected)) {
                     submissionFailed=true;
+                    diagnosticFailure=DiagnosticFailure.PLAYLIST_SUBMIT;
+                    diagnosticFailureDetail=failureDetail(failure);
                     String reason=playbackFailureReason(failure);
                     status="\u5408\u96c6\u64ad\u653e\u5931\u8d25 [PLAYLIST/"+reason+"]";
                 } }
@@ -222,9 +230,12 @@ public final class OnlinePlaybackController implements AutoCloseable {
             submit(pending.token(), pending.action());
         } catch (Exception | LinkageError error) {
             synchronized (this) {
-                if (!setupComplete && token.equals(pending.token()) && !consumed) adapterFailed();
-                else if (setupComplete && token.equals(pending.token()) && !consumed) failPreparation(
-                        "\u64ad\u653e\u672a\u63d0\u4ea4 [PLAY_STATE_CHANGED]\uff0c\u8bf7\u53cc\u51fb\u66f2\u76ee\u91cd\u8bd5\u3002");
+                if (!setupComplete && token.equals(pending.token()) && !consumed) adapterFailed(error);
+                else if (setupComplete && token.equals(pending.token()) && !consumed) {
+                    failPreparation("\u64ad\u653e\u672a\u63d0\u4ea4 [PLAY_STATE_CHANGED]\uff0c\u8bf7\u53cc\u51fb\u66f2\u76ee\u91cd\u8bd5\u3002");
+                    diagnosticFailure=DiagnosticFailure.PLAY_STATE_CHANGED;
+                    diagnosticFailureDetail=failureDetail(error);
+                }
             }
         }
     }
@@ -238,11 +249,51 @@ public final class OnlinePlaybackController implements AutoCloseable {
         if (!audio.transportMatches() || !audio.key().platform().name().equals(platform.name()) || selected != null && !audio.lease().belongsTo(selected.accountScope())) throw new SecurityException("Prepared audio scope mismatch");
         return audio;
     }
-    public synchronized void adapterFailed() {
+    public synchronized void adapterFailed(Throwable failure) {
         // Retire preparation on setup failure; no queue attempt occurred and no automatic retry is safe.
         failPreparation("\u64ad\u653e\u9002\u914d\u542f\u7528\u5931\u8d25 [ADAPTER_SETUP]\uff0c\u672a\u63d0\u4ea4\u64ad\u653e\u3002\u8bf7\u68c0\u67e5\u6a21\u7ec4\u6388\u6743\u4e0e\u5bbf\u4e3b\u7248\u672c\u540e\u91cd\u65b0\u51c6\u5907\u3002");
+        diagnosticFailure=DiagnosticFailure.ADAPTER_SETUP;
+        diagnosticFailureDetail=failureDetail(failure);
     }
+    /** Retained for callers that can identify the stage but do not have a throwable. */
+    public synchronized void adapterFailed() { adapterFailed(null); }
     private void failPreparation(String detail) { submissionFailed = true; status = detail; resolver.invalidate(detail); }
+
+    public synchronized DiagnosticFailure diagnosticFailure() {
+        if (diagnosticFailure == DiagnosticFailure.NONE && resolver.snapshot().failed())
+            return DiagnosticFailure.AUDIO_RESOLUTION;
+        return diagnosticFailure;
+    }
+    public synchronized DiagnosticFailureDetail diagnosticFailureDetail() { return diagnosticFailureDetail; }
+
+    public static DiagnosticFailureDetail failureDetail(Throwable failure) {
+        if (failure == null) return DiagnosticFailureDetail.OTHER;
+        // Setup wrappers often retain reflection/bootstrap failures as causes. Classify a bounded cause chain, never its text.
+        Throwable root = failure;
+        var seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Throwable,Boolean>());
+        for (int depth = 0; depth < 8 && root != null && seen.add(root); depth++) {
+            Throwable cause = root instanceof java.lang.reflect.InvocationTargetException invocation ? invocation.getTargetException() : root.getCause();
+            if (cause == null || cause == root) break;
+            root = cause;
+        }
+        if (root instanceof NoSuchMethodException) return DiagnosticFailureDetail.NO_SUCH_METHOD;
+        if (root instanceof NoClassDefFoundError) return DiagnosticFailureDetail.NO_CLASS_DEF_FOUND;
+        if (root instanceof AbstractMethodError) return DiagnosticFailureDetail.ABSTRACT_METHOD;
+        if (root instanceof IncompatibleClassChangeError) return DiagnosticFailureDetail.INCOMPATIBLE_CLASS_CHANGE;
+        if (root instanceof UnsatisfiedLinkError) return DiagnosticFailureDetail.UNSATISFIED_LINK;
+        if (root instanceof IllegalAccessException) return DiagnosticFailureDetail.ILLEGAL_ACCESS;
+        if (root instanceof SecurityException) return DiagnosticFailureDetail.SECURITY;
+        if (root instanceof java.io.IOException) return DiagnosticFailureDetail.IO;
+        if (root instanceof UnsupportedOperationException) return DiagnosticFailureDetail.UNSUPPORTED_OPERATION;
+        if (root instanceof IllegalStateException) return DiagnosticFailureDetail.ILLEGAL_STATE;
+        if (root instanceof ClassCastException) return DiagnosticFailureDetail.CLASS_CAST;
+        if (root instanceof NullPointerException) return DiagnosticFailureDetail.NULL_POINTER;
+        if (root instanceof IllegalArgumentException) return DiagnosticFailureDetail.ILLEGAL_ARGUMENT;
+        if (root instanceof java.lang.reflect.InvocationTargetException) return DiagnosticFailureDetail.INVOCATION_TARGET;
+        if (root instanceof LinkageError) return DiagnosticFailureDetail.LINKAGE;
+        if (root instanceof ReflectiveOperationException) return DiagnosticFailureDetail.REFLECTION;
+        return DiagnosticFailureDetail.OTHER;
+    }
     public synchronized void play(String capability) throws Exception {
         submit(capability, QueueAction.PLAY);
     }
@@ -258,10 +309,17 @@ public final class OnlinePlaybackController implements AutoCloseable {
             status = action == QueueAction.PLAY
                     ? "\u5df2\u5411 Salt \u63d0\u4ea4\u64ad\u653e [SUBMITTED]\uff1b\u8bf7\u68c0\u67e5\u5e95\u90e8\u64ad\u653e\u5668\u548c\u58f0\u97f3\uff0c\u63d0\u4ea4\u4e0d\u4ee3\u8868\u5df2\u53d1\u58f0\u3002"
                     : "\u5df2\u5411 Salt \u63d0\u4ea4\u63d2\u64ad [SUBMITTED]\uff0c\u4e0d\u6539\u53d8\u5f53\u524d\u64ad\u653e\u72b6\u6001\u3002";
-        } catch (Exception | LinkageError failure) { audio.lease().release();submissionFailed = true; status = "\u64ad\u653e\u63d0\u4ea4\u5931\u8d25 [QUEUE_SUBMIT/" + failure.getClass().getSimpleName() + "]\uff0c\u4e0d\u81ea\u52a8\u91cd\u8bd5\u3002"; throw failure; }
+        } catch (Exception | LinkageError failure) {
+            audio.lease().release();submissionFailed = true;
+            diagnosticFailure=DiagnosticFailure.QUEUE_SUBMIT;diagnosticFailureDetail=failureDetail(failure);
+            status = "\u64ad\u653e\u63d0\u4ea4\u5931\u8d25 [QUEUE_SUBMIT/" + failure.getClass().getSimpleName() + "]\uff0c\u4e0d\u81ea\u52a8\u91cd\u8bd5\u3002";
+            throw failure;
+        }
     }
     public synchronized void invalidate(String detail) {
-        intent = null; token = ""; consumed = false; submissionFailed = false; resolver.invalidate(detail); status = detail;
+        intent = null; token = ""; consumed = false; submissionFailed = false;
+        diagnosticFailure=DiagnosticFailure.NONE;diagnosticFailureDetail=DiagnosticFailureDetail.NONE;
+        resolver.invalidate(detail); status = detail;
     }
     public synchronized void accountChanged(AccountPlatform changed) { if (platform == changed) invalidate("Account changed; old preparation retired."); }
     @Override public synchronized void close() { invalidate("Online playback disabled."); playbackWorker.shutdownNow(); resolver.close(); }

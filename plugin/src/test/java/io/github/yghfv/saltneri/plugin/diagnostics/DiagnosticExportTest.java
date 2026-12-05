@@ -20,12 +20,17 @@ public final class DiagnosticExportTest {
         String secret = "ACCOUNT_FIXTURE_ec1297";
         var state = new DiagnosticExport.State("1.0.2", secret,
                 Map.of(DiagnosticExport.Flag.STARTUP_READY,false,DiagnosticExport.Flag.UI_BOUND,true,
-                        DiagnosticExport.Flag.CLASS_TRANSFORM_GRANTED,false),
-                Map.of(DiagnosticExport.Counter.UI_RENDERED,17L),
+                        DiagnosticExport.Flag.CLASS_TRANSFORM_GRANTED,false,DiagnosticExport.Flag.ADAPTER_INITIALIZING,true),
+                Map.of(DiagnosticExport.Counter.UI_RENDERED,17L,DiagnosticExport.Counter.ADAPTER_ATTEMPTS,2L),
                 Map.of(AccountPlatform.QQMUSIC,AccountLoginController.Phase.LOGGED_IN),
                 new io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Snapshot(
                         io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Phase.WAITING_PERMISSION,
-                        io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Failure.PERMISSION,3));
+                        io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Failure.PERMISSION,3),
+                io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.DiagnosticFailure.ADAPTER_SETUP,
+                io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.DiagnosticFailureDetail.ILLEGAL_STATE,
+                new io.github.yghfv.saltneri.plugin.host.DeferredPlaybackRecovery.Snapshot(
+                        io.github.yghfv.saltneri.plugin.host.DeferredPlaybackRecovery.Phase.FAILED,
+                        io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.DiagnosticFailureDetail.NO_SUCH_METHOD));
         ClassLoader symbols = DiagnosticExportTest.class.getClassLoader();
         String originalThreadName=Thread.currentThread().getName();
         Thread.currentThread().setName(secret);
@@ -59,6 +64,10 @@ public final class DiagnosticExportTest {
             check(output.contains("Host version: unknown") && output.contains("STARTUP_READY=false") && output.contains("UI_RENDERED=17"));
             check(output.contains("CLASS_TRANSFORM_GRANTED=false") && output.contains("NATIVE_ACTIVATION=WAITING_PERMISSION")
                     && output.contains("NATIVE_ACTIVATION_FAILURE=PERMISSION") && output.contains("NATIVE_ACTIVATION_ATTEMPTS=3"));
+            check(output.contains("PLAYBACK_FAILURE=ADAPTER_SETUP") && output.contains("PLAYBACK_FAILURE_DETAIL=ILLEGAL_STATE")
+                    && output.contains("schema 2"));
+            check(output.contains("PLAYBACK_RECOVERY=FAILED") && output.contains("PLAYBACK_RECOVERY_FAILURE=NO_SUCH_METHOD"));
+            check(output.contains("ADAPTER_INITIALIZING=true") && output.contains("ADAPTER_ATTEMPTS=2"));
             check(output.contains("java.lang.NoClassDefFoundError") && output.contains("DisposableEffectImpl.onForgotten") && output.contains("PluginClassLoader.loadClass"));
             check(output.contains("THREAD SNAPSHOT 1") && output.contains("THREAD SNAPSHOT 2") && output.contains("AWT_EVENT_QUEUE"));
             check(output.contains("END OF SAFE DIAGNOSTIC LOG") && Files.readString(source).equals(raw));

@@ -476,6 +476,11 @@
       "offline": false
     },
     {
+      "class": "io.github.yghfv.saltneri.plugin.host.DeferredPlaybackRecoveryTest",
+      "baseOnly": false,
+      "offline": false
+    },
+    {
       "class": "io.github.yghfv.saltneri.plugin.qqmusic.QqMusicContractTest",
       "baseOnly": false,
       "offline": false

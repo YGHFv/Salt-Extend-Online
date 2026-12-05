@@ -65,7 +65,7 @@ public final class NativeDeskPlaybackContractTest {
                              new Catalog.Item(Catalog.Kind.TRACK,"124","Deleted","Artist",1,false), new Catalog.Item(Catalog.Kind.FOLDER,"10","Folder","",1,true)), false, clock.instant().plusSeconds(300)))) {
             NativeDesk desk = new NativeDesk(library, player, p -> null, (p,a) -> {
                 check(a == NativeDesk.Action.ARM && p == AccountPlatform.NETEASE); arms.incrementAndGet();
-                if (failArm.get()) throw new IllegalStateException("COOKIE_SECRET");
+                if (failArm.get()) throw new IllegalStateException("COOKIE_SECRET", new NoSuchMethodException("HOST_METHOD_SECRET"));
                 armed.set(true); duringArm.get().run();
             }, allowed::get);
             fails(() -> desk.confirmPlayback("stale")); check(arms.get() == 0 && queue.get() == 0);
@@ -82,6 +82,9 @@ public final class NativeDeskPlaybackContractTest {
             armed.set(false); failArm.set(true); ready(player); fails(() -> desk.confirmPlayback((String)player.snapshot().get("token")));
             check(queue.get() == 2 && player.snapshot().get("status").toString().contains("ADAPTER_SETUP") && !player.snapshot().toString().contains("SECRET"));
             check(player.snapshot().get("error").toString().contains("ADAPTER_SETUP"));
+            check(player.diagnosticFailure()==OnlinePlaybackController.DiagnosticFailure.ADAPTER_SETUP
+                    && player.diagnosticFailureDetail()==OnlinePlaybackController.DiagnosticFailureDetail.NO_SUCH_METHOD
+                    && !player.snapshot().toString().contains("HOST_METHOD_SECRET"));
             failArm.set(false); duringArm.set(() -> player.invalidate("Revision changed")); ready(player);
             fails(() -> desk.confirmPlayback((String)player.snapshot().get("token"))); check(queue.get() == 2);
             duringArm.set(() -> {}); failQueue.set(true); ready(player); String failed = (String)player.snapshot().get("token");

@@ -34,11 +34,14 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     public void clearCache() { transport.clearCache(); }
     public long cacheBytes() { return transport.cacheBytes(); }
     private LazyPlaylistSession playlist;
-    private SavedTrackSession savedTracks;
+    private volatile SavedTrackSession savedTracks;
     private SavedTrackStore savedStore;
     private SavedTrackSession.Resolver savedResolver;
-    private AutomaticPlaybackRecovery recovery;
-    private java.util.function.Consumer<String> errorToast=text->{};
+    private final DeferredPlaybackRecovery<AutomaticPlaybackRecovery> recovery=new DeferredPlaybackRecovery<>();
+    public DeferredPlaybackRecovery.Snapshot recoverySnapshot() {return recovery.snapshot();}
+    void startRecovery(DeferredPlaybackRecovery.Factory<AutomaticPlaybackRecovery> factory,
+                       java.util.function.Consumer<AutomaticPlaybackRecovery> publish) {recovery.start(factory,publish);}
+    private volatile java.util.function.Consumer<String> errorToast=text->{};
     public void errorToast(java.util.function.Consumer<String> notifier) {errorToast=Objects.requireNonNull(notifier);}
     public synchronized void savedTracks(SavedTrackStore store,SavedTrackSession.Resolver resolver) {
         if(closed || !permitted()) throw new IllegalStateException("Adapter unavailable");
@@ -80,13 +83,14 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
             Salt1193DiagnosticRuntime runtime=new Salt1193DiagnosticRuntime(profile, adapter, transport,
                     Salt1193EngineLink.nativeHost(loader, profile), Salt1193EngineLink.hooks(registrar),
                     Salt1193PlaybackSession.nativeQueue(loader, profile, authorized,registrar), authorized);
-            try {
-                runtime.recovery=new AutomaticPlaybackRecovery(AutomaticPlaybackRecovery.nativeHost(loader,profile),
-                        Salt1193EngineLink.hooks(registrar),()->!runtime.closed && authorized.getAsBoolean(),
-                        (id,path)->runtime.savedTracks!=null && runtime.savedTracks.contains(id,path),text->runtime.errorToast.accept(text));
-                adapter.recovery(runtime.recovery);
-                return runtime;
-            } catch(ReflectiveOperationException | RuntimeException | LinkageError failure) {runtime.close();throw failure;}
+            Salt1193StreamAdapter installedAdapter=adapter;
+            runtime.startRecovery(()->new AutomaticPlaybackRecovery(AutomaticPlaybackRecovery.nativeHost(loader,profile),
+                        (type,method,parameters,callback)->{
+                            if(runtime.closed || !authorized.getAsBoolean())throw new SecurityException("Recovery setup retired");
+                            return registrar.hookMethod(type,method,parameters,callback);
+                        },()->!runtime.closed && authorized.getAsBoolean(),
+                        runtime::ownsSavedTrack,text->runtime.errorToast.accept(text)),installedAdapter::recovery);
+            return runtime;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             try { if (adapter != null) adapter.close(); } finally { transport.close(); }
             throw failure;
@@ -106,8 +110,11 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
         this.queue = Objects.requireNonNull(queue);
         this.authorized = Objects.requireNonNull(authorized);
         this.engine = new Salt1193EngineLink(profile, adapter, host, authorized);
-        try { engine.connect(hooks); }
-        catch (ReflectiveOperationException | RuntimeException failure) { transport.close(); throw failure; }
+        try { engine.connect(hooks); queue.prepareStart(); }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            try {queue.close();} finally {try {engine.close();} finally {transport.close();}}
+            throw failure;
+        }
         watchdog = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "salt-neri-diagnostic-permission");
             thread.setDaemon(true); return thread;
@@ -139,6 +146,10 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     }
 
     public boolean isClosed() { return closed; }
+    private boolean ownsSavedTrack(String id,String path) {
+        SavedTrackSession current=savedTracks;
+        return !closed && current!=null && current.contains(id,path);
+    }
     /** Explicit platform queue submission. Preparation/resolution elsewhere never calls this method. */
     public void playTrack(TrackKey key, Salt1193PlaybackSession.Metadata metadata, MediaLease lease,
                                        BooleanSupplier accountActive) throws ReflectiveOperationException {
@@ -219,7 +230,7 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     @Override public synchronized void close() {
         if (closed) return;
         closed = true;
-        if(recovery!=null)recovery.close();
+        recovery.close();
         queue.close();
         if(savedTracks!=null) {savedTracks.close();savedTracks=null;}
         if(playlist!=null) { playlist.close(); playlist=null; }

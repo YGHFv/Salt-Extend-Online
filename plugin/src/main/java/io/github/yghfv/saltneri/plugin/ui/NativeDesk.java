@@ -127,7 +127,7 @@ public final class NativeDesk {
         check(); AccountPlatform platform = player.validateConfirmation(token);
         if (!Boolean.TRUE.equals(player.snapshot().get("armed"))) {
             try { actions.accept(platform, Action.ARM); }
-            catch (RuntimeException error) { player.adapterFailed(); throw error; }
+            catch (Exception | LinkageError error) { player.adapterFailed(error); throw error; }
         }
         check(); player.play(token);
     }

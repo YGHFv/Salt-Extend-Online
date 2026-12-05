@@ -51,6 +51,8 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
         default PlaybackCoverRefresh.Selection coverSelection() throws ReflectiveOperationException {return null;}
         default void coverChanged(String id,String path,BooleanSupplier valid) throws ReflectiveOperationException { }
         default void cancelStart() { }
+        /** Install the essential start hooks before optional background hooks take the host registrar lock. */
+        default void prepareStart() throws ReflectiveOperationException { }
         default void close() { }
     }
     @FunctionalInterface public interface Renewer {
@@ -324,6 +326,7 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
             if(hooks!=null && start==null)start=new SaltPlaybackStartBindings(loader,profile,hooks,authorized);
             return start;
           }
+          public void prepareStart() throws ReflectiveOperationException {start();}
           private Object controller() throws ReflectiveOperationException {
             if (!authorized.getAsBoolean()) throw new SecurityException("CLASS_TRANSFORM not granted");
             return Class.forName("com.xuncorp.voxzen.service.PlaybackController",false,loader).getField("INSTANCE").get(null);

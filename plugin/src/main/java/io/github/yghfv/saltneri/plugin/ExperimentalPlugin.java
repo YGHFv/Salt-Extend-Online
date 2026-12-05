@@ -34,6 +34,9 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private volatile Salt1193Probe.Result profile;
     private volatile String status = "Experimental plugin disabled.";
     private volatile Salt1193DiagnosticRuntime runtime;
+    private volatile boolean adapterInitializing;
+    private volatile long adapterAttempts;
+    private volatile OnlinePlaybackController.DiagnosticFailureDetail adapterFailure=OnlinePlaybackController.DiagnosticFailureDetail.NONE;
     private volatile boolean stopped = true;
     private volatile Object generation;
     private io.github.yghfv.saltneri.plugin.host.DeferredPluginStartup startup;
@@ -414,12 +417,15 @@ public final class ExperimentalPlugin extends SpwPlugin {
         if(!supportReady)throw new IllegalStateException("Playback support still preparing");
         if (profile == null || !profile.matched()) throw new IllegalStateException("Required playback capabilities unavailable");
         if (!granted()) throw new SecurityException("CLASS_TRANSFORM not granted");
-        if (runtime == null || runtime.isClosed()) {
-            runtime = Salt1193DiagnosticRuntime.open(WorkshopApi.class.getClassLoader(), profile,
-                    WorkshopApi.hookRegistrar(), this::granted);
-            runtime.settings(()->settings); runtime.accounts(this::credentials); runtime.cacheLimit(settings.cacheBytes());
-            runtime.errorToast(text->toast(text,WorkshopApi.Ui.ToastType.Error));
-        }
+        adapterInitializing=true;
+        try {
+            if (runtime == null || runtime.isClosed()) {
+                adapterAttempts++;
+                runtime = Salt1193DiagnosticRuntime.open(WorkshopApi.class.getClassLoader(), profile,
+                        WorkshopApi.hookRegistrar(), this::granted);
+                runtime.settings(()->settings); runtime.accounts(this::credentials); runtime.cacheLimit(settings.cacheBytes());
+                runtime.errorToast(text->toast(text,WorkshopApi.Ui.ToastType.Error));
+            }
         if(savedTracks!=null) runtime.savedTracks(savedTracks,new io.github.yghfv.saltneri.plugin.host.SavedTrackSession.Resolver() {
             public Object revision(AccountPlatform platform) {return java.util.Arrays.asList(credentials(platform),settings.qualityKey());}
             public OnlinePlaybackController.Audio resolve(io.github.yghfv.saltneri.plugin.host.SavedTrackStore.Entry entry,io.github.yghfv.saltneri.plugin.net.RequestScope request) throws Exception {
@@ -435,7 +441,12 @@ public final class ExperimentalPlugin extends SpwPlugin {
                 };
             }
         });
+        adapterFailure=OnlinePlaybackController.DiagnosticFailureDetail.NONE;
         status = "Experimental adapter armed. No audio enqueued. NetEase lyrics load only for owned playing items.";
+        } catch(IOException | ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            adapterFailure=OnlinePlaybackController.failureDetail(failure);
+            throw failure;
+        } finally {adapterInitializing=false;}
     }
 
     private synchronized void play() throws ReflectiveOperationException {
@@ -584,7 +595,10 @@ public final class ExperimentalPlugin extends SpwPlugin {
         Salt1193Probe.Result hostProfile=profile;
         flags.put(Flag.HOST_MATCHED,hostProfile!=null && hostProfile.matched());
         flags.put(Flag.CLASS_TRANSFORM_GRANTED,granted());
-        flags.put(Flag.ADAPTER_PRESENT,runtime!=null);
+        Salt1193DiagnosticRuntime currentRuntime=runtime;
+        flags.put(Flag.ADAPTER_PRESENT,currentRuntime!=null && !currentRuntime.isClosed());
+        flags.put(Flag.ADAPTER_INITIALIZING,adapterInitializing);
+        counters.put(Counter.ADAPTER_ATTEMPTS,adapterAttempts);
         flags.put(Flag.VIDEO_PRESENT,playbackVideo!=null);
         SaltNativeUi ui=nativeUi;
         flags.put(Flag.UI_PRESENT,ui!=null);
@@ -604,8 +618,14 @@ public final class ExperimentalPlugin extends SpwPlugin {
             if(account!=null) phases.put(platform,account.diagnosticPhase());
         }
         var activation=nativeActivation;
+        OnlinePlaybackController currentOnline=online;
         return new DiagnosticExport.State(getPluginContext().getPluginVersion(),getPluginContext().getSpwVersion(),flags,counters,phases,
-                activation==null?null:activation.snapshot());
+                activation==null?null:activation.snapshot(),
+                adapterFailure!=OnlinePlaybackController.DiagnosticFailureDetail.NONE?OnlinePlaybackController.DiagnosticFailure.ADAPTER_SETUP:
+                    currentOnline==null?OnlinePlaybackController.DiagnosticFailure.NONE:currentOnline.diagnosticFailure(),
+                adapterFailure!=OnlinePlaybackController.DiagnosticFailureDetail.NONE?adapterFailure:
+                    currentOnline==null?OnlinePlaybackController.DiagnosticFailureDetail.NONE:currentOnline.diagnosticFailureDetail(),
+                currentRuntime==null?null:currentRuntime.recoverySnapshot());
     }
     private synchronized void resolveBili() {
         if (stopped || bili == null) throw new IllegalStateException("Plugin disabled");
