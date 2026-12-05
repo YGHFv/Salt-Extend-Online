@@ -13,12 +13,12 @@ final class SaltSecondaryHeaderBindings {
     private final Method titlebar, back;
     private final Object defaults;
     SaltSecondaryHeaderBindings(ClassLoader host) throws ReflectiveOperationException {
-        titlebar=Class.forName("androidx.compose.ui.\u09bd",false,host).getDeclaredMethod("\u037f",
+        titlebar=Class.forName("com.moriafly.salt.ui.screen.BasicScreenKt",false,host).getDeclaredMethod("TitleBar",
                 Function2.class,Modifier.class,String.class,String.class,Function2.class,PaddingValues.class,
                 Composer.class,int.class,int.class);
-        Class<?> type=Class.forName("androidx.compose.ui.\u0f51",false,host);
-        defaults=type.getField("\u037f").get(null);
-        back=type.getMethod("\u037f",Function0.class,Modifier.class,boolean.class,Composer.class,int.class,int.class);
+        Class<?> type=Class.forName("com.moriafly.salt.ui.screen.BasicScreenDefaults",false,host);
+        defaults=type.getField("INSTANCE").get(null);
+        back=type.getMethod("BackButton",Function0.class,Modifier.class,boolean.class,Composer.class,int.class,int.class);
         if(!titlebar.trySetAccessible()) throw new IllegalAccessException("Native titlebar inaccessible");
     }
     void back(Function0<Unit> action,Modifier modifier,Composer composer) {

@@ -44,7 +44,7 @@ public final class CatalogPagingRenderTest {
                         new CoverLoader(uri->{throw new AssertionError("No image HTTP");}))) {
                     var singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                     var cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
-                    var style=Class.forName("androidx.compose.ui.\u04cc").getMethod("\u037f",Composer.class);
+                    var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
                     Object route=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID+"/native/"+platform.name());
                     SwingUtilities.invokeAndWait(()->{
                         var scene=new ImageComposeScene(740,820,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(composer,flags)->{

@@ -8,7 +8,7 @@ import kotlin.jvm.functions.Function3;
 /** Reversible update of one existing page lambda, not a replacement Compose runtime or method Hook. */
 public final class SaltPageContentBinding implements AutoCloseable {
     public static final String SINGLETON = "com.xuncorp.voxzen.ui.navigation.ComposableSingletons$AppNavigation_desktopKt";
-    public static final String GETTER = "getLambda$1605156558$Voxzen_composeApp";
+    public static final String GETTER = "getLambda$-2079794870$Voxzen_composeApp";
     private final Object slot;
     private final Field block;
     private final Method update;

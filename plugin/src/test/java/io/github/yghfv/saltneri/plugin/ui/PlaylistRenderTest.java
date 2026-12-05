@@ -116,7 +116,7 @@ public final class PlaylistRenderTest {
                 var singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 var cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
                 Object route=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID+"/native/BILIBILI");
-                var style=Class.forName("androidx.compose.ui.\u04cc").getMethod("\u037f",Composer.class);
+                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
                 for(float density:new float[]{1f,1.5f}) for(int logicalWidth:new int[]{740,580,420}) {
                     int width=Math.round(logicalWidth*density), height=Math.round(820*density);
                     library.browse(AccountPlatform.BILIBILI,Catalog.View.MINE); submitted.set(null); Thread.sleep(100);
@@ -125,7 +125,7 @@ public final class PlaylistRenderTest {
                             try { if(ui.sidebarStyle()==null) ui.publishSidebarStyle(style.invoke(null,composer));return cached.invoke(route,composer,flags); }
                             catch(Exception e){throw new AssertionError(e);}
                         };
-                        var scene=new ImageComposeScene(width,height,DensityKt.Density(density,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{body.invoke(route,c,f);return Unit.INSTANCE;});
+                        var scene=new ImageComposeScene(width,height,DensityKt.Density(density,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{Host120Composition.render(c,(hc,hf)->{body.invoke(route,hc,hf);return Unit.INSTANCE;});return Unit.INSTANCE;});
                         try {
                             render(scene); check(find(scene,"My collection (21)",null)!=null && find(scene,"Uploader",null)!=null);
                             click(scene,"My collection (21)");
@@ -238,7 +238,7 @@ public final class PlaylistRenderTest {
                                 check(find(scene,"Song 21",null)!=null && find(scene,"00:01",null)!=null && requests.get()==layoutRequests);
                             }
                             int before=requests.get(); scene.close();
-                            scene=new ImageComposeScene(width,height,DensityKt.Density(density,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{body.invoke(route,c,f);return Unit.INSTANCE;});
+                            scene=new ImageComposeScene(width,height,DensityKt.Density(density,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{Host120Composition.render(c,(hc,hf)->{body.invoke(route,hc,hf);return Unit.INSTANCE;});return Unit.INSTANCE;});
                             render(scene); check(find(scene,"Song 21",null)!=null && library.snapshot().get("filter").equals("Song 21") && requests.get()==before);
                             click(scene,"\u8fd4\u56de\u5217\u8868");
                             click(scene,"\u53d1\u73b0");

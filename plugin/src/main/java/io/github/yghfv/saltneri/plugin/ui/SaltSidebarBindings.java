@@ -14,11 +14,11 @@ import kotlinx.coroutines.flow.Flow;
 /** Optional caption integration. Resources and navigation objects belong to the installed host. */
 public final class SaltSidebarBindings implements AutoCloseable {
     public static final String CAPTION = "com.xuncorp.voxzen.ui.component.\u0529";
-    public static final String TOGGLE = "androidx.compose.ui.\u0476";
-    public static final String TITLEBAR = "androidx.compose.ui.\u0b61";
-    public static final String WINDOW = "androidx.compose.ui.\u0537";
-    public static final List<String> TITLE_PARAMETERS = List.of("androidx.compose.ui.\u04d7", "androidx.compose.ui.\u0aa0",
-            "androidx.compose.ui.\u091a", "androidx.compose.ui.Modifier");
+    public static final String TOGGLE = "androidx.compose.ui.\u0162";
+    public static final String TITLEBAR = "androidx.compose.ui.\u04b9";
+    public static final String WINDOW = "androidx.compose.ui.\u090e";
+    public static final List<String> TITLE_PARAMETERS = List.of("androidx.compose.ui.\u10fa", "androidx.compose.ui.\u0177",
+            "androidx.compose.ui.\u05d4", "androidx.compose.ui.Modifier");
     public static final List<String> PARAMETERS = List.of("kotlin.jvm.functions.Function0", "java.lang.String",
             "androidx.compose.ui.graphics.painter.Painter", "androidx.compose.ui.Modifier", "boolean", "java.lang.String",
             "float", "long", "androidx.compose.foundation.layout.PaddingValues", "androidx.compose.ui.Modifier");
@@ -50,16 +50,16 @@ public final class SaltSidebarBindings implements AutoCloseable {
                 Modifier.class, Composer.class, int.class, int.class);
         iconCaption = c.getMethod("\u037f", Function0.class, String.class, Modifier.class, boolean.class,
                 String.class, float.class, Function3.class, Composer.class, int.class, int.class);
-        captionWidth = (float)type(host, "androidx.compose.ui.\u0766").getMethod("\u052a").invoke(null);
-        captionHeight = (float)type(host, "androidx.compose.ui.\u0766").getMethod("\u0529").invoke(null);
-        titleHeight = (float)type(host, "androidx.compose.ui.\u0766").getMethod("\u037f").invoke(null);
+        captionWidth = (float)type(host, "androidx.compose.ui.\u021a").getMethod("\u052a").invoke(null);
+        captionHeight = (float)type(host, "androidx.compose.ui.\u021a").getMethod("\u0529").invoke(null);
+        titleHeight = (float)type(host, "androidx.compose.ui.\u021a").getMethod("\u037f").invoke(null);
         if (!Float.isFinite(captionWidth) || captionWidth < 16 || captionWidth > 100)
             throw new NoSuchMethodException("Unsupported caption metrics");
-        stateLocal = type(host, "androidx.compose.ui.\u10eb").getMethod("\u037f");
-        Class<?> state = type(host, "androidx.compose.ui.\u09b8");
+        stateLocal = type(host, "androidx.compose.ui.\u0d26").getMethod("\u037f");
+        Class<?> state = type(host, "androidx.compose.ui.\u0c3d");
         expanded = state.getMethod("\u037f");
         dismiss = state.getMethod("\u052e");
-        style = type(host, "androidx.compose.ui.\u04cc").getMethod("\u037f", Composer.class);
+        style = type(host, "androidx.compose.ui.\u060b").getMethod("\u037f", Composer.class);
         Class<?> nav = type(host, "com.xuncorp.voxzen.ui.navigation.Navigator");
         navigate = nav.getMethod("navigate", type(host, "com.xuncorp.voxzen.ui.navigation.ScreenRoute"));
         backStack = nav.getMethod("getNavBackStack");
@@ -70,18 +70,18 @@ public final class SaltSidebarBindings implements AutoCloseable {
         string = type(host, "org.jetbrains.compose.resources.StringResourcesKt").getMethod("stringResource",
                 type(host, "org.jetbrains.compose.resources.StringResource"), Composer.class, int.class);
         // Preserve the native Windows sidebar order, including create/import playlist actions.
-        List<?> nativeItems = (List<?>) type(host, "androidx.compose.ui.\u05d0").getMethod("\u052a").invoke(null);
+        List<?> nativeItems = (List<?>) type(host, "androidx.compose.ui.\u07d2").getMethod("\u052a").invoke(null);
         Map<String, String[]> resources = Map.ofEntries(
-                Map.entry("Track", new String[]{"\u0c0a", "\u0783", "\u0d90", "\u052d"}),
-                Map.entry("Genre", new String[]{"\u01f1", "\u0793", "\u0d8f", "\u0861"}),
-                Map.entry("Album", new String[]{"\u01f1", "\u052d", "\u0479", "\u0788"}),
-                Map.entry("Artist", new String[]{"\u01f1", "\u052f", "\u0479", "\u0798"}),
-                Map.entry("Folder", new String[]{"\u01f1", "\u079f", "\u0d8f", "\u0797"}),
-                Map.entry("MusicLibrary", new String[]{"\u01f1", "\u079a", "\u02a3", "\u087f"}),
-                Map.entry("SoundEffects", new String[]{"\u01f1", "\u0588", "\u0479", "\u0871"}),
-                Map.entry("Settings", new String[]{"\u0c0a", "\u052d", "\u0b8a", "\u0885"}),
-                Map.entry("NewPlaylist", new String[]{"\u01f1", "\u07a0", "\u1023", "\u052b"}),
-                Map.entry("ImportPlaylist", new String[]{"", "", "\u02a3", "\u052b"}));
+                Map.entry("Track", new String[]{"\u0145", "\u0782", "\u09e0", "\u0789"}),
+                Map.entry("Genre", new String[]{"\u0da1", "\u0793", "\u01e7", "\u07fe"}),
+                Map.entry("Album", new String[]{"\u0da1", "\u052d", "\u0293", "\u0784"}),
+                Map.entry("Artist", new String[]{"\u0da1", "\u052f", "\u0293", "\u0792"}),
+                Map.entry("Folder", new String[]{"\u0da1", "\u079f", "\u01e7", "\u0795"}),
+                Map.entry("MusicLibrary", new String[]{"\u0da1", "\u079a", "\u0c58", "\u052a"}),
+                Map.entry("SoundEffects", new String[]{"\u0da1", "\u0588", "\u0293", "\u0866"}),
+                Map.entry("Settings", new String[]{"\u0145", "\u052c", "\u09e0", "\u052c"}),
+                Map.entry("NewPlaylist", new String[]{"\u0da1", "\u07a0", "\u0c58", "\u0781"}),
+                Map.entry("ImportPlaylist", new String[]{"", "", "\u042b", "\u052d"}));
         List<Entry> values = new ArrayList<>();
         Class<?> item = type(host, SaltNativeUi.ROUTE_ITEM);
         for (Object value : nativeItems) {
@@ -90,15 +90,15 @@ public final class SaltSidebarBindings implements AutoCloseable {
             String[] spec = resources.get(route.getClass().getSimpleName());
             if (spec == null) throw new NoSuchMethodException("Unsupported sidebar route");
             Object drawable = spec[0].isEmpty() ? null : resource(host, spec[0], spec[1], "\u037f");
-            Object vector = drawable != null ? null : type(host, "androidx.compose.ui.\u04e0").getMethod("\u037f",
-                    type(host, "androidx.compose.ui.\u0146")).invoke(null, type(host, "androidx.compose.ui.\u0146").getField("\u037f").get(null));
+            Object vector = drawable != null ? null : type(host, "androidx.compose.ui.\u03ef").getMethod("\u037f",
+                    type(host, "androidx.compose.ui.\u0551")).invoke(null, type(host, "androidx.compose.ui.\u0551").getField("\u037f").get(null));
             // Keep StringResource separate from labels so changing host language recomposes labels.
             labels.put(route, resource(host, spec[2], spec[3], "\u0529"));
             values.add(new Entry(route, "", drawable, vector));
         }
         if (values.size() != 10) throw new NoSuchMethodException("Unsupported sidebar entries");
         entries = List.copyOf(values);
-        repository = type(host, "androidx.compose.ui.\u0b9a");
+        repository = type(host, "androidx.compose.ui.\u095a");
         playlistFlow = repository.getMethod("\u037f");
         Class<?> playlist = type(host, "com.xuncorp.voxzen.data.entity.Playlist");
         playlistId = playlist.getMethod("getId"); playlistTitle = playlist.getMethod("getTitle");
@@ -107,7 +107,7 @@ public final class SaltSidebarBindings implements AutoCloseable {
     private final Map<Object, Object> labels = new HashMap<>();
     private static Class<?> type(ClassLoader host, String name) throws ClassNotFoundException { return Class.forName(name, false, host); }
     private static Object resource(ClassLoader host, String owner, String getter, String kind) throws ReflectiveOperationException {
-        Class<?> companion = type(host, "androidx.compose.ui.\u0c18$" + kind);
+        Class<?> companion = type(host, "androidx.compose.ui.\u0777$" + kind);
         return type(host, "androidx.compose.ui." + owner).getMethod(getter, companion).invoke(null, companion.getField("\u037f").get(null));
     }
     private static Object invoke(Method m, Object receiver, Object... args) {

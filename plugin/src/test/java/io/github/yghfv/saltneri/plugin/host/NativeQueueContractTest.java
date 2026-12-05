@@ -21,7 +21,7 @@ public final class NativeQueueContractTest {
         Object position, item;
         int insertions;
         boolean paused = true, fail;
-        public void addToPlayNext(com.xuncorp.spc.core.queue.PlaybackQueue.\u037f position,
+        public void addToPlayNext(androidx.compose.ui.\u0f4b.\u037f position,
                                   com.xuncorp.pisces.PiscesMediaItem[] items) {
             if (fail) throw new IllegalStateException("SECRET");
             check(items.length == 1); this.position=position; item=items[0]; insertions++;
@@ -56,7 +56,7 @@ public final class NativeQueueContractTest {
         var profile=Salt1193Probe.inspect(NativeQueueContractTest.class.getClassLoader(),"1.19.3","Steam");
         Object item=profile.mediaFactory().create("saltneri:insert:test","Fixture","Artist","","","saltneri://fixture");
         var insertion=new InsertController();
-        Class<?> position=Class.forName("com.xuncorp.spc.core.queue.PlaybackQueue$\u037f");
+        Class<?> position=Class.forName("androidx.compose.ui.\u0f4b$\u037f");
         Class<?> media=item.getClass();
         check(host.getMethod("addToPlayNext",position,java.lang.reflect.Array.newInstance(media,0).getClass()).getReturnType()==void.class);
         var actions=io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.QueueAction.values();

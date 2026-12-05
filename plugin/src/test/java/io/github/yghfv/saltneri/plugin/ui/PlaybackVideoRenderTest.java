@@ -128,30 +128,24 @@ public final class PlaybackVideoRenderTest {
     @SuppressWarnings("unchecked")
     static ProvidedValue<?>[] windowLocals(Composer composer,ProvidedValue<?>... values) {
         try {
-            Class<?> defaults=Class.forName("androidx.compose.ui.\u012e$\u037f");
-            Method factory=Arrays.stream(defaults.getMethods()).filter(m->m.getName().equals("\u037f")).findFirst().orElseThrow();
-            Object properties=factory.invoke(null,0L,null,null,0f,false,0f,false,null,false,0f,0f,false,false,false,composer,0,16383);
-            var propertiesLocal=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0689").getMethod("\u0528").invoke(null);
-            var stateLocal=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0372").getMethod("\u037f").invoke(null);
+            Class<?> defaults=Class.forName("com.moriafly.salt.ui.window.SaltWindowProperties$Companion");
+            Method factory=Arrays.stream(defaults.getMethods()).filter(m->m.getName().startsWith("default-")).findFirst().orElseThrow();
+            Object properties=factory.invoke(Class.forName(SaltVideoBindings.WINDOW_PROPERTIES).getField("Companion").get(null),0L,0f,false,0f,false,null,false,0f,0f,false,false,false,composer,0,0,4095);
+            var propertiesLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.moriafly.salt.ui.window.SaltWindowPropertiesKt").getMethod("getLocalSaltWindowProperties").invoke(null);
+            var stateLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.moriafly.salt.ui.window.SaltWindowKt").getMethod("getLocalWindowState").invoke(null);
             Method rememberState=Arrays.stream(Class.forName("androidx.compose.ui.window.WindowState_desktopKt").getMethods())
                     .filter(m->m.getName().startsWith("rememberWindowState-") && m.getParameterCount()==7).findFirst().orElseThrow();
             Object windowState=rememberState.invoke(null,null,false,null,0L,composer,0,15);
             var locals=new ArrayList<ProvidedValue<?>>(Arrays.asList(values));
             locals.add(propertiesLocal.provides(properties));locals.add(stateLocal.provides(windowState));
-            Class<?> blur=Class.forName("com.xuncorp.voxzen.ui.component.\u052c");
-            Object haze=Class.forName("dev.chrisbanes.haze.HazeState").getConstructor().newInstance();
-            locals.add(((ProvidableCompositionLocal<Object>)blur.getMethod("\u037f").invoke(null)).provides(haze));
-            locals.add(((ProvidableCompositionLocal<Object>)blur.getMethod("\u0528").invoke(null)).provides(haze));
-            Object navigation=Class.forName("androidx.compose.ui.\u09b8").getConstructor(boolean.class,Function1.class)
+            locals.addAll(Arrays.asList(Host120Composition.values()));
+            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u09ae").getMethod("\u037f").invoke(null))
+                    .provides(new com.moriafly.salt.ui.material.GlassSource()));
+            Object navigation=Class.forName("androidx.compose.ui.\u0c3d").getConstructor(boolean.class,Function1.class)
                     .newInstance(false,(Function1<Boolean,Unit>)v->Unit.INSTANCE);
-            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u10eb").getMethod("\u037f").invoke(null)).provides(navigation));
+            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0d26").getMethod("\u037f").invoke(null)).provides(navigation));
             locals.add((ProvidedValue<?>)Class.forName("androidx.compose.ui.\u052f").getMethod("\u037f",androidx.lifecycle.ViewModelStoreOwner.class)
                     .invoke(null,(androidx.lifecycle.ViewModelStoreOwner)()->modelStore));
-            Class<?> progressStyle=Class.forName("androidx.compose.ui.\u0da8");
-            Object progress=Class.forName("androidx.compose.ui.\u0c06").getMethod("\u037f",Class.forName(progressStyle.getName()+"$\u037f"))
-                    .invoke(null,progressStyle.getField("\u037f").get(null));
-            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0b92").getMethod("\u037f").invoke(null)).provides(progress));
-            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u014a").getMethod("\u0528").invoke(null)).provides(false));
             return locals.toArray(ProvidedValue[]::new);
         } catch(Exception error) {throw new AssertionError("Native Salt window fixture",error);}
     }
@@ -218,7 +212,7 @@ public final class PlaybackVideoRenderTest {
         // AOT fixture properties use zero volume; no track is submitted to the audio engine.
         System.setProperty("isAotTraining","true");
         System.setProperty("compose.application.resources.dir",Path.of(System.getProperty("skiko.library.path"),"resources").toString());
-        Class<?> nativePaths=Class.forName("com.xuncorp.pisces.\u0783");
+        Class<?> nativePaths=Class.forName("com.xuncorp.pisces.\u078f");
         String[] setters={"\u037f","\u0528","\u0529","\u052a","\u052b","\u052c"};
         String[] libraries={"bass.dll","bass_fx.dll","bassmix.dll","basswasapi.dll","bassasio.dll","basscd.dll"};
         for(int i=0;i<setters.length;i++)nativePaths.getMethod(setters[i],String.class).invoke(null,
@@ -235,10 +229,10 @@ public final class PlaybackVideoRenderTest {
                 SaltVideoBindings.TRANSPORT_PARAMETERS)!=null);
         Path output=Path.of(System.getProperty("java.io.tmpdir")).resolve("playback-video");Files.createDirectories(output);
         var profile=Salt1193Probe.inspect(host,"1.19.3","STEAM");check(profile.matched());
-        Class<?> monitor=Class.forName("com.xuncorp.pisces.\u0786"),item=Class.forName("com.xuncorp.pisces.PiscesMediaItem");
+        Class<?> monitor=Class.forName("com.xuncorp.pisces.\u0795"),item=Class.forName("com.xuncorp.pisces.PiscesMediaItem");
         Method current=monitor.getMethod("\u037f",item);
         Object original=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u0528").invoke(null)).getValue();
-        Class<?> progress=Class.forName("com.xuncorp.pisces.PiscesMediaController$Progress");
+        Class<?> progress=Class.forName("com.xuncorp.pisces.\u0794$\u0528");
         Method updateProgress=monitor.getMethod("\u037f",progress);
         Object originalProgress=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u052a").invoke(null)).getValue();
         Hooks hooks=new Hooks();
@@ -258,19 +252,19 @@ public final class PlaybackVideoRenderTest {
             while(!video.view().available() && System.nanoTime()<end){SwingUtilities.invokeAndWait(()->{});Thread.sleep(20);}
             check(video.view().available() && !video.view().requested() && !video.view().loading());
             Method draw=hooks.content.getClass().getMethod("Content",UiHookCall.class,Composer.class,int.class);
-            Class<?> sheet=Class.forName("androidx.compose.ui.\u1076"),sheetValue=Class.forName("androidx.compose.ui.\u1077");
-            Object expanded=sheetValue.getField("\u0528").get(null);
+            Class<?> sheet=Class.forName("com.moriafly.salt.ui.BottomSheetState"),sheetValue=Class.forName("com.moriafly.salt.ui.BottomSheetValue");
+            Object expanded=sheetValue.getField("Expanded").get(null);
             Object animation=Class.forName("androidx.compose.animation.core.AnimationSpecKt").getMethod("tween",int.class,int.class,
                     Class.forName("androidx.compose.animation.core.Easing")).invoke(null,220,0,
                     Class.forName("androidx.compose.animation.core.EasingKt").getMethod("getLinearEasing").invoke(null));
             Object bottom=sheet.getConstructor(sheetValue,Density.class,Class.forName("androidx.compose.animation.core.AnimationSpec"),Function1.class)
                     .newInstance(expanded,DensityKt.Density(1f,1f),animation,(Function1<Object,Boolean>)v->true);
             Object playerSheet=Class.forName("com.xuncorp.voxzen.ui.component.PlayerSheetState").getConstructor(sheet).newInstance(bottom);
-            var local=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u041a").getMethod("\u037f").invoke(null);
-            Class<?> windowInfo=Class.forName("androidx.compose.ui.\u0f65"),alignment=Class.forName("androidx.compose.ui.\u03d4");
-            Object caption=windowInfo.getConstructor(float.class,alignment,float.class,byte.class)
-                    .newInstance(44f,alignment.getField("\u0528").get(null),144f,(byte)0);
-            var captionLocal=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0f40").getMethod("\u037f").invoke(null);
+            var local=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0149").getMethod("\u037f").invoke(null);
+            Class<?> windowInfo=Class.forName("com.moriafly.salt.ui.window.SaltWindowInfo"),alignment=Class.forName("com.moriafly.salt.ui.window.CaptionButtonsAlign");
+            Object caption=windowInfo.getConstructor(float.class,alignment,float.class,kotlin.jvm.internal.DefaultConstructorMarker.class)
+                    .newInstance(44f,alignment.getField("End").get(null),144f,null);
+            var captionLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.moriafly.salt.ui.window.SaltWindowInfoKt").getMethod("getLocalSaltWindowInfo").invoke(null);
             var navigatorLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.xuncorp.voxzen.ui.navigation.AppNavigationKt").getMethod("getLocalNavigator").invoke(null);
             Object route=Class.forName("com.xuncorp.voxzen.ui.navigation.ScreenRoute$Track").getField("INSTANCE").get(null);
             var stack=new androidx.navigation3.runtime.NavBackStack<androidx.navigation3.runtime.NavKey>();
@@ -285,10 +279,10 @@ public final class PlaybackVideoRenderTest {
                     canvasToggles.incrementAndGet();
                 try{setPlaying.invoke(null,!Boolean.TRUE.equals(playing.getValue()));}catch(Exception failure){throw new AssertionError(failure);}
             });
-            var hitTestLocal=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u056e").getMethod("\u037f").invoke(null);
-            Class<?> hitTestScope=Class.forName("androidx.compose.ui.\u0578");
+            var hitTestLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.moriafly.salt.ui.window.CaptionBarKt").getMethod("getLocalCaptionBarHitTestRegistration").invoke(null);
+            Class<?> hitTestScope=Class.forName("com.moriafly.salt.ui.window.CaptionBarHitTestRegistration");
             Object hitTest=hitTestScope.getConstructor().newInstance();
-            Method captionActive=hitTestScope.getMethod("\u037f");
+            Method captionActive=hitTestScope.getMethod("isRegistered");
             Object titleMode=Class.forName(SaltVideoBindings.TITLE_PARAMETERS.getFirst()).getField("\u0529").get(null);
             Object titleState=Class.forName(SaltVideoBindings.TITLE_PARAMETERS.get(1)).getConstructor().newInstance();
             UiHookCall call=new UiHookCall(){
@@ -547,7 +541,7 @@ public final class PlaybackVideoRenderTest {
                 robot.mouseMove(location.x+actual.getWidth()/2-220,location.y+actual.getHeight()-65);
                 robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
                 robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
-                await(()->{try{return (boolean)bottom.getClass().getMethod("\u052b").invoke(bottom);}catch(Exception e){throw new AssertionError(e);}});
+                await(()->{try{return (boolean)bottom.getClass().getMethod("isCollapsed").invoke(bottom);}catch(Exception e){throw new AssertionError(e);}});
                 await(()->{try{return !(boolean)playerSheet.getClass().getMethod("\u0528").invoke(playerSheet);}catch(Exception e){throw new AssertionError(e);}});
                 await(()->!video.windowVideoActive(actual) && video.windowControlsVisible(actual));
                 await(()->captionPixels(robot,actual,false)>60);
@@ -562,7 +556,7 @@ public final class PlaybackVideoRenderTest {
                 await(()->captionPixels(robot,actual)>60);
                 check(video.view().requested() && video.view().player()==renderer);
                 // Click the real native transport button after hide/recovery and sheet restore.
-                await(()->{try{return ((Number)bottom.getClass().getMethod("\u052c").invoke(bottom)).floatValue()>=.999f;}
+                await(()->{try{return ((Number)bottom.getClass().getMethod("progress").invoke(bottom)).floatValue()>=.999f;}
                     catch(Exception error){throw new AssertionError(error);}});
                 robot.mouseMove(location.x+actual.getWidth()/2,location.y+actual.getHeight()-56);
                 robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);

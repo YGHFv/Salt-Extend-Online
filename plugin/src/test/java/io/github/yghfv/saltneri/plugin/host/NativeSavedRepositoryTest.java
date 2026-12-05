@@ -30,7 +30,7 @@ public final class NativeSavedRepositoryTest {
         AppDatabase database=new RoomDatabase.Builder<AppDatabase>(kotlin.jvm.internal.Reflection.getOrCreateKotlinClass(AppDatabase.class),root.resolve("fixture.db").toString(),AppDatabase_Impl::new)
                 .setDriver(driver).setQueryCoroutineContext(Dispatchers.getIO()).build();
         try(var store=new SavedTrackStore(root.resolve("tracks"))) {
-            Class<?> tracks=Class.forName("androidx.compose.ui.\u1005"),playlists=Class.forName("androidx.compose.ui.\u0b9a");
+            Class<?> tracks=Class.forName("androidx.compose.ui.\u0e9a"),playlists=Class.forName("androidx.compose.ui.\u095a");
             Object trackRepo=tracks.getConstructor(AppDatabase.class).newInstance(database);
             var constructor=playlists.getDeclaredConstructor(AppDatabase.class);constructor.setAccessible(true);Object playlistRepo=constructor.newInstance(database);
             // Local fixtures have no synchronization binding or remote metadata preparation.
@@ -44,7 +44,7 @@ public final class NativeSavedRepositoryTest {
             check(gateway.choices().isEmpty(),"Fixture not empty");
             Playlist playlist=new Playlist("fixture-playlist","Fixture playlist",0,false,"",0,0,0,false,"local","",new byte[0],new byte[0]);
             Object dao=AppDatabase.class.getMethod("\u0560").invoke(database);
-            Method insert=Class.forName("androidx.compose.ui.\u04f0").getMethod("\u037f",Playlist[].class,Continuation.class);
+            Method insert=Class.forName("androidx.compose.ui.\u053c").getMethod("\u037f",Playlist[].class,Continuation.class);
             suspend(insert,dao,(Object)new Playlist[]{playlist});
             var choices=gateway.choices();check(choices.size()==1,"Native playlist list not found");
             var entry=store.save(new OnlinePlaybackController.Target(AccountPlatform.NETEASE,"123"),new Catalog.Item(Catalog.Kind.TRACK,"123","Fixture song","Fixture artist",1000,true));
@@ -64,7 +64,7 @@ public final class NativeSavedRepositoryTest {
             check(ordered.size()==1,"Duplicate playlist membership");
             Object restored=ordered.getFirst().getClass().getMethod("getTrack").invoke(ordered.getFirst());
             check(restored.getClass().getMethod("getTitle").invoke(restored).equals("User title"),"User metadata overwritten");
-            var items=(List<?>)Class.forName("androidx.compose.ui.\u0b71").getMethod("\u037f",Collection.class).invoke(null,List.of(restored));
+            var items=(List<?>)Class.forName("androidx.compose.ui.\u0840").getMethod("\u037f",Collection.class).invoke(null,List.of(restored));
             var profile=Salt1193Probe.inspect(host,"1.19.3","Steam");String[] fields=profile.mediaFactory().read(items.getFirst());
             check(fields[0].equals(entry.trackId()) && fields[5].equals(entry.path()),"Native playlist reader lost playback mapping");
             try {gateway.add(entry,choices.getFirst(),()->false);throw new AssertionError("Revoked save accepted");}catch(java.util.concurrent.CancellationException expected){checks++;}

@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.7 · 开发预览** · Windows / Steam Salt 1.19.3
+**1.0.8 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -77,6 +77,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 
 ## 版本与兼容
 
+**1.0.8** 适配 Salt 1.20.0，修复宿主升级后原生界面反射失败、模组入口无法安装。更新侧栏、搜索、设置、右键菜单、播放队列和视频窗口绑定，保留权限检查及卸载清理。详见 [Salt 1.20.0 适配](docs/SALT_1.20.0_COMPAT_1.0.8.md)。
+
 **1.0.7** 修复启动恢复在线曲目时将封面占位 FLAC 当作音频准备而弹出“未知错误”：恢复选中曲目，手动播放时再准备在线音源。视频首次读取最多 512 KiB，小型头尾探测只下载请求范围；后台按当前及后三首预热首尾，避免完整长视频占用下载线程，并参考 PiliPlus 优先普通 CDN。原因与验证见 [启动错误与长视频加载修复](docs/STARTUP_VIDEO_FIX_1.0.7.md)。
 
 **1.0.6** 修复网易云“私人雷达”打开时报 `NET_CONTENTS/RESPONSE`：兼容歌单歌曲中 `alg:null` 后重复返回算法字符串的格式，分页与完整队列保持原有校验。授权后优先安装平台入口，保存歌单、播放恢复、视频绑定与 Windows 媒体身份改在入口可用后后台准备；权限等待间隔从 1 秒缩短为 100 毫秒。后续准备不持有界面操作锁，停止先撤销当前实例，再排空后台工作，避免清理与发布形成循环等待。原因与验证见 [私人雷达与启用延迟修复](docs/ACTIVATION_LATENCY_FIX_1.0.6.md)。
@@ -97,7 +99,7 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 
 0.9.10 的全界面点击修复见 [窗口点击修复](docs/WINDOW_INPUT_FIX_0.9.10.md)。视频胶囊背景同步隐藏与输入锁修复见 [0.9.9 修复记录](docs/VIDEO_INPUT_FIX_0.9.9.md)。0.9.8 的视频初始化和右上角按钮修复见 [宿主钩子修复](docs/VIDEO_HOOK_FIX_0.9.8.md)。菜单定位、标题栏注册与视频缓冲回收修复见 [0.9.6 修复记录](docs/MENU_VIDEO_FIX_0.9.6.md)。逐源代理、视频和切歌续播见 [0.9.5 功能说明](docs/PROXY_VIDEO_0.9.5.md)。视频流畅度见 [0.9.4 修复记录](docs/VIDEO_PACING_0.9.4.md)。MusicKit → PCM → Salt 的实现和实际订阅歌曲待验收状态见 [Apple Music 原生播放](docs/APPLE_NATIVE_0.8.51.md)。其他历史修复见 [更新记录](docs/HISTORY.md)。
 
-实际回归基线为 **Windows / Steam Salt 1.19.3**。模组使用官方插件接口及部分原生 UI／播放内部绑定，按所需接口结构检查兼容性；未来宿主更新可能影响部分功能。
+实际回归基线为 **Windows / Steam Salt 1.20.0**。1.0.8 针对新版内部接口适配；仍使用 Salt 1.19.3 的用户请保留插件 1.0.7。模组使用官方插件接口及部分原生 UI／播放内部绑定，按所需接口结构检查兼容性；未来宿主更新可能影响部分功能。
 
 自动回归覆盖原生界面、播放生命周期、封面和登录协议，并验证本机独立 Edge 启动。远端用户账号风控、会员内容及真实连续发声仍需实机验证。
 

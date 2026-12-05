@@ -19,8 +19,8 @@ public final class SaltPlaylistGateway {
     }
     SaltPlaylistGateway(ClassLoader host,java.util.function.Function<Class<?>,Object> repositories) throws ReflectiveOperationException {
         this.repositories=repositories;
-        playlistRepo=Class.forName("androidx.compose.ui.\u0b9a",false,host);
-        trackRepo=Class.forName("androidx.compose.ui.\u1005",false,host);
+        playlistRepo=Class.forName("androidx.compose.ui.\u095a",false,host);
+        trackRepo=Class.forName("androidx.compose.ui.\u0e9a",false,host);
         track=Class.forName("com.xuncorp.voxzen.data.entity.Track",false,host);
         Class<?> playlist=Class.forName("com.xuncorp.voxzen.data.entity.Playlist",false,host);
         list=playlistRepo.getMethod("\u037f");
@@ -28,7 +28,7 @@ public final class SaltPlaylistGateway {
         database=trackRepo.getMethod("\u037f");
         trackDao=Class.forName("com.xuncorp.voxzen.data.AppDatabase",false,host).getMethod("\u0529");
         // TrackRepo's Track[] overload is DELETE. Use the DAO's @Insert(onConflict=IGNORE).
-        insert=Class.forName("androidx.compose.ui.\u04b9",false,host).getMethod("\u037f",List.class,Continuation.class);
+        insert=Class.forName("androidx.compose.ui.\u04f5",false,host).getMethod("\u037f",List.class,Continuation.class);
         add=playlistRepo.getMethod("\u037f",List.class,playlist,Continuation.class);
     }
     private Object repository(Class<?> type) throws ReflectiveOperationException {

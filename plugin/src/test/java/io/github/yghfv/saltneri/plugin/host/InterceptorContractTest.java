@@ -109,8 +109,14 @@ public final class InterceptorContractTest {
         ClassLoader loader = InterceptorContractTest.class.getClassLoader();
         Salt1193Probe.Result profile = Salt1193Probe.inspect(loader, "1.19.3", "Steam");
         check(profile.matched(), profile.detail());
-        Class<?> contract = Class.forName("androidx.compose.ui.\u015b", false, loader);
-        Method create = contract.getMethods()[0];
+        Class<?> contract = Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor", false, loader);
+        Class<?> itemType = Class.forName("com.xuncorp.pisces.PiscesMediaItem", false, loader);
+        Method create = contract.getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext", false, loader), itemType,
+                long.class, long.class, int.class, Continuation.class);
+        Method buffering = contract.getMethod("playbackBuffering", itemType);
+        Method reopen = contract.getMethod("canReopenIndependently", itemType);
+        Object defaultBuffering = buffering.getReturnType().getField("\u037f").get(null);
         Method unbox = Class.forName("kotlin.Result").getMethod("unbox-impl");
         AtomicBoolean authorized = new AtomicBoolean(true);
         AtomicInteger opened = new AtomicInteger();
@@ -127,6 +133,11 @@ public final class InterceptorContractTest {
         adapter.register("saltneri://track/test", LOCAL);
         fails(IllegalStateException.class, () -> adapter.register("saltneri://track/test", LOCAL));
         Object online = item(profile, "saltneri://track/test");
+        for (Object media : List.of(local, online)) {
+            check(buffering.invoke(adapter.interceptor(), media) == defaultBuffering, "Native buffering policy changed");
+            check(Boolean.FALSE.equals(reopen.invoke(adapter.interceptor(), media)), "Native independent reopen policy changed");
+        }
+        eq(0, opened.get());
         Object result = invoke(create, adapter, online, 0, 0, continuation);
         check(result.getClass().getName().equals("kotlin.Result"), "Nullable Result not boxed");
         eq(123, unbox.invoke(result));

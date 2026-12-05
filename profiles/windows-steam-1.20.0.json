@@ -1,0 +1,5480 @@
+{
+  "schemaVersion": 1,
+  "profileId": "windows-steam-1.20.0",
+  "os": "windows",
+  "channel": "Steam",
+  "spwVersion": "1.20.0",
+  "packageName": "ffmpeg-x64.dll",
+  "packageSha256": "b84d89e497ad379bdb4649b789cf384ced44cd3253cc69815239150f388fd9ac",
+  "verificationLevel": "static-metadata-only",
+  "livePlaybackVerified": false,
+  "classes": [
+    {
+      "name": "com.xuncorp.pisces.PiscesMediaItem",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "java.io.Serializable"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "d565592c4a43eee91824b8fa01cdaeb39a98db2f418590ffbc053c3f64cd9168",
+      "fields": [
+        {
+          "name": "\u0528",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.pisces.PiscesPlayer",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1057,
+      "sha256": "4dd24264a6fd1f00b0a69005ce9ee5858d7fb7779162462707fa4b59870708c9",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Landroidx/compose/ui/\u056f;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Lkotlinx/coroutines/channels/Channel;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Lkotlinx/coroutines/channels/Channel;",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "Ljava/util/Set;",
+          "access": 18
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$\u0588;",
+          "access": 18
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "Ljava/util/Set;",
+          "access": 18
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "Lkotlinx/coroutines/CoroutineScope;",
+          "access": 18
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicReference;",
+          "access": 18
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "access": 18
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u05ef",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "access": 18
+        },
+        {
+          "name": "\u0620",
+          "descriptor": "Lkotlinx/coroutines/CompletableDeferred;",
+          "access": 18
+        },
+        {
+          "name": "\u0780",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicReference;",
+          "access": 18
+        },
+        {
+          "name": "\u0781",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "access": 18
+        },
+        {
+          "name": "\u0782",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesMediaItem;",
+          "access": 66
+        },
+        {
+          "name": "\u0783",
+          "descriptor": "I",
+          "access": 18
+        },
+        {
+          "name": "\u0784",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Mode;",
+          "access": 66
+        },
+        {
+          "name": "\u0785",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$\u0782;",
+          "access": 66
+        },
+        {
+          "name": "\u0786",
+          "descriptor": "Lcom/xuncorp/pisces/\u0793;",
+          "access": 66
+        },
+        {
+          "name": "\u0787",
+          "descriptor": "F",
+          "access": 66
+        },
+        {
+          "name": "\u0788",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;",
+          "access": 66
+        },
+        {
+          "name": "\u0789",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;",
+          "access": 66
+        },
+        {
+          "name": "\u078a",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$SrcQuality;",
+          "access": 66
+        },
+        {
+          "name": "\u078b",
+          "descriptor": "F",
+          "access": 66
+        },
+        {
+          "name": "\u078c",
+          "descriptor": "F",
+          "access": 66
+        },
+        {
+          "name": "\u078d",
+          "descriptor": "Lcom/xuncorp/pisces/data/\u052a;",
+          "access": 66
+        },
+        {
+          "name": "\u078e",
+          "descriptor": "Z",
+          "access": 66
+        },
+        {
+          "name": "\u078f",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$\u0529;",
+          "access": 66
+        },
+        {
+          "name": "\u0790",
+          "descriptor": "Ljava/lang/String;",
+          "access": 66
+        },
+        {
+          "name": "\u0791",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$\u0780;",
+          "access": 66
+        },
+        {
+          "name": "\u0792",
+          "descriptor": "J",
+          "access": 2
+        },
+        {
+          "name": "\u0793",
+          "descriptor": "J",
+          "access": 2
+        },
+        {
+          "name": "\u0794",
+          "descriptor": "Ljava/lang/Boolean;",
+          "access": 2
+        },
+        {
+          "name": "\u0795",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/PlatformContext;Lcom/xuncorp/pisces/PiscesPlayer$Properties;)V",
+          "access": 1
+        },
+        {
+          "name": "\u0794",
+          "descriptor": "()Lkotlinx/coroutines/CoroutineScope;",
+          "access": 20
+        },
+        {
+          "name": "\u0795",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u0796",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesMediaItem;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 20
+        },
+        {
+          "name": "\u0797",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Mode;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;)V",
+          "access": 20
+        },
+        {
+          "name": "\u0798",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0782;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)V",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;Z)V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;Lkotlin/jvm/functions/Function1;)V",
+          "access": 20
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)V",
+          "access": 20
+        },
+        {
+          "name": "\u0799",
+          "descriptor": "()Lcom/xuncorp/pisces/\u0793;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;)V",
+          "access": 20
+        },
+        {
+          "name": "\u079a",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(F)V",
+          "access": 20
+        },
+        {
+          "name": "\u079b",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;)V",
+          "access": 20
+        },
+        {
+          "name": "\u079c",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;)V",
+          "access": 20
+        },
+        {
+          "name": "\u079d",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$SrcQuality;",
+          "access": 17
+        },
+        {
+          "name": "\u079e",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(F)V",
+          "access": 20
+        },
+        {
+          "name": "\u079f",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(F)V",
+          "access": 20
+        },
+        {
+          "name": "\u07a0",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Z)V",
+          "access": 20
+        },
+        {
+          "name": "\u07a1",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;)V",
+          "access": 20
+        },
+        {
+          "name": "\u07a2",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0780;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Z)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0783;)V",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(ZLkotlin/jvm/functions/Function0;)V",
+          "access": 20
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u058f;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;ILjava/lang/String;)V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u058f;ILjava/lang/String;Lcom/xuncorp/pisces/PiscesPlayer$\u078d;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u07a3",
+          "descriptor": "()V",
+          "access": 20
+        },
+        {
+          "name": "\u07a4",
+          "descriptor": "()V",
+          "access": 20
+        },
+        {
+          "name": "\u07a5",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Z)V",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;)V",
+          "access": 20
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;)V",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Z)V",
+          "access": 4
+        },
+        {
+          "name": "\u0782",
+          "descriptor": "()V",
+          "access": 4
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;)V",
+          "access": 20
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;)V",
+          "access": 20
+        },
+        {
+          "name": "\u07b1",
+          "descriptor": "()V",
+          "access": 20
+        },
+        {
+          "name": "\u0785",
+          "descriptor": "()V",
+          "access": 1025
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(J)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Ljava/lang/Object;",
+          "access": 4105
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(JZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;JZLkotlin/coroutines/Continuation;I)Ljava/lang/Object;",
+          "access": 4105
+        },
+        {
+          "name": "\u07fe",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u07ff",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0860",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4
+        },
+        {
+          "name": "\u0861",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(J)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(JZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0862",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0863",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(Z)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4
+        },
+        {
+          "name": "\u0786",
+          "descriptor": "()Z",
+          "access": 1025
+        },
+        {
+          "name": "\u0787",
+          "descriptor": "()J",
+          "access": 1025
+        },
+        {
+          "name": "\u0788",
+          "descriptor": "()J",
+          "access": 1025
+        },
+        {
+          "name": "\u078d",
+          "descriptor": "()Lcom/xuncorp/pisces/\u037f;",
+          "access": 1025
+        },
+        {
+          "name": "\u078e",
+          "descriptor": "()[F",
+          "access": 1025
+        },
+        {
+          "name": "\u078f",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 1025
+        },
+        {
+          "name": "\u0790",
+          "descriptor": "()Ljava/util/List;",
+          "access": 1025
+        },
+        {
+          "name": "\u0791",
+          "descriptor": "()Ljava/util/List;",
+          "access": 1
+        },
+        {
+          "name": "\u0792",
+          "descriptor": "()Lcom/xuncorp/pisces/\u078d;",
+          "access": 1025
+        },
+        {
+          "name": "\u0793",
+          "descriptor": "()Lcom/xuncorp/pisces/\u078a;",
+          "access": 1
+        },
+        {
+          "name": "\u0789",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0620;",
+          "access": 1025
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1025
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/lang/String;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(F)V",
+          "access": 1025
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1028
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(F)V",
+          "access": 1025
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(F)V",
+          "access": 1025
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Z)V",
+          "access": 1025
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0529;)V",
+          "access": 20
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0780;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Ljava/lang/Throwable;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052c;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052c;Ljava/lang/Throwable;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlinx/coroutines/Job;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0783;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lkotlinx/coroutines/Job;Lcom/xuncorp/pisces/PiscesPlayer$\u058f;Ljava/lang/Throwable;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;Ljava/util/List;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/lang/String;ILjava/lang/String;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ILjava/lang/String;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(I)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(ZLcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlinx/coroutines/CompletableDeferred;Ljava/lang/Throwable;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesMediaItem;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Lkotlinx/coroutines/Job;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesPlayer$\u058f;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Lkotlinx/coroutines/CompletableDeferred;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Ljava/lang/String;ILjava/lang/String;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Lkotlinx/coroutines/channels/Channel;",
+          "access": 4121
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Lkotlinx/coroutines/channels/Channel;",
+          "access": 4121
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Z",
+          "access": 4121
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Ljava/util/concurrent/atomic/AtomicReference;",
+          "access": 4121
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;J)V",
+          "access": 4121
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)J",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesPlayer$\u0783;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)J",
+          "access": 4121
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Ljava/lang/Boolean;",
+          "access": 4121
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesPlayer$\u0783;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Ljava/util/Set;",
+          "access": 4121
+        },
+        {
+          "name": "\u05ef",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Lcom/xuncorp/pisces/PiscesPlayer$\u0588;",
+          "access": 4121
+        },
+        {
+          "name": "\u0620",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Ljava/util/Set;",
+          "access": 4121
+        },
+        {
+          "name": "\u0780",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)Lkotlinx/coroutines/Job;",
+          "access": 4121
+        },
+        {
+          "name": "\u0781",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u0782",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesPlayer$\u0560;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;Lcom/xuncorp/pisces/PiscesPlayer$\u052c;Ljava/lang/Throwable;)V",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.pisces.PiscesPlayer$Properties",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "9ff3a7e2077c009246c07b25e435a56513c91b88cb76ce6a3111df2753fc85bf",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Mode;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "F",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;",
+          "access": 18
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$SrcQuality;",
+          "access": 18
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "F",
+          "access": 18
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "Lcom/xuncorp/pisces/data/\u052a;",
+          "access": 18
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "Z",
+          "access": 18
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "F",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;Ljava/lang/String;FLcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;Lcom/xuncorp/pisces/PiscesPlayer$SrcQuality;FLcom/xuncorp/pisces/data/\u052a;Ljava/util/List;Z)V",
+          "access": 2
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;Ljava/lang/String;FLcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;Lcom/xuncorp/pisces/PiscesPlayer$SrcQuality;FLcom/xuncorp/pisces/data/\u052a;Ljava/util/List;ZI)V",
+          "access": 4097
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Mode;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;",
+          "access": 17
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$SrcQuality;",
+          "access": 17
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "()Lcom/xuncorp/pisces/data/\u052a;",
+          "access": 17
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 17
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.pisces.\u0529",
+      "superclass": "com.xuncorp.pisces.PiscesPlayer",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "13587b0fe03569d8fd887e73fe366247d9dad3684092392c3529d7b87b4f2538",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Lcom/xuncorp/pisces/PlatformContext;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Properties;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Lcom/xuncorp/pisces/\u052a;",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Landroidx/compose/ui/\u056f;",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "Lcom/xuncorp/pisces/bass/\u037f;",
+          "access": 18
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "Lcom/xuncorp/pisces/bass/\u052a;",
+          "access": 18
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "Lcom/xuncorp/pisces/bass/\u052b;",
+          "access": 18
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "Lcom/xuncorp/pisces/\u0798;",
+          "access": 66
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "Landroidx/compose/ui/\u0629;",
+          "access": 66
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "Landroidx/compose/ui/\u05df;",
+          "access": 66
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 66
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "Ljava/lang/Long;",
+          "access": 2
+        },
+        {
+          "name": "\u05ef",
+          "descriptor": "Z",
+          "access": 2
+        },
+        {
+          "name": "\u0620",
+          "descriptor": "Z",
+          "access": 2
+        },
+        {
+          "name": "\u0780",
+          "descriptor": "Ljava/lang/Boolean;",
+          "access": 66
+        },
+        {
+          "name": "\u0781",
+          "descriptor": "Ljava/lang/Boolean;",
+          "access": 2
+        },
+        {
+          "name": "\u0782",
+          "descriptor": "Lcom/xuncorp/pisces/\u0529$\u037f;",
+          "access": 2
+        },
+        {
+          "name": "\u0783",
+          "descriptor": "Lcom/xuncorp/pisces/\u052c;",
+          "access": 18
+        },
+        {
+          "name": "\u0784",
+          "descriptor": "Lcom/xuncorp/pisces/\u052f;",
+          "access": 18
+        },
+        {
+          "name": "\u0785",
+          "descriptor": "Lcom/xuncorp/pisces/\u052d;",
+          "access": 18
+        },
+        {
+          "name": "\u0786",
+          "descriptor": "Landroidx/compose/ui/\u03c4;",
+          "access": 18
+        },
+        {
+          "name": "\u0787",
+          "descriptor": "Lcom/xuncorp/pisces/\u0784;",
+          "access": 18
+        },
+        {
+          "name": "\u0788",
+          "descriptor": "Landroidx/compose/ui/\u013c;",
+          "access": 18
+        },
+        {
+          "name": "\u0789",
+          "descriptor": "Landroidx/compose/ui/\u0f54;",
+          "access": 18
+        },
+        {
+          "name": "\u078a",
+          "descriptor": "Ljava/util/Set;",
+          "access": 18
+        },
+        {
+          "name": "\u078b",
+          "descriptor": "Lcom/xuncorp/pisces/\u0529$\u078c;",
+          "access": 18
+        },
+        {
+          "name": "\u078c",
+          "descriptor": "Ljava/lang/Long;",
+          "access": 2
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/PlatformContext;Lcom/xuncorp/pisces/PiscesPlayer$Properties;Lcom/xuncorp/pisces/\u052a;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Lcom/xuncorp/pisces/\u052a;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Lcom/xuncorp/pisces/bass/\u037f;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()Lcom/xuncorp/pisces/bass/\u052a;",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "()Lcom/xuncorp/pisces/bass/\u052b;",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "()Lcom/xuncorp/pisces/\u0798;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0798;)V",
+          "access": 17
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "()Landroidx/compose/ui/\u0629;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0629;)V",
+          "access": 17
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "()Landroidx/compose/ui/\u05df;",
+          "access": 17
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "()Ljava/lang/Boolean;",
+          "access": 17
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "()Lcom/xuncorp/pisces/\u052c;",
+          "access": 17
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "()Lcom/xuncorp/pisces/\u052f;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0799;J)V",
+          "access": 17
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u05ef",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u0620",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+          "access": 2
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(JZ)Z",
+          "access": 2
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(Z)V",
+          "access": 2
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)V",
+          "access": 4105
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u05df;)Ljava/lang/Object;",
+          "access": 2
+        },
+        {
+          "name": "\u0780",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u0781",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Z)V",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0782",
+          "descriptor": "()V",
+          "access": 20
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Z)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052f;Lcom/xuncorp/pisces/\u0792;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;Ljava/lang/Long;ZLjava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/\u0793;Ljava/lang/Long;ZLkotlin/coroutines/Continuation;I)Ljava/lang/Object;",
+          "access": 4105
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(J)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0783",
+          "descriptor": "()Lkotlinx/coroutines/CoroutineScope;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function0;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0784",
+          "descriptor": "()Lcom/xuncorp/pisces/\u0529$\u052d;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Z)V",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/compose/ui/\u0629;)I",
+          "access": 9
+        },
+        {
+          "name": "\u0864",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlinx/coroutines/Job;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlinx/coroutines/Job;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0629;Lcom/xuncorp/pisces/\u0797;Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u0529;)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/List;Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;ZIZZLjava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Ljava/lang/String;ZIZZLjava/lang/Long;Lkotlin/coroutines/Continuation;I)Ljava/lang/Object;",
+          "access": 4104
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u05ef",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Ljava/lang/Long;ZZLcom/xuncorp/pisces/\u0798;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesMediaItem;Ljava/lang/Long;ZZLcom/xuncorp/pisces/\u0798;Lkotlin/coroutines/Continuation;I)Ljava/lang/Object;",
+          "access": 4105
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Landroidx/compose/ui/\u0629;Lcom/xuncorp/pisces/\u0798;Ljava/lang/Long;)Z",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;JJILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0865",
+          "descriptor": "()Z",
+          "access": 18
+        },
+        {
+          "name": "\u0866",
+          "descriptor": "()Z",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(JLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u0620",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u0785",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(JZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u0780",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u0867",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4104
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/compose/ui/\u05df;)V",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(JZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u0786",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u0787",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "\u0868",
+          "descriptor": "()J",
+          "access": 18
+        },
+        {
+          "name": "\u0788",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "\u0789",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0620;",
+          "access": 17
+        },
+        {
+          "name": "\u078a",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0781;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u078b",
+          "descriptor": "()Landroidx/compose/ui/\u0629;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)V",
+          "access": 4105
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "(F)Z",
+          "access": 18
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Z",
+          "access": 4106
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0629;FLjava/lang/String;)Z",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "\u0869",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u078c",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(J)Z",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Z)V",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLkotlin/jvm/functions/Function0;)V",
+          "access": 17
+        },
+        {
+          "name": "\u0781",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u078d",
+          "descriptor": "()Lcom/xuncorp/pisces/\u037f;",
+          "access": 17
+        },
+        {
+          "name": "\u078e",
+          "descriptor": "()[F",
+          "access": 17
+        },
+        {
+          "name": "\u078f",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u0790",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "\u0791",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "\u0792",
+          "descriptor": "()Lcom/xuncorp/pisces/\u078d;",
+          "access": 17
+        },
+        {
+          "name": "\u0793",
+          "descriptor": "()Lcom/xuncorp/pisces/\u078a;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;)Z",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 20
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLkotlin/jvm/internal/Ref$ObjectRef;Lcom/xuncorp/pisces/\u0529;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$BooleanRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u086a",
+          "descriptor": "()Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052f;Lcom/xuncorp/pisces/\u0792;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0870",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0871",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0793;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/jvm/functions/Function0;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlinx/coroutines/Job;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lkotlinx/coroutines/Job;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lkotlinx/coroutines/Job;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529$\u052a;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/util/List;Lcom/xuncorp/pisces/PiscesPlayer$\u0782;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;ZIZ)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(J)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0872",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0873",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0874",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0875",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0876",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0877",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/Result;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Landroidx/compose/ui/\u05df;Landroidx/compose/ui/\u0629;Landroidx/compose/ui/\u0403$\u037f;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0878",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0879",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u087a",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u087b",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u087c",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u087d",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u087e",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(JZ)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u087f",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0880",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Throwable;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/internal/Ref$ObjectRef;Lcom/xuncorp/pisces/\u0529;Landroidx/compose/ui/\u0629;Lcom/xuncorp/pisces/\u0797;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/jvm/internal/Ref$ObjectRef;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/lang/Throwable;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u05ef",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u0881",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u0882",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Landroidx/compose/ui/\u05df;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0883",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0884",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0885",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0886",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0887",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0620",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0889",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0780",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u088a",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0781",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u088b",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0782",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u088c",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u088d",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(JZ)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/jvm/internal/Ref$ObjectRef;Lcom/xuncorp/pisces/\u0529;Landroidx/compose/ui/\u0629;Lcom/xuncorp/pisces/\u0797;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/jvm/internal/Ref$ObjectRef;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0783",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Exception;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u088e",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(JLcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/lang/Exception;)Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u08a0",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/\u0797;Ljava/lang/Throwable;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlin/jvm/internal/Ref$ObjectRef;Lcom/xuncorp/pisces/\u0529;Landroidx/compose/ui/\u0629;Lcom/xuncorp/pisces/\u0797;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0797;Lcom/xuncorp/pisces/\u0529;Lkotlin/jvm/internal/Ref$ObjectRef;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u08a1",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0784",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u08a2",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;F)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u08a3",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;F)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Ljava/lang/String;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0785",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0786",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/jvm/functions/Function0;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u08a4",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$\u052a;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u08a5",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Ljava/lang/String;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Ljava/lang/String;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u08a6",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u0787",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Lcom/xuncorp/pisces/\u0529$\u037f;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Z)V",
+          "access": 4121
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/util/Set;",
+          "access": 4121
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Landroidx/compose/ui/\u013c;",
+          "access": 4121
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Landroidx/compose/ui/\u056f;",
+          "access": 4121
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;)Lcom/xuncorp/pisces/\u052d;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/\u0529;Ljava/util/List;)V",
+          "access": 4121
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.pisces.bass.BassStreamInterceptor",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1537,
+      "sha256": "32ef9692320e821c09f03c30e1472584609d4ab2e7e5b14b52f398c596fcceeb",
+      "fields": [],
+      "methods": [
+        {
+          "name": "playbackBuffering",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)Lcom/xuncorp/pisces/bass/BassStreamInterceptor$PlaybackBuffering;",
+          "access": 1
+        },
+        {
+          "name": "canReopenIndependently",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)Z",
+          "access": 1
+        },
+        {
+          "name": "createStream-_2kQ-ls",
+          "descriptor": "(Lcom/xuncorp/pisces/PlatformContext;Lcom/xuncorp/pisces/PiscesMediaItem;JJILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1025
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u0931",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "7e76c01200c9d143de9e58b994f269714487aa23b24fb1e31b55d97d58445575",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Lcom/xuncorp/pisces/bass/\u037f;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Lcom/xuncorp/pisces/PlatformContext;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Landroidx/compose/ui/\u05f1;",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/bass/\u037f;Lcom/xuncorp/pisces/PlatformContext;Ljava/util/List;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u0f54",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "2fea8367864eaaad2b3dade16831d431a4ee088736b3455f6bed67eea9ebb26c",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Landroidx/compose/ui/\u0f54$\u037f;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Lcom/xuncorp/pisces/bass/\u037f;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Lcom/xuncorp/pisces/PlatformContext;",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "[B",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/bass/\u037f;Lcom/xuncorp/pisces/PlatformContext;Ljava/util/List;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/util/List;)Z",
+          "access": 10
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f54;Lcom/xuncorp/pisces/PiscesMediaItem;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f54;)Lcom/xuncorp/pisces/bass/\u037f;",
+          "access": 4121
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/compose/ui/\u0f54;)Lcom/xuncorp/pisces/PlatformContext;",
+          "access": 4121
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Landroidx/compose/ui/\u0f54;)Ljava/util/List;",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/List;)Z",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Landroidx/compose/ui/\u0f54$\u037f;",
+          "access": 4121
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()[B",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.service.PlaybackController",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "com.xuncorp.pisces.\u0794"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "8a994c65dbe6af4f2a1a862280274bf6b9009730fd0a8b43607b7a5716371a5a",
+      "fields": [
+        {
+          "name": "INSTANCE",
+          "descriptor": "Lcom/xuncorp/voxzen/service/PlaybackController;",
+          "access": 25
+        },
+        {
+          "name": "scope",
+          "descriptor": "Lkotlinx/coroutines/CoroutineScope;",
+          "access": 26
+        },
+        {
+          "name": "mutex",
+          "descriptor": "Lkotlinx/coroutines/sync/Mutex;",
+          "access": 26
+        },
+        {
+          "name": "service",
+          "descriptor": "Lcom/xuncorp/voxzen/service/PlaybackService;",
+          "access": 26
+        },
+        {
+          "name": "musicVideoAudioSwitcher",
+          "descriptor": "Lcom/xuncorp/voxzen/service/musicvideo/MusicVideoAudioSwitcher;",
+          "access": 26
+        },
+        {
+          "name": "playbackQueueState",
+          "descriptor": "Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 26
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 2
+        },
+        {
+          "name": "getService$Voxzen_composeApp",
+          "descriptor": "()Lcom/xuncorp/voxzen/service/PlaybackService;",
+          "access": 17
+        },
+        {
+          "name": "getPlaybackQueueState",
+          "descriptor": "()Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 17
+        },
+        {
+          "name": "getPlaybackQueueState$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "init",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "prepare",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "play",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "pause",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "stop",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "releaseAudioEngine",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "release",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "releaseAndAwait",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "seekTo",
+          "descriptor": "(J)V",
+          "access": 17
+        },
+        {
+          "name": "seekToQueued",
+          "descriptor": "(J)V",
+          "access": 17
+        },
+        {
+          "name": "previous",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "next",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "getCurrentDeviceId",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "getDevices",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "getOutputDevices",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "getPiscesCd",
+          "descriptor": "()Lcom/xuncorp/pisces/\u078d;",
+          "access": 17
+        },
+        {
+          "name": "getPiscesInfo",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0620;",
+          "access": 17
+        },
+        {
+          "name": "changeMode",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Mode;)V",
+          "access": 17
+        },
+        {
+          "name": "changeDevice",
+          "descriptor": "(Ljava/lang/String;)V",
+          "access": 17
+        },
+        {
+          "name": "changeSpeed",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "setPreferredSpeed",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "changeVolume",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "changeGain",
+          "descriptor": "(F)V",
+          "access": 17
+        },
+        {
+          "name": "changeEQ",
+          "descriptor": "(Lcom/xuncorp/pisces/data/\u052a;)V",
+          "access": 17
+        },
+        {
+          "name": "getSinging$Voxzen_composeApp",
+          "descriptor": "()Lcom/xuncorp/voxzen/service/singing/DesktopSingingPlayback;",
+          "access": 17
+        },
+        {
+          "name": "changeSingingEnabled$Voxzen_composeApp",
+          "descriptor": "(Z)V",
+          "access": 17
+        },
+        {
+          "name": "changeAutoMixEnabled",
+          "descriptor": "(Z)V",
+          "access": 17
+        },
+        {
+          "name": "applyReplayGain",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "changeExclusiveProperties",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$ExclusiveProperties;)V",
+          "access": 17
+        },
+        {
+          "name": "changeAsioProperties",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties$AsioProperties;)V",
+          "access": 17
+        },
+        {
+          "name": "getPiscesAsio",
+          "descriptor": "()Lcom/xuncorp/pisces/\u078a;",
+          "access": 17
+        },
+        {
+          "name": "setPlaybackQueue",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "setPlaybackQueue",
+          "descriptor": "(Ljava/util/List;I)V",
+          "access": 17
+        },
+        {
+          "name": "getPlayerState",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$\u0782;",
+          "access": 17
+        },
+        {
+          "name": "changePlaybackMode",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u0529;)V",
+          "access": 17
+        },
+        {
+          "name": "changePlaybackMode",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "removeMediaItems",
+          "descriptor": "([Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 145
+        },
+        {
+          "name": "removeMediaItemsAndAwait",
+          "descriptor": "([Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "updateMediaItems",
+          "descriptor": "([Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 145
+        },
+        {
+          "name": "refreshCurrentCover",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "playMusicAt",
+          "descriptor": "(IZ)V",
+          "access": 17
+        },
+        {
+          "name": "selectQueueEntry$Voxzen_composeApp",
+          "descriptor": "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "moveQueueEntryBefore$Voxzen_composeApp",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "clearPlaybackQueueAndAwait$Voxzen_composeApp",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "clearPlaybackQueue",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "stopAndClearPlaybackQueue",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "addToPlay",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "setPlaybackAudioSource",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;JZ)V",
+          "access": 17
+        },
+        {
+          "name": "getPlaybackSpeed",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "beginRemotePlayback$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "restartRemoteOutput$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "setRemotePlaying$Voxzen_composeApp",
+          "descriptor": "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "endRemotePlayback$Voxzen_composeApp",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "mirrorRemoteQueue$Voxzen_composeApp",
+          "descriptor": "(Ljava/util/List;ILandroidx/compose/ui/\u0f4b$\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "presentRemoteTrack$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "supportedPlaybackModes",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "addToPlayNext",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u037f;[Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 145
+        },
+        {
+          "name": "moveMediaItem",
+          "descriptor": "(II)V",
+          "access": 17
+        },
+        {
+          "name": "requestUpdateRichPresence",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "initFromDisk",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "playOrPause",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "changeSpeed$lambda$1",
+          "descriptor": "(FLandroidx/compose/ui/\u06d3;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "changeVolume$lambda$0",
+          "descriptor": "(FLandroidx/compose/ui/\u06d3;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "access$getMusicVideoAudioSwitcher$p",
+          "descriptor": "()Lcom/xuncorp/voxzen/service/musicvideo/MusicVideoAudioSwitcher;",
+          "access": 4121
+        },
+        {
+          "name": "access$getScope$p",
+          "descriptor": "()Lkotlinx/coroutines/CoroutineScope;",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.service.PlaybackService",
+      "superclass": "androidx.compose.ui.\u0cbd",
+      "interfaces": [
+        "com.xuncorp.voxzen.service.PlaybackServiceContract"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "56a367b9bd3eca43623834e6d3f1361f51668106631a1c2416e55ea253216464",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/xuncorp/voxzen/service/PlaybackService$Companion;",
+          "access": 25
+        },
+        {
+          "name": "log",
+          "descriptor": "Lcom/xuncorp/voxzen/log/VLog;",
+          "access": 18
+        },
+        {
+          "name": "serviceScope",
+          "descriptor": "Lkotlinx/coroutines/CoroutineScope;",
+          "access": 18
+        },
+        {
+          "name": "listenRecorder",
+          "descriptor": "Lcom/xuncorp/voxzen/service/listen/ListenRecorder;",
+          "access": 18
+        },
+        {
+          "name": "playbackQueue",
+          "descriptor": "Landroidx/compose/ui/\u0f4b;",
+          "access": 18
+        },
+        {
+          "name": "playbackQueueState",
+          "descriptor": "Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 18
+        },
+        {
+          "name": "lyricsEmitter",
+          "descriptor": "Lcom/xuncorp/spc/lyrics/\u0529;",
+          "access": 18
+        },
+        {
+          "name": "defaultCoverFile",
+          "descriptor": "Ljava/io/File;",
+          "access": 18
+        },
+        {
+          "name": "imageBitmapOwner",
+          "descriptor": "Lcom/xuncorp/voxzen/image/RefCountedImageBitmap;",
+          "access": 66
+        },
+        {
+          "name": "imageBitmapOwnerLock",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "jmtcCoverFileCache",
+          "descriptor": "Lcom/xuncorp/voxzen/image/JmtcCoverFileCache;",
+          "access": 18
+        },
+        {
+          "name": "onLoadedJob",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "onCurrentMediaItemDataRefreshedJob",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "onErrorJob",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "_lyricsContent",
+          "descriptor": "Lkotlinx/coroutines/flow/MutableStateFlow;",
+          "access": 18
+        },
+        {
+          "name": "lyricsContent",
+          "descriptor": "Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 18
+        },
+        {
+          "name": "lyricsLoader",
+          "descriptor": "Lcom/xuncorp/voxzen/service/PlaybackLyricsLoader;",
+          "access": 18
+        },
+        {
+          "name": "imageDecodeMutex",
+          "descriptor": "Lkotlinx/coroutines/sync/Mutex;",
+          "access": 18
+        },
+        {
+          "name": "playbackQueueMutex",
+          "descriptor": "Lkotlinx/coroutines/sync/Mutex;",
+          "access": 18
+        },
+        {
+          "name": "playbackCommandChannel",
+          "descriptor": "Lkotlinx/coroutines/channels/Channel;",
+          "access": 18
+        },
+        {
+          "name": "sourceSwitchObserver",
+          "descriptor": "Lcom/xuncorp/voxzen/service/PlaybackSourceSwitchObserver;",
+          "access": 2
+        },
+        {
+          "name": "pendingSeek",
+          "descriptor": "Lcom/xuncorp/voxzen/service/PlaybackService$PendingSeek;",
+          "access": 2
+        },
+        {
+          "name": "audioVisualizerPipeline",
+          "descriptor": "Landroidx/compose/ui/\u03c3;",
+          "access": 18
+        },
+        {
+          "name": "singing",
+          "descriptor": "Lcom/xuncorp/voxzen/service/singing/DesktopSingingPlayback;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "DEFAULT_COVER_FILENAME",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "PLAYBACK_QUEUE_COMMAND_TIMEOUT_MILLIS",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "STOP_AND_CLEAR_TIMEOUT_MILLIS",
+          "descriptor": "J",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer$Properties;Lcom/xuncorp/voxzen/service/singing/SingingWindowModel;)V",
+          "access": 1
+        },
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 1
+        },
+        {
+          "name": "getPlaybackQueueState",
+          "descriptor": "()Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 17
+        },
+        {
+          "name": "getLyricsContent$Voxzen_composeApp",
+          "descriptor": "()Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 17
+        },
+        {
+          "name": "getSourceSwitchObserver$Voxzen_composeApp",
+          "descriptor": "()Lcom/xuncorp/voxzen/service/PlaybackSourceSwitchObserver;",
+          "access": 17
+        },
+        {
+          "name": "setSourceSwitchObserver$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackSourceSwitchObserver;)V",
+          "access": 17
+        },
+        {
+          "name": "getSinging$Voxzen_composeApp",
+          "descriptor": "()Lcom/xuncorp/voxzen/service/singing/DesktopSingingPlayback;",
+          "access": 17
+        },
+        {
+          "name": "changeSingingEnabled",
+          "descriptor": "(Z)V",
+          "access": 17
+        },
+        {
+          "name": "observeRemotePlayback",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "release",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "releaseAndAwait",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "observeJmtcPlaybackMode",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "changePlaybackModeFromJmtc",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u0529;)V",
+          "access": 18
+        },
+        {
+          "name": "updateImageBitmap",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "observeCoverTier",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "refreshCurrentCover",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "updateJMTC",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "loadLyrics",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "onGetPlayerInitProperties",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Properties;",
+          "access": 20
+        },
+        {
+          "name": "onPlayerSet",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)V",
+          "access": 20
+        },
+        {
+          "name": "setPlaybackQueue",
+          "descriptor": "(Ljava/util/List;I)V",
+          "access": 17
+        },
+        {
+          "name": "stopAndClearPlaybackQueue",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "beginRemotePlayback$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "restartRemoteOutput$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "setRemotePlaying$Voxzen_composeApp",
+          "descriptor": "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "endRemotePlayback$Voxzen_composeApp",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "mirrorRemoteQueue$Voxzen_composeApp",
+          "descriptor": "(Ljava/util/List;ILandroidx/compose/ui/\u0f4b$\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "presentRemoteTrack$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "displayMediaItem",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesMediaItem;",
+          "access": 18
+        },
+        {
+          "name": "updateProgress",
+          "descriptor": "(JJ)V",
+          "access": 17
+        },
+        {
+          "name": "updateFftData",
+          "descriptor": "([F)V",
+          "access": 17
+        },
+        {
+          "name": "prepare",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "releaseAudioEngine",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "seekToQueued",
+          "descriptor": "(J)V",
+          "access": 17
+        },
+        {
+          "name": "seekToQueueEntry$Voxzen_composeApp",
+          "descriptor": "(Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "seekPlayerTo",
+          "descriptor": "(J)V",
+          "access": 17
+        },
+        {
+          "name": "play",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "pause",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "previous",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "next",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "skip",
+          "descriptor": "(Z)V",
+          "access": 18
+        },
+        {
+          "name": "skipMediaItem$Voxzen_composeApp",
+          "descriptor": "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "changePlaybackMode",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u0529;)V",
+          "access": 17
+        },
+        {
+          "name": "changePlaybackMode",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "removeMediaItems",
+          "descriptor": "([Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 145
+        },
+        {
+          "name": "removeMediaItemsAndAwait",
+          "descriptor": "([Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "clearPlaybackQueue",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "selectQueueEntry$Voxzen_composeApp",
+          "descriptor": "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "moveQueueEntryBefore$Voxzen_composeApp",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "removeQueueEntries$Voxzen_composeApp",
+          "descriptor": "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "clearPlaybackQueueAndAwait$Voxzen_composeApp",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "awaitQueueCommand",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "updateMediaItems",
+          "descriptor": "([Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 145
+        },
+        {
+          "name": "applyReplayGain",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "applyReplayGain",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "playMusicAt",
+          "descriptor": "(IZ)V",
+          "access": 17
+        },
+        {
+          "name": "addToPlay",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 17
+        },
+        {
+          "name": "moveMediaItem",
+          "descriptor": "(II)V",
+          "access": 17
+        },
+        {
+          "name": "addToPlayNext",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u037f;[Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 145
+        },
+        {
+          "name": "requestUpdateRichPresence",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "releaseLyrics$Voxzen_composeApp",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "initFromDisk",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "processPlaybackCommands",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "handlePlaybackCommandFailure",
+          "descriptor": "(Lkotlinx/coroutines/CompletableDeferred;Ljava/lang/Throwable;)V",
+          "access": 18
+        },
+        {
+          "name": "updateCurrentPlayerMediaItem",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 18
+        },
+        {
+          "name": "seekWhenReady",
+          "descriptor": "(J)V",
+          "access": 18
+        },
+        {
+          "name": "schedulePendingSeek",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "playbackQueue$lambda$0",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lcom/xuncorp/pisces/PiscesMediaItem;)Z",
+          "access": 26
+        },
+        {
+          "name": "playbackQueue$lambda$1",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "lyricsEmitter$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)J",
+          "access": 26
+        },
+        {
+          "name": "lyricsEmitter$lambda$1",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)F",
+          "access": 26
+        },
+        {
+          "name": "lyricsEmitter$lambda$2",
+          "descriptor": "()Z",
+          "access": 26
+        },
+        {
+          "name": "lyricsEmitter$lambda$3",
+          "descriptor": "(Lcom/xuncorp/spc/lyrics/\u052b;ILcom/xuncorp/spc/lyrics/\u0528;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lyricsEmitter$lambda$4",
+          "descriptor": "(J)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lyricsEmitter$lambda$5",
+          "descriptor": "(J)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lyricsLoader$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Ljava/lang/String;Lcom/xuncorp/spc/lyrics/\u0528;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lyricsLoader$lambda$1",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Ljava/lang/Throwable;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "singing$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$1",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$2",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$3",
+          "descriptor": "()V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$4",
+          "descriptor": "()V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$5",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Ljava/lang/Long;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$6",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Ljava/lang/Double;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$7",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Ljava/lang/Double;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$8",
+          "descriptor": "()V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$9",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Ljava/lang/Boolean;)V",
+          "access": 26
+        },
+        {
+          "name": "lambda$0$10",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Landroidx/compose/ui/\u06d3$\u037f;)V",
+          "access": 26
+        },
+        {
+          "name": "releaseAudioEngine$lambda$0",
+          "descriptor": "(Lkotlinx/coroutines/CompletableDeferred;Ljava/lang/Throwable;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "processPlaybackCommands$lambda$3$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackCommand;Landroidx/compose/ui/\u0196;)Z",
+          "access": 26
+        },
+        {
+          "name": "access$getLyricsEmitter$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/spc/lyrics/\u0529;",
+          "access": 4121
+        },
+        {
+          "name": "access$getLog$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/voxzen/log/VLog;",
+          "access": 4121
+        },
+        {
+          "name": "access$getListenRecorder$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/voxzen/service/listen/ListenRecorder;",
+          "access": 4121
+        },
+        {
+          "name": "access$getServiceScope$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/CoroutineScope;",
+          "access": 4121
+        },
+        {
+          "name": "access$getPlaybackQueue$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Landroidx/compose/ui/\u0f4b;",
+          "access": 4121
+        },
+        {
+          "name": "access$updateImageBitmap",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$getImageDecodeMutex$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/sync/Mutex;",
+          "access": 4121
+        },
+        {
+          "name": "access$displayMediaItem",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/pisces/PiscesMediaItem;",
+          "access": 4121
+        },
+        {
+          "name": "access$getImageBitmapOwnerLock$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$getImageBitmapOwner$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/voxzen/image/RefCountedImageBitmap;",
+          "access": 4121
+        },
+        {
+          "name": "access$setImageBitmapOwner$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/voxzen/image/RefCountedImageBitmap;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$updateJMTC",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$getJmtcCoverFileCache$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/voxzen/image/JmtcCoverFileCache;",
+          "access": 4121
+        },
+        {
+          "name": "access$getDefaultCoverFile$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Ljava/io/File;",
+          "access": 4121
+        },
+        {
+          "name": "access$loadLyrics",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$getLyricsLoader$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/voxzen/service/PlaybackLyricsLoader;",
+          "access": 4121
+        },
+        {
+          "name": "access$setPendingSeek$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/voxzen/service/PlaybackService$PendingSeek;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$getOnLoadedJob$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/Job;",
+          "access": 4121
+        },
+        {
+          "name": "access$setOnLoadedJob$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lkotlinx/coroutines/Job;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$applyReplayGain",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$getOnCurrentMediaItemDataRefreshedJob$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/Job;",
+          "access": 4121
+        },
+        {
+          "name": "access$setOnCurrentMediaItemDataRefreshedJob$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lkotlinx/coroutines/Job;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$schedulePendingSeek",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$getOnErrorJob$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/Job;",
+          "access": 4121
+        },
+        {
+          "name": "access$setOnErrorJob$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lkotlinx/coroutines/Job;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$getPlaybackQueueMutex$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/sync/Mutex;",
+          "access": 4121
+        },
+        {
+          "name": "access$awaitQueueCommand",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/voxzen/service/PlaybackCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$getPlaybackCommandChannel$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lkotlinx/coroutines/channels/Channel;",
+          "access": 4121
+        },
+        {
+          "name": "access$processPlaybackCommands",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4121
+        },
+        {
+          "name": "access$updateCurrentPlayerMediaItem",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Lcom/xuncorp/pisces/PiscesMediaItem;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$seekWhenReady",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;J)V",
+          "access": 4121
+        },
+        {
+          "name": "access$getPendingSeek$p",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;)Lcom/xuncorp/voxzen/service/PlaybackService$PendingSeek;",
+          "access": 4121
+        },
+        {
+          "name": "access$changePlaybackModeFromJmtc",
+          "descriptor": "(Lcom/xuncorp/voxzen/service/PlaybackService;Landroidx/compose/ui/\u0f4b$\u0529;)V",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u0cbd",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1057,
+      "sha256": "3bf707fe1f60ee2ecb127b92a07b46927362651b93ae576ded1c620f76f94bed",
+      "fields": [
+        {
+          "name": "context",
+          "descriptor": "Lcom/xuncorp/pisces/PlatformContext;",
+          "access": 18
+        },
+        {
+          "name": "properties",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer$Properties;",
+          "access": 18
+        },
+        {
+          "name": "logger",
+          "descriptor": "Landroidx/compose/ui/\u056f;",
+          "access": 18
+        },
+        {
+          "name": "serviceJob",
+          "descriptor": "Lkotlinx/coroutines/CompletableJob;",
+          "access": 18
+        },
+        {
+          "name": "scope",
+          "descriptor": "Lkotlinx/coroutines/CoroutineScope;",
+          "access": 18
+        },
+        {
+          "name": "updatePlayerProgressJob",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "updatePlayerMeteringJob",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "updateFrontCoverJob",
+          "descriptor": "Lkotlinx/coroutines/Job;",
+          "access": 2
+        },
+        {
+          "name": "frontCover",
+          "descriptor": "[B",
+          "access": 2
+        },
+        {
+          "name": "released",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "access": 18
+        },
+        {
+          "name": "playerCallback",
+          "descriptor": "Landroidx/compose/ui/\u0cbd$\u0529;",
+          "access": 18
+        },
+        {
+          "name": "player",
+          "descriptor": "Lcom/xuncorp/pisces/PiscesPlayer;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/pisces/PlatformContext;Lcom/xuncorp/pisces/PiscesPlayer$Properties;)V",
+          "access": 1
+        },
+        {
+          "name": "getPlayer",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer;",
+          "access": 17
+        },
+        {
+          "name": "getPlayer$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "onGetPlayerInitProperties",
+          "descriptor": "()Lcom/xuncorp/pisces/PiscesPlayer$Properties;",
+          "access": 1028
+        },
+        {
+          "name": "onPlayerSet",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesPlayer;)V",
+          "access": 1028
+        },
+        {
+          "name": "setPlaybackQueue",
+          "descriptor": "(Ljava/util/List;I)V",
+          "access": 1025
+        },
+        {
+          "name": "release",
+          "descriptor": "()V",
+          "access": 1
+        },
+        {
+          "name": "releaseAndAwait",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 1
+        },
+        {
+          "name": "releaseAndAwait$suspendImpl",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 4104
+        },
+        {
+          "name": "stopMonitoring",
+          "descriptor": "()Z",
+          "access": 18
+        },
+        {
+          "name": "onRelease",
+          "descriptor": "()V",
+          "access": 4
+        },
+        {
+          "name": "updateProgress",
+          "descriptor": "(JJ)V",
+          "access": 1
+        },
+        {
+          "name": "updateProgress$default",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;JJILjava/lang/Object;)V",
+          "access": 4105
+        },
+        {
+          "name": "updateAudioLevel",
+          "descriptor": "(Lcom/xuncorp/pisces/\u037f;)V",
+          "access": 1
+        },
+        {
+          "name": "updateAudioLevel$default",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;Lcom/xuncorp/pisces/\u037f;ILjava/lang/Object;)V",
+          "access": 4105
+        },
+        {
+          "name": "updateFftData",
+          "descriptor": "([F)V",
+          "access": 1
+        },
+        {
+          "name": "updateFftData$default",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;[FILjava/lang/Object;)V",
+          "access": 4105
+        },
+        {
+          "name": "launchPlayerCycleUpdateJob",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "cancelPlayerCycleUpdateJob",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "runOnMainThread",
+          "descriptor": "(Lkotlin/jvm/functions/Function0;)V",
+          "access": 18
+        },
+        {
+          "name": "logger$lambda$0",
+          "descriptor": "()Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "_init_$lambda$0",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "stopMonitoring$lambda$0",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "access$getReleased$p",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "access": 4121
+        },
+        {
+          "name": "access$getLogger$p",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)Landroidx/compose/ui/\u056f;",
+          "access": 4121
+        },
+        {
+          "name": "access$getUpdateFrontCoverJob$p",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)Lkotlinx/coroutines/Job;",
+          "access": 4121
+        },
+        {
+          "name": "access$setFrontCover$p",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;[B)V",
+          "access": 4121
+        },
+        {
+          "name": "access$setUpdateFrontCoverJob$p",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;Lkotlinx/coroutines/Job;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$getScope$p",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)Lkotlinx/coroutines/CoroutineScope;",
+          "access": 4121
+        },
+        {
+          "name": "access$cancelPlayerCycleUpdateJob",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)V",
+          "access": 4121
+        },
+        {
+          "name": "access$launchPlayerCycleUpdateJob",
+          "descriptor": "(Landroidx/compose/ui/\u0cbd;)V",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.cast.HttpRangeBassStream",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "736f9723b3e19a33f4053d30a55cc6d080dfa225ff04f2fa2fffec71ee7ce93d",
+      "fields": [
+        {
+          "name": "INSTANCE",
+          "descriptor": "Lcom/xuncorp/voxzen/cast/HttpRangeBassStream;",
+          "access": 25
+        },
+        {
+          "name": "activeStreams",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap;",
+          "access": 26
+        },
+        {
+          "name": "openingStreams",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap$KeySetView;",
+          "access": 26
+        },
+        {
+          "name": "library$delegate",
+          "descriptor": "Lkotlin/Lazy;",
+          "access": 26
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "DEFAULT_CALLBACK_BUFFER_SIZE",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "MAX_CALLBACK_READ_SIZE",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "CALLBACK_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "CALLBACK_DRAIN_TIMEOUT_MILLIS",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 2
+        },
+        {
+          "name": "getLibrary",
+          "descriptor": "()Lcom/xuncorp/voxzen/cast/BassFileUserLibrary;",
+          "access": 18
+        },
+        {
+          "name": "create-0E7RQCE",
+          "descriptor": "(Ljava/lang/String;ILcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "create-BWLJW6A$Voxzen_composeApp",
+          "descriptor": "(Ljava/lang/String;ILcom/xuncorp/voxzen/cast/BassFileStreamRuntime;Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "create-BWLJW6A$Voxzen_composeApp$default",
+          "descriptor": "(Lcom/xuncorp/voxzen/cast/HttpRangeBassStream;Ljava/lang/String;ILcom/xuncorp/voxzen/cast/BassFileStreamRuntime;Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;ILjava/lang/Object;)Ljava/lang/Object;",
+          "access": 4105
+        },
+        {
+          "name": "defaultRuntime",
+          "descriptor": "()Lcom/xuncorp/voxzen/cast/BassFileStreamRuntime;",
+          "access": 18
+        },
+        {
+          "name": "abortActiveStreams",
+          "descriptor": "(Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;)V",
+          "access": 17
+        },
+        {
+          "name": "abortActiveStreams$default",
+          "descriptor": "(Lcom/xuncorp/voxzen/cast/HttpRangeBassStream;Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;ILjava/lang/Object;)V",
+          "access": 4105
+        },
+        {
+          "name": "library_delegate$lambda$0",
+          "descriptor": "()Lcom/xuncorp/voxzen/cast/BassFileUserLibrary;",
+          "access": 26
+        },
+        {
+          "name": "defaultRuntime$lambda$0",
+          "descriptor": "(ILcom/xuncorp/voxzen/cast/BassFileProcs;)I",
+          "access": 26
+        },
+        {
+          "name": "access$getActiveStreams$p",
+          "descriptor": "()Ljava/util/concurrent/ConcurrentHashMap;",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.cast.HttpRangeSource",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "java.io.Closeable"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "808c260f50deee05f3a029399822322f4bb4c3d58ff0fa6c9674d466de56375e",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/xuncorp/voxzen/cast/HttpRangeSource$Companion;",
+          "access": 25
+        },
+        {
+          "name": "uri",
+          "descriptor": "Ljava/net/URI;",
+          "access": 18
+        },
+        {
+          "name": "length",
+          "descriptor": "J",
+          "access": 18
+        },
+        {
+          "name": "connectTimeoutMillis",
+          "descriptor": "I",
+          "access": 18
+        },
+        {
+          "name": "readTimeoutMillis",
+          "descriptor": "I",
+          "access": 18
+        },
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "cachePath",
+          "descriptor": "Ljava/nio/file/Path;",
+          "access": 18
+        },
+        {
+          "name": "cacheChannel",
+          "descriptor": "Ljava/nio/channels/FileChannel;",
+          "access": 18
+        },
+        {
+          "name": "cachedRanges",
+          "descriptor": "Ljava/util/TreeMap;",
+          "access": 18
+        },
+        {
+          "name": "pendingConnection",
+          "descriptor": "Ljava/net/HttpURLConnection;",
+          "access": 66
+        },
+        {
+          "name": "pendingInput",
+          "descriptor": "Ljava/io/BufferedInputStream;",
+          "access": 66
+        },
+        {
+          "name": "closed",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "access": 18
+        },
+        {
+          "name": "position",
+          "descriptor": "J",
+          "access": 2
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        },
+        {
+          "name": "CONNECT_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "READ_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "READ_OPERATION_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "NETWORK_READ_BUFFER_SIZE",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "HTTP_CACHE_CHUNK_SIZE_BYTES",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "MAX_RECONNECT_ATTEMPTS",
+          "descriptor": "I",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/net/URI;JII)V",
+          "access": 2
+        },
+        {
+          "name": "getLength",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getPosition",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "seek",
+          "descriptor": "(J)Z",
+          "access": 17
+        },
+        {
+          "name": "read",
+          "descriptor": "([BII)I",
+          "access": 17
+        },
+        {
+          "name": "read$default",
+          "descriptor": "(Lcom/xuncorp/voxzen/cast/HttpRangeSource;[BIIILjava/lang/Object;)I",
+          "access": 4105
+        },
+        {
+          "name": "readUntil$Voxzen_composeApp",
+          "descriptor": "([BIIJ)I",
+          "access": 17
+        },
+        {
+          "name": "abort",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "close",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "fetchChunk",
+          "descriptor": "(JJ)V",
+          "access": 18
+        },
+        {
+          "name": "copyRangeToCache",
+          "descriptor": "(Ljava/io/BufferedInputStream;JJJ)V",
+          "access": 18
+        },
+        {
+          "name": "readCache",
+          "descriptor": "([BIIJ)V",
+          "access": 18
+        },
+        {
+          "name": "writeCache",
+          "descriptor": "([BIJ)V",
+          "access": 18
+        },
+        {
+          "name": "cachedEndAt",
+          "descriptor": "(J)J",
+          "access": 18
+        },
+        {
+          "name": "mergeCachedRange",
+          "descriptor": "(JJ)V",
+          "access": 18
+        },
+        {
+          "name": "closePendingRequest",
+          "descriptor": "(Ljava/net/HttpURLConnection;)V",
+          "access": 18
+        },
+        {
+          "name": "closePendingRequest$default",
+          "descriptor": "(Lcom/xuncorp/voxzen/cast/HttpRangeSource;Ljava/net/HttpURLConnection;ILjava/lang/Object;)V",
+          "access": 4104
+        },
+        {
+          "name": "ensureReadable",
+          "descriptor": "(J)V",
+          "access": 18
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/net/URI;JIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+          "access": 4097
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.cast.HttpRangeStreamOwner",
+      "superclass": "java.lang.Enum",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 16433,
+      "sha256": "b4c0255c5c6ece7f083ebf649b2e63ac95a5283cb526eaf1841d9e5a3ab7a533",
+      "fields": [
+        {
+          "name": "MusicVideo",
+          "descriptor": "Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 16409
+        },
+        {
+          "name": "RemotePlayback",
+          "descriptor": "Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 16409
+        },
+        {
+          "name": "Unspecified",
+          "descriptor": "Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 4122
+        },
+        {
+          "name": "$ENTRIES",
+          "descriptor": "Lkotlin/enums/EnumEntries;",
+          "access": 4122
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/String;I)V",
+          "access": 2
+        },
+        {
+          "name": "values",
+          "descriptor": "()[Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 9
+        },
+        {
+          "name": "valueOf",
+          "descriptor": "(Ljava/lang/String;)Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 9
+        },
+        {
+          "name": "getEntries",
+          "descriptor": "()Lkotlin/enums/EnumEntries;",
+          "access": 9
+        },
+        {
+          "name": "$values",
+          "descriptor": "()[Lcom/xuncorp/voxzen/cast/HttpRangeStreamOwner;",
+          "access": 4122
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.tag.TagParser",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "ec92484b8df43742e54f8e3968e77570dcad5c0cba59860bcafb4641f2c071ea",
+      "fields": [
+        {
+          "name": "INSTANCE",
+          "descriptor": "Lcom/xuncorp/voxzen/tag/TagParser;",
+          "access": 25
+        },
+        {
+          "name": "log",
+          "descriptor": "Lcom/xuncorp/voxzen/log/VLog;",
+          "access": 26
+        },
+        {
+          "name": "saltAudioTagReader$delegate",
+          "descriptor": "Lkotlin/Lazy;",
+          "access": 26
+        },
+        {
+          "name": "jAudioTagReader$delegate",
+          "descriptor": "Lkotlin/Lazy;",
+          "access": 26
+        },
+        {
+          "name": "jAudioSnapshotLock",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "jAudioSnapshots",
+          "descriptor": "Lkotlin/collections/ArrayDeque;",
+          "access": 26
+        },
+        {
+          "name": "TAG_KEY_REPLAYGAIN_TRACK_GAIN",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "TAG_KEY_REPLAYGAIN_TRACK_PEAK",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "TAG_KEY_REPLAYGAIN_ALBUM_GAIN",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "TAG_KEY_REPLAYGAIN_ALBUM_PEAK",
+          "descriptor": "Ljava/lang/String;",
+          "access": 26
+        },
+        {
+          "name": "JAUDIO_SNAPSHOT_SLOTS",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 2
+        },
+        {
+          "name": "getSaltAudioTagReader",
+          "descriptor": "()Lcom/xuncorp/voxzen/tag/reader/SaltAudioTagReader;",
+          "access": 18
+        },
+        {
+          "name": "getJAudioTagReader",
+          "descriptor": "()Lcom/xuncorp/voxzen/tag/reader/JAudioTaggerTagReader;",
+          "access": 18
+        },
+        {
+          "name": "readReplayGain",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;)Lcom/xuncorp/voxzen/data/entity/ReplayGain;",
+          "access": 17
+        },
+        {
+          "name": "readLyricsByJAudioTagger-IoAF18A",
+          "descriptor": "(Ljava/io/File;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "readJAudioTagSnapshot",
+          "descriptor": "(Ljava/io/File;)Lcom/xuncorp/voxzen/tag/TagParser$ParsedJAudioTag;",
+          "access": 18
+        },
+        {
+          "name": "extractLyrics",
+          "descriptor": "(Lorg/jaudiotagger/tag/Tag;)Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "readFlacLyricsWithoutPictures-IoAF18A",
+          "descriptor": "(Ljava/io/File;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "readEmbeddedLyrics-IoAF18A",
+          "descriptor": "(Ljava/io/File;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "readFlacArtworkLazily-gIAlu-s",
+          "descriptor": "(Ljava/io/File;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "locateFlacArtwork",
+          "descriptor": "(Ljava/io/File;)Lcom/moriafly/salt/audiotag/rw/data/Picture;",
+          "access": 18
+        },
+        {
+          "name": "readArtwork",
+          "descriptor": "(Ljava/io/File;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "readArtworkBytes",
+          "descriptor": "(Ljava/io/RandomAccessFile;I)[B",
+          "access": 18
+        },
+        {
+          "name": "readTextWithAutoCharset",
+          "descriptor": "([B)Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "tryDecode",
+          "descriptor": "([BLjava/nio/charset/Charset;)Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "readLyricsByLrc-IoAF18A",
+          "descriptor": "(Ljava/io/File;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "readLyricsBySpl-IoAF18A",
+          "descriptor": "(Ljava/io/File;)Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "readAudioTag",
+          "descriptor": "(Lcom/xuncorp/spc/v/Vri;)Lcom/xuncorp/voxzen/tag/VoxzenAudioTag;",
+          "access": 17
+        },
+        {
+          "name": "readImage-0E7RQCE",
+          "descriptor": "(Ljava/lang/String;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "readLyrics-IoAF18A",
+          "descriptor": "(Lcom/xuncorp/spc/v/Vri;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "readImageToByteArray",
+          "descriptor": "(Lcom/xuncorp/spc/v/Vri;)[B",
+          "access": 17
+        },
+        {
+          "name": "readImageToByteArrayOrThrow$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/spc/v/Vri;)[B",
+          "access": 17
+        },
+        {
+          "name": "readEmbeddedArtwork$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/spc/v/Vri;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "saltAudioTagReader_delegate$lambda$0",
+          "descriptor": "()Lcom/xuncorp/voxzen/tag/reader/SaltAudioTagReader;",
+          "access": 26
+        },
+        {
+          "name": "jAudioTagReader_delegate$lambda$0",
+          "descriptor": "()Lcom/xuncorp/voxzen/tag/reader/JAudioTaggerTagReader;",
+          "access": 26
+        },
+        {
+          "name": "readImage_0E7RQCE$lambda$0$0",
+          "descriptor": "([B)[B",
+          "access": 26
+        },
+        {
+          "name": "readImageToByteArrayOrThrow$lambda$0",
+          "descriptor": "([B)[B",
+          "access": 26
+        },
+        {
+          "name": "access$readArtworkBytes",
+          "descriptor": "(Lcom/xuncorp/voxzen/tag/TagParser;Ljava/io/RandomAccessFile;I)[B",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.spc.v.Vri",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1057,
+      "sha256": "9edb621b221170e99236c15733758f9678107f77584a6511718771a0cf9853d1",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Lcom/xuncorp/spc/v/Vri$\u037f;",
+          "access": 25
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Lkotlin/Lazy;",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/String;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Lcom/xuncorp/spc/v/Vri$\u0528;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()Lcom/xuncorp/spc/v/Vri;",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 1
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 1
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/spc/v/Vri;)Lcom/xuncorp/spc/v/Vri$\u0528;",
+          "access": 26
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.spw.workshop.api.WorkshopApi",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1537,
+      "sha256": "1a9cc2aabe9fad76ac6dfd235c0e93df9d54ab059d6868feb2b39ffc09236fa3",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/xuncorp/spw/workshop/api/WorkshopApi$Companion;",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "getPlayback",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Playback;",
+          "access": 1025
+        },
+        {
+          "name": "getUi",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Ui;",
+          "access": 1025
+        },
+        {
+          "name": "getHookRegistrar",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/hook/HookRegistrar;",
+          "access": 1025
+        },
+        {
+          "name": "getHookRegistrar$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "getManager",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Manager;",
+          "access": 1025
+        },
+        {
+          "name": "getLibrary",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Library;",
+          "access": 1025
+        },
+        {
+          "name": "getLibrary$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "ui",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Ui;",
+          "access": 9
+        },
+        {
+          "name": "hookRegistrar",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/hook/HookRegistrar;",
+          "access": 9
+        },
+        {
+          "name": "playback",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Playback;",
+          "access": 9
+        },
+        {
+          "name": "manager",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Manager;",
+          "access": 9
+        },
+        {
+          "name": "library",
+          "descriptor": "()Lcom/xuncorp/spw/workshop/api/WorkshopApi$Library;",
+          "access": 9
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.spw.workshop.api.hook.HookRegistrar",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1057,
+      "sha256": "e5dfbc9cc2439ade9912f16e3306fa5ec514915ea47ef18275c79ce964c3bbd8",
+      "fields": [
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 1
+        },
+        {
+          "name": "hookMethod",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lcom/xuncorp/spw/workshop/api/hook/MethodHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 1025
+        },
+        {
+          "name": "hookMethod",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Lcom/xuncorp/spw/workshop/api/hook/MethodHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "hookMethod",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function1;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "hookMethod$default",
+          "descriptor": "(Lcom/xuncorp/spw/workshop/api/hook/HookRegistrar;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 4105
+        },
+        {
+          "name": "replaceComposable",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILcom/xuncorp/spw/workshop/api/hook/ComposableHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 1025
+        },
+        {
+          "name": "replaceComposable",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/xuncorp/spw/workshop/api/hook/ComposableHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "replaceComposable",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function3;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "replaceComposable$default",
+          "descriptor": "(Lcom/xuncorp/spw/workshop/api/hook/HookRegistrar;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 4105
+        },
+        {
+          "name": "afterComposable",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILcom/xuncorp/spw/workshop/api/hook/ComposableHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 1025
+        },
+        {
+          "name": "afterComposable",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/xuncorp/spw/workshop/api/hook/ComposableHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "afterComposable",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function3;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "afterComposable$default",
+          "descriptor": "(Lcom/xuncorp/spw/workshop/api/hook/HookRegistrar;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 4105
+        },
+        {
+          "name": "appendContent",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;Ljava/util/List;ILcom/xuncorp/spw/workshop/api/hook/ContentHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 1025
+        },
+        {
+          "name": "appendContent",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;Lcom/xuncorp/spw/workshop/api/hook/ContentHook;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 17
+        },
+        {
+          "name": "appendContent",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function2;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 4113
+        },
+        {
+          "name": "appendContent$default",
+          "descriptor": "(Lcom/xuncorp/spw/workshop/api/hook/HookRegistrar;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/xuncorp/spw/workshop/api/hook/HookHandle;",
+          "access": 4105
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u0f66",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "128ff9e2956aafb595fb728bad9fe11535233387edaa15f171cdd9bec11fe8da",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "I",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "I",
+          "access": 18
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "Z",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u0529;Ljava/util/List;ILjava/util/List;IZ)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "()Ljava/util/List;",
+          "access": 17
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f66;Ljava/util/List;Ljava/util/List;)Landroidx/compose/ui/\u0f66;",
+          "access": 4105
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 17
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u0f4b$\u0529",
+      "superclass": "java.lang.Enum",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 16433,
+      "sha256": "b9c096ed71e41c650935e5fca2cb358e4952bc5e7656faf3b3ac8783f644af7d",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 16409
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 16409
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 16409
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 16409
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "[Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 4122
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "Lkotlin/enums/EnumEntries;",
+          "access": 4122
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/String;I)V",
+          "access": 2
+        },
+        {
+          "name": "values",
+          "descriptor": "()[Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 9
+        },
+        {
+          "name": "valueOf",
+          "descriptor": "(Ljava/lang/String;)Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 9
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Lkotlin/enums/EnumEntries;",
+          "access": 9
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u0f4b",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "df3d2cc1aa0ae82017f301457ed70fe7e3285ba1e84e25edcf02951b651dfd64",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Lkotlin/jvm/functions/Function2;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Lkotlin/jvm/functions/Function1;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Lkotlinx/coroutines/sync/Mutex;",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 2
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "Ljava/util/List;",
+          "access": 2
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "I",
+          "access": 2
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "Ljava/util/List;",
+          "access": 2
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "I",
+          "access": 2
+        },
+        {
+          "name": "\u052f",
+          "descriptor": "Z",
+          "access": 2
+        },
+        {
+          "name": "\u0560",
+          "descriptor": "I",
+          "access": 2
+        },
+        {
+          "name": "\u0588",
+          "descriptor": "Lkotlinx/coroutines/flow/MutableStateFlow;",
+          "access": 18
+        },
+        {
+          "name": "\u058f",
+          "descriptor": "Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V",
+          "access": 1
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(B)V",
+          "access": 4098
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Lkotlinx/coroutines/flow/StateFlow;",
+          "access": 17
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u052b",
+          "descriptor": "()Landroidx/compose/ui/\u0196;",
+          "access": 18
+        },
+        {
+          "name": "\u052c",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u052d",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/List;)Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "\u052e",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u037f;Ljava/util/List;ILjava/lang/Integer;)I",
+          "access": 10
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/List;I)V",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u0529;Ljava/util/List;ILjava/util/List;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Landroidx/compose/ui/\u0f4b$\u0529;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u0529;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/List;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "([Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLkotlin/jvm/functions/Function1;)Landroidx/compose/ui/\u0f4b$\u0528;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/pisces/PiscesMediaItem;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0f4b$\u037f;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "([Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(IILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(IIZ)V",
+          "access": 18
+        },
+        {
+          "name": "\u052a",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "([Ljava/lang/Object;Landroidx/compose/ui/\u0f4b;Landroidx/compose/ui/\u0196;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/HashSet;Landroidx/compose/ui/\u0196;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Ljava/util/HashSet;Landroidx/compose/ui/\u0196;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0196;)I",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(I)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/util/Set;Landroidx/compose/ui/\u0196;)Z",
+          "access": 26
+        }
+      ]
+    }
+  ]
+}

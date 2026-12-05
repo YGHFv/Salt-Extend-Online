@@ -71,7 +71,7 @@ def publish(root, directory):
     else:
         gh("api", f"repos/{repo}/git/refs", "-f", f"ref=refs/tags/{tag}", "-f", f"sha={commit}")
     notes = (
-        f"Development preview for Windows / Steam Salt 1.19.3.\n\n"
+        f"Development preview for Windows / Steam Salt 1.20.0.\n\n"
         f"Install the `.spmod` in Salt's mod manager and fully restart Salt after updating. "
         f"Do not enable multiple versions of the same mod. Requires CLASS_TRANSFORM permission.\n\n"
         f"Built from commit `{commit}` after host-free and full native regression. "

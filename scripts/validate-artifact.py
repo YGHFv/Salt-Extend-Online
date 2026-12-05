@@ -99,14 +99,14 @@ def validate(path, experimental):
                 raise ValueError("Wrong QQ Music quality options")
             if prefs["cache.limitMiB"]["entry_values"] != ["0", "512", "1024", "2048", "4096", "8192"] or prefs["cache.limitMiB"]["default_value"] != "2048":
                 raise ValueError("Wrong audio cache limits/default")
-        profile = archive.read("classes/host-profiles/windows-steam-1.19.3.properties").decode("ascii")
+        profile = archive.read("classes/host-profiles/windows-steam-1.20.0.properties").decode("ascii")
         if sum(line.startswith("class.") for line in profile.splitlines()) != 20:
             raise ValueError("Missing extended engine fingerprints")
         if "classes/preference_config_experimental.json" in names:
             raise ValueError("Alternate configuration bundled")
         if any(name in names for name in ("classes/library.html", "classes/login.html")):
             raise ValueError("Browser UI must not be bundled")
-        ui_profile = archive.read("classes/host-profiles/windows-steam-1.19.3-ui.properties").decode("ascii")
+        ui_profile = archive.read("classes/host-profiles/windows-steam-1.20.0-ui.properties").decode("ascii")
         if sum(not line.startswith("#") and "=" in line for line in ui_profile.splitlines()) != 21:
             raise ValueError("Missing native UI fingerprints")
         if "classes/io/github/yghfv/saltneri/plugin/ui/SaltNativeContent.class" not in names:

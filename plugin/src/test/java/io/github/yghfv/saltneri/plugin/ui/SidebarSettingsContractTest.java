@@ -73,7 +73,7 @@ public final class SidebarSettingsContractTest {
             check(ui.nativeSecondaryHeaderAvailable());
             ui.sidebarSettings(false,false,true,Set.of());check(ui.hiddenSidebarToggle() && !ui.hiddenSidebar());
             ui.sidebarSettings(false,false,false,Set.of());check(!ui.hiddenSidebarToggle());
-            var sw=Class.forName("androidx.compose.ui.\u077b$\u052b").getConstructor(String.class,String.class,String.class,String.class,boolean.class,String.class);
+            var sw=Class.forName("androidx.compose.ui.\u0179$\u052b").getConstructor(String.class,String.class,String.class,String.class,boolean.class,String.class);
             Object optimization=sw.newInstance("opt","ui.sidebarOptimization","Optimization","",false,"config.json");
             Object hidden=sw.newInstance("hide","ui.hiddenSidebar","Hidden","",false,"config.json");
             Class<?> group=Class.forName(SaltSidebarSettingsBindings.GROUP);
@@ -92,7 +92,7 @@ public final class SidebarSettingsContractTest {
             check(!keys.contains("ui.sidebar.Settings") && keys.containsAll(
                     Arrays.stream(AccountPlatform.values()).map(p->"ui.sidebar."+p.name()).toList()));
             for(var platform:AccountPlatform.values())check(bindings.label(platform.name()).equals(platform.label()));
-            var list=Class.forName("androidx.compose.ui.\u077b$\u0529");
+            var list=Class.forName("androidx.compose.ui.\u0179$\u0529");
             Object home=list.getConstructor(String.class,String.class,String.class,String.class,List.class,List.class,String.class,String.class)
                     .newInstance("home","ui.home","Home","",List.of("Restore"),List.of("restore"),"restore","config.json");
             config=group.getConstructor(String.class,String.class,String.class,List.class).newInstance("fixture","Settings","config.json",List.of(home));
@@ -103,7 +103,7 @@ public final class SidebarSettingsContractTest {
             check(((List<?>)list.getMethod("\u052a").invoke(options)).size()==AccountPlatform.values().length+4);
             Object settingsRoute=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.SIDEBAR_CONFIG);
             check(ui.settingsPage(settingsRoute) && ui.platform(settingsRoute)==null);
-            Class<?> stateType=Class.forName("androidx.compose.ui.\u09b8");
+            Class<?> stateType=Class.forName("androidx.compose.ui.\u0c3d");
             Object state=stateType.getConstructor(boolean.class,Function1.class).newInstance(false,(Function1<Boolean,Unit>)v->Unit.INSTANCE);
             ui.sidebarSettings(true,true,Set.of("Track"));
             for(String setter:List.of("\u0528","\u0529")) {

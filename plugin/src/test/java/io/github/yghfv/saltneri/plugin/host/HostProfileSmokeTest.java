@@ -25,7 +25,7 @@ public final class HostProfileSmokeTest {
         require(Salt1193Probe.inspect(changed, "9.0", "Other").matched(), "Byte resource changes should not gate compatible classes");
         ClassLoader changedParent = new ClassLoader(loader) {
             @Override protected Class<?> loadClass(String name,boolean resolve) throws ClassNotFoundException {
-                if(name.equals("androidx.compose.ui.\u0aae")) throw new ClassNotFoundException("Fixture missing service base");
+                if(name.equals("androidx.compose.ui.\u0cbd")) throw new ClassNotFoundException("Fixture missing service base");
                 return super.loadClass(name,resolve);
             }
         };

@@ -29,7 +29,7 @@ public final class SavedStartupPreparation implements AutoCloseable {
         this.host = Objects.requireNonNull(host);
         this.active = Objects.requireNonNull(active);
         try {
-        hooks.add(installer.install(Salt1193EngineLink.PLAYER, "\u037f", List.of("long"), new MethodHook() {
+        hooks.add(installer.install(Salt1193EngineLink.PLAYER, "\u0529", List.of("long"), new MethodHook() {
             @Override public void before(MethodHookParam call) {
                 if (closed || !active.getAsBoolean()) return;
                 Deque<Object> scopes = restoring.get();
@@ -79,7 +79,7 @@ public final class SavedStartupPreparation implements AutoCloseable {
         Class<?> media = Class.forName("com.xuncorp.pisces.PiscesMediaItem", false, loader);
         Method id = media.getMethod("\u037f"), path = media.getMethod("\u052c");
         Method player = Class.forName(Salt1193EngineLink.SERVICE, false, loader).getMethod("getPlayer");
-        Class.forName(Salt1193EngineLink.PLAYER, false, loader).getMethod("\u037f", long.class);
+        Class.forName(Salt1193EngineLink.PLAYER, false, loader).getMethod("\u0529", long.class);
         return new Host() {
             public Selection selection(Object call) throws ReflectiveOperationException {
                 if (!restore.isInstance(call) || label.getInt(call) != 0) return null;

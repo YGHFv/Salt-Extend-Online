@@ -1,6 +1,7 @@
 package io.github.yghfv.saltneri.plugin.host;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.net.URI;
@@ -45,7 +46,7 @@ public final class Salt1193StreamAdapter implements StreamBinding {
         if (!profile.matched()) throw new IllegalArgumentException("Host profile not verified");
         this.authorized = Objects.requireNonNull(authorized);
         this.factory = Objects.requireNonNull(factory);
-        Class<?> contract = Class.forName("androidx.compose.ui.\u015b", false, loader);
+        Class<?> contract = Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor", false, loader);
         Method pathGetter = Class.forName("com.xuncorp.pisces.PiscesMediaItem", false, loader).getMethod("\u052c");
         Method idGetter = Class.forName("com.xuncorp.pisces.PiscesMediaItem", false, loader).getMethod("\u037f");
         Method box = Class.forName("kotlin.Result", false, loader).getMethod("box-impl", Object.class);
@@ -56,6 +57,9 @@ public final class Salt1193StreamAdapter implements StreamBinding {
                 case "equals" -> proxy == args[0];
                 default -> throw new UnsupportedOperationException();
             };
+            // Salt 1.20 adds buffering/reopen policy defaults. A Java proxy must
+            // explicitly dispatch these or the host fails before creating a stream.
+            if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
             if (!method.getName().equals("createStream-_2kQ-ls")) throw new UnsupportedOperationException();
             String path = (String)pathGetter.invoke(args[1]);
             if (!path.startsWith("saltneri://") && !((String)idGetter.invoke(args[1])).startsWith("saltneri:")) return null;
@@ -140,10 +144,12 @@ public final class Salt1193StreamAdapter implements StreamBinding {
         currentAttachment = null;
         if (existing != null) existing.close();
         Class<?> player = bassPlayer.getClass();
-        if (!player.getName().equals("com.xuncorp.pisces.\u0528")) throw new IllegalArgumentException("Unsupported audio engine");
+        if (!player.getName().equals("com.xuncorp.pisces.\u0529")) throw new IllegalArgumentException("Unsupported audio engine");
         Object properties = read(bassPlayer, player.getDeclaredField("\u0528"));
-        Object morvanium = read(bassPlayer, player.getDeclaredField("\u05ef"));
-        Object hash = read(bassPlayer, player.getDeclaredField("\u0782"));
+        // 1.20 moved the Morvanium stream factory into its playback coordinator.
+        Object coordinator = read(bassPlayer, player.getDeclaredField("\u0786"));
+        Object morvanium = read(coordinator, coordinator.getClass().getDeclaredField("\u0528"));
+        Object hash = read(bassPlayer, player.getDeclaredField("\u0789"));
         ReversibleInterceptorLists transaction = ReversibleInterceptorLists.install(List.of(
                 ReversibleInterceptorLists.field(properties, properties.getClass().getDeclaredField("\u052f")),
                 ReversibleInterceptorLists.field(morvanium, morvanium.getClass().getDeclaredField("\u0529")),

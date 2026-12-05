@@ -35,8 +35,8 @@ public final class NativeUiContractTest {
         }
         public HookHandle hookMethod(String owner, String name, List<String> types, MethodHook hook) {
             check(owner.equals("com.xuncorp.voxzen.ui.navigation.Navigator") && name.equals("back") && types.isEmpty()
-                    || owner.equals("androidx.compose.ui.\u09b8") && types.equals(List.of("boolean"))
-                    || owner.equals("androidx.compose.ui.\u05d0") && name.equals("\u037f") && types.isEmpty());
+                    || owner.equals("androidx.compose.ui.\u0c3d") && types.equals(List.of("boolean"))
+                    || owner.equals("androidx.compose.ui.\u07d2") && name.equals("\u037f") && types.isEmpty());
             methodCalls++; return handle();
         }
         public HookHandle replaceComposable(String c, String m, String i, List<String> t, int p, ComposableHook h) {
@@ -116,7 +116,7 @@ public final class NativeUiContractTest {
             library.invalidate();upstream.set(0);desk.errorToast(text->{});
             var noSearch=new ClassLoader(host) {
                 @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-                    if(name.equals("com.xuncorp.voxzen.ui.component.\u078f$\u037f")) throw new ClassNotFoundException("Fixture missing optional search visuals");
+                    if(name.equals("com.xuncorp.voxzen.ui.component.\u0790$\u037f")) throw new ClassNotFoundException("Fixture missing optional search visuals");
                     return super.loadClass(name,resolve);
                 }
             };

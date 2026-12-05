@@ -41,7 +41,7 @@ jobs:
         run: ./scripts/test-contract-runner.ps1 -JdkHome $env:JAVA_HOME
 
   package:
-    name: Salt 1.19.3 Package
+    name: Salt 1.20.0 Package
     needs: offline
     # Never execute untrusted pull requests on a machine with the proprietary host.
     if: >-

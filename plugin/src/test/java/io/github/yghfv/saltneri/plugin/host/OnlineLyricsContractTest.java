@@ -24,7 +24,7 @@ public final class OnlineLyricsContractTest {
             check(extension.onBeforeLoadLyrics(nativeItem).equals(text));
             check(extension.onBeforeLoadLyrics(nativeItem).equals(text) && calls.get()==1);
             binding.path("new-cover.flac"); check(extension.onBeforeLoadLyrics(item(nativeItem.getId(),"new-cover.flac")).equals(text));
-            var parse=Class.forName("androidx.compose.ui.\u0b0f").getMethod("\u037f",String.class);
+            var parse=Class.forName("androidx.compose.ui.\u068a").getMethod("\u037f",String.class);
             var doc=parse.invoke(null,extension.onBeforeLoadLyrics(nativeItem));
             var lines=(List<?>)doc.getClass().getMethod("\u0528").invoke(doc);
             check(lines.size()==2);
@@ -39,7 +39,7 @@ public final class OnlineLyricsContractTest {
         try(var qq=OnlineLyrics.bind("saltneri:qq-qrc","qq-qrc",active::get,r->qrc)) {
             String supplied=extension.onBeforeLoadLyrics(item("saltneri:qq-qrc","qq-qrc"));
             check(supplied.equals(qrc));
-            var parse=Class.forName("androidx.compose.ui.\u0b0f").getMethod("\u037f",String.class);
+            var parse=Class.forName("androidx.compose.ui.\u068a").getMethod("\u037f",String.class);
             var document=parse.invoke(null,supplied);
             var lines=(List<?>)document.getClass().getMethod("\u0528").invoke(document);
             check(lines.size()==2);

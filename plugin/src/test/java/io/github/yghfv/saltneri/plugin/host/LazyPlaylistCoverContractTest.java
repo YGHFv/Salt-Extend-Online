@@ -30,7 +30,9 @@ public final class LazyPlaylistCoverContractTest {
         try(var bytes=new ByteArrayOutputStream()) { ImageIO.write(image,"png",bytes); return bytes.toByteArray(); }
     }
     private static Object open(Salt1193StreamAdapter adapter,Object item) throws Exception {
-        var create=Class.forName("androidx.compose.ui.\u015b").getMethods()[0];
+        var create=Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor").getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext"), Class.forName("com.xuncorp.pisces.PiscesMediaItem"),
+                long.class, long.class, int.class, kotlin.coroutines.Continuation.class);
         Continuation<Unit> continuation=new Continuation<>() {
             public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
             public void resumeWith(Object result) { throw new AssertionError("Unexpected suspension"); }
@@ -43,7 +45,7 @@ public final class LazyPlaylistCoverContractTest {
         ClassLoader loader=LazyPlaylistCoverContractTest.class.getClassLoader();
         var profile=Salt1193Probe.inspect(loader,"1.19.3","Steam"); check(profile.matched());
         Class<?> tags=Class.forName("com.xuncorp.voxzen.tag.TagParser"); Object parser=tags.getField("INSTANCE").get(null);
-        var extract=tags.getDeclaredMethod("readArtworkBinaryData",File.class); check(extract.trySetAccessible());
+        var extract=tags.getMethod("readImageToByteArray",com.xuncorp.spc.v.Vri.class); check(extract.trySetAccessible());
         for(MediaLease.Platform platform:MediaLease.Platform.values()) {
             Time time=new Time(); var allowed=new AtomicBoolean(true); var resolutions=new AtomicInteger();
             var nativeItem=new AtomicReference<Object>(); var expected=new AtomicReference<byte[]>();
@@ -58,7 +60,7 @@ public final class LazyPlaylistCoverContractTest {
                 var adapter=new Salt1193StreamAdapter(loader,profile,allowed::get,(uri,flags)->{
                     // The callback reads the original selected object, NOT the updated queue snapshot.
                     String path=profile.mediaFactory().read(nativeItem.get())[5];
-                    check(Arrays.equals(expected.get(),(byte[])extract.invoke(parser,Path.of(path).toFile())));
+                    check(Arrays.equals(expected.get(),(byte[])extract.invoke(parser,com.xuncorp.spc.v.Vri.\u037f.\u037f(path))));
                     return 321;
                 })) {
                 var queue=new Salt1193PlaybackSession.QueueSink() {

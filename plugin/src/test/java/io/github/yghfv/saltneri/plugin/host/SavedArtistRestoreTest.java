@@ -45,7 +45,7 @@ public final class SavedArtistRestoreTest {
         System.out.println("PASS: "+checks+" missing-author enrichment/title preservation/batch+legacy restart/actual native queue serialization and visible-author propagation checks");
     }
     private static Object roundtrip(Object media)throws Exception{
-        Class<?> queueItem=Class.forName("com.xuncorp.spc.core.queue.\u037f");
+        Class<?> queueItem=Class.forName("androidx.compose.ui.\u0196");
         Object wrapper=queueItem.getConstructor(int.class,Object.class).newInstance(137,media);
         Class<?> conversions=Class.forName("com.xuncorp.voxzen.service.queue.PlayQueueSaveKt");
         Object saved=conversions.getMethod("toPlayQueueSave",List.class).invoke(null,List.of(wrapper));

@@ -26,7 +26,7 @@ public final class PlaybackVideoSessionTest {
     private static final class Hooks extends PlaybackVideoHostFixture.RegistrationOnlyHooks { }
     public static void main(String[] args) throws Exception {
         var failure=new AtomicReference<Throwable>();Thread.setDefaultUncaughtExceptionHandler((t,e)->{failure.set(e);e.printStackTrace();});
-        Class<?> monitor=Class.forName("com.xuncorp.pisces.\u0786"),media=Class.forName("com.xuncorp.pisces.PiscesMediaItem");
+        Class<?> monitor=Class.forName("com.xuncorp.pisces.\u0795"),media=Class.forName("com.xuncorp.pisces.PiscesMediaItem");
         var update=monitor.getMethod("\u037f",media);
         Object original=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u0528").invoke(null)).getValue();
         var profile=Salt1193Probe.inspect(PlaybackVideoSessionTest.class.getClassLoader(),"1.19.3","STEAM");check(profile.matched());

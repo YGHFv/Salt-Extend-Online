@@ -21,6 +21,14 @@ public final class AutomaticPlaybackRecoveryTest {
             public void next(){calls.add("next");selection.set(selected("b","Idle",true,List.of("c")));}
         };
         try(var recovery=new AutomaticPlaybackRecovery(host,(type,name,parameters,callback)->{
+            try {
+                Class<?>[] argsTypes=parameters.stream().map(p->{
+                    try {return switch(p){case "long"->long.class;case "int"->int.class;case "boolean"->boolean.class;default->Class.forName(p,false,getClassLoader());};}
+                    catch(ClassNotFoundException error){throw new AssertionError(error);}
+                }).toArray(Class<?>[]::new);
+                var method=Class.forName(type,false,getClassLoader()).getDeclaredMethod(name,argsTypes);
+                if(type.equals(Salt1193EngineLink.PLAYER))check(method.getReturnType()==Object.class,"Recovery hook must target a player command");
+            } catch(ReflectiveOperationException error){throw new AssertionError(error);}
             hooks.put(type+"."+name,callback);
             installs.incrementAndGet();
             return new HookHandle(){public void unhook(){unhooks.incrementAndGet();}};
@@ -35,7 +43,7 @@ public final class AutomaticPlaybackRecoveryTest {
             Thread.sleep(850);check(calls.size()==3,"Explicit pause lost to recovery");
             fail(recovery,"b","AUDIO_RESOLUTION");check(calls.size()==3,"New failed attempt after pause restarted playback");
             long old=recovery.started("b");
-            hooks.get(Salt1193EngineLink.PLAYER+".\u079a").before(new EngineLinkContractTest.Call(null,null,null));
+            hooks.get(Salt1193EngineLink.PLAYER+".\u0860").before(new EngineLinkContractTest.Call(null,null,null));
             recovery.failed("b",old,"AUDIO_RESOLUTION");Thread.sleep(850);check(calls.size()==3,"Cancelled in-flight error resurrected playback");
             selection.set(selected("b","Ready",false,List.of("c")));
             fail(recovery,"b","AUDIO_RESOLUTION");check(calls.size()==3,"Ready song reloaded");
@@ -54,6 +62,7 @@ public final class AutomaticPlaybackRecoveryTest {
         check(unhooks.get()==installs.get(),"Hooks leaked");
         System.out.println("PASS: "+checks+" automatic retry/skip, native ABI, explicit pause/stop, cancellation, revocation, local isolation and end-of-queue checks");
     }
+    private static ClassLoader getClassLoader(){return AutomaticPlaybackRecoveryTest.class.getClassLoader();}
     private static AutomaticPlaybackRecovery.Selection selected(String id,String state,boolean error,List<String> next) {
         return new AutomaticPlaybackRecovery.Selection(id,"owned",state,error,new NativePlaylistOrder.Plan(id,"Random",next));
     }

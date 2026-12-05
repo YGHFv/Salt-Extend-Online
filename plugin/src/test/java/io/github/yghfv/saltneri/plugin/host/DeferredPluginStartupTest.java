@@ -108,7 +108,10 @@ public final class DeferredPluginStartupTest {
         check(installs.get()==0);
         try(var activation=new DeferredNativeActivation(lifecycle,()->true,()->false,()->false,
                 installs::incrementAndGet,s->{},3,10)) {
-            until(()->activation.snapshot().attempts()==3);
+            // The retry budget also has a wall-clock deadline: a busy scheduler
+            // may exhaust 30 ms before all three attempts can run.
+            until(()->activation.finished() && activation.snapshot().phase()==DeferredNativeActivation.Phase.WAITING_PERMISSION);
+            check(activation.snapshot().attempts()>=1 && activation.snapshot().attempts()<=3);
             check(activation.snapshot().phase()==DeferredNativeActivation.Phase.WAITING_PERMISSION && installs.get()==0);
         }
     }

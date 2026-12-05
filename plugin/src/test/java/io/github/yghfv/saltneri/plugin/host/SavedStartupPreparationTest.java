@@ -21,14 +21,14 @@ public final class SavedStartupPreparationTest {
                 package com.xuncorp.pisces;
                 public class PiscesPlayer {
                     public int selections,prepares;
-                    public Object \\u0528(PiscesMediaItem item){selections++;return kotlin.Unit.INSTANCE;}
-                    public Object \\u037f(long position){prepares++;throw new IllegalStateException("Unknown error");}
-                    public static Object \\u037f(PiscesPlayer player){return player.\\u037f(0L);}
+                    public Object \\u0529(PiscesMediaItem item){selections++;return kotlin.Unit.INSTANCE;}
+                    public Object \\u0529(long position){prepares++;throw new IllegalStateException("Unknown error");}
+                    public static Object \\u037f(PiscesPlayer player){return player.\\u0529(0L);}
                 }
                 """);
         write(sources,files,"PlaybackService.java","""
                 package com.xuncorp.voxzen.service;
-                public class PlaybackService extends androidx.compose.ui.\\u0aae {
+                public class PlaybackService extends androidx.compose.ui.\\u0cbd {
                     public final com.xuncorp.pisces.PiscesPlayer player=new com.xuncorp.pisces.RecordingPlayer();
                     public com.xuncorp.pisces.PiscesPlayer getPlayer(){return player;}
                 }
@@ -37,9 +37,9 @@ public final class SavedStartupPreparationTest {
                 package com.xuncorp.pisces;
                 public class RecordingPlayer extends PiscesPlayer {}
                 """);
-        write(sources,files,"\u0aae.java","""
+        write(sources,files,"\u0cbd.java","""
                 package androidx.compose.ui;
-                public class \\u0aae {
+                public class \\u0cbd {
                     public com.xuncorp.pisces.PiscesPlayer getPlayer(){throw new AssertionError("Base player");}
                 }
                 """);
@@ -83,14 +83,14 @@ public final class SavedStartupPreparationTest {
         byte[] restoreBytes;
         try(var in=host.getResourceAsStream(SavedStartupPreparation.RESTORE.replace('.','/')+".class")){restoreBytes=in.readAllBytes();}
         byte[] restore=transform(host,Class.forName(SavedStartupPreparation.RESTORE,false,host).getMethod("invokeSuspend",Object.class),restoreBytes);
-        byte[] prepare=transform(host,Class.forName(Salt1193EngineLink.PLAYER,false,host).getMethod("\u037f",long.class),
+        byte[] prepare=transform(host,Class.forName(Salt1193EngineLink.PLAYER,false,host).getMethod("\u0529",long.class),
                 Files.readAllBytes(classes.resolve("com/xuncorp/pisces/PiscesPlayer.class")));
         try(var isolated=new URLClassLoader(new URL[]{classes.toUri().toURL()},host){
             @Override protected Class<?> loadClass(String name,boolean resolve)throws ClassNotFoundException{
                 synchronized(getClassLoadingLock(name)){
                     if(name.equals(SavedStartupPreparation.RESTORE)||name.equals(Salt1193EngineLink.PLAYER)
                             ||name.equals(Salt1193EngineLink.SERVICE)||name.equals("com.xuncorp.pisces.RecordingPlayer")
-                            ||name.equals("androidx.compose.ui.\u0aae")
+                            ||name.equals("androidx.compose.ui.\u0cbd")
                             ||name.startsWith("com.xuncorp.voxzen.workshop.hooks.Workshop")){
                         Class<?> found=findLoadedClass(name);
                         if(found==null)found=name.equals(SavedStartupPreparation.RESTORE)?defineClass(name,restore,0,restore.length):
@@ -126,7 +126,7 @@ public final class SavedStartupPreparationTest {
                 // Real Advice discards replacement returns. Skipped Prepare returns unboxed
                 // success(null), while the original restore coroutine keeps its boxed result.
                 check(result.getClass().getMethod("unbox-impl").invoke(result)==null,"Unexpected command result");
-                fails(()->player.getClass().getMethod("\u037f",long.class).invoke(player,0L));
+                fails(()->player.getClass().getMethod("\u0529",long.class).invoke(player,0L));
                 check(count(player,"prepares")==2,"Explicit prepare was suppressed");
                 for(var selection:List.of(
                         new SavedStartupPreparation.Selection("local",path),
@@ -139,7 +139,7 @@ public final class SavedStartupPreparationTest {
                 active.set(false);
                 fails(()->invoke.invoke(constructor.newInstance(service,item,null),kotlin.Unit.INSTANCE));
                 active.set(true);
-                fails(()->player.getClass().getMethod("\u037f",long.class).invoke(player,0L));
+                fails(()->player.getClass().getMethod("\u0529",long.class).invoke(player,0L));
                 check(hooks.size()==2,"Duplicate startup hooks");
             }
             check(hooks.isEmpty(),"Unloaded startup hooks retained");

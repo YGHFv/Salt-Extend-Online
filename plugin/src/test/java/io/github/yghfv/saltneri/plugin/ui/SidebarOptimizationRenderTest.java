@@ -133,19 +133,16 @@ public final class SidebarOptimizationRenderTest {
                 }
             };
             try { new SaltSidebarBindings(hidden); throw new AssertionError("Missing capability"); } catch(ClassNotFoundException expected) { checks++; }
-            Class<?> stateType = Class.forName("androidx.compose.ui.\u09b8");
+            Class<?> stateType = Class.forName("androidx.compose.ui.\u0c3d");
             AtomicInteger toggles = new AtomicInteger();
             Object state = stateType.getConstructor(boolean.class,Function1.class).newInstance(true,(Function1<Boolean,Unit>)v->{toggles.incrementAndGet();return Unit.INSTANCE;});
             var stack = new androidx.navigation3.runtime.NavBackStack<androidx.navigation3.runtime.NavKey>();
             Object initial = binding.entries().getFirst().route(); stack.add((androidx.navigation3.runtime.NavKey)initial);
             Object nav = Class.forName("com.xuncorp.voxzen.ui.navigation.Navigator").getConstructors()[0].newInstance(initial,
                     new HashSet<>(binding.entries().stream().map(SaltSidebarBindings.Entry::route).toList()),stack,sheet());
-            var localState = (ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u10eb").getMethod("\u037f").invoke(null);
+            var localState = (ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0d26").getMethod("\u037f").invoke(null);
             var localNav = (ProvidableCompositionLocal<Object>)Class.forName("com.xuncorp.voxzen.ui.navigation.AppNavigationKt").getMethod("getLocalNavigator").invoke(null);
-            var blur=Class.forName("com.xuncorp.voxzen.ui.component.\u052c");
-            var haze=Class.forName("dev.chrisbanes.haze.HazeState").getConstructor().newInstance();
-            var localPopup=(ProvidableCompositionLocal<Object>)blur.getMethod("\u037f").invoke(null);
-            var localDialog=(ProvidableCompositionLocal<Object>)blur.getMethod("\u0528").invoke(null);
+            var hostValues=Host120Composition.values();
             ComposableHook content = (ComposableHook)Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltSidebarContent")
                     .getConstructor(SaltSidebarBindings.class,SaltNativeUi.class).newInstance(binding,ui);
             ComposableHook anchorContent = (ComposableHook)Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltSidebarAnchor")
@@ -157,7 +154,7 @@ public final class SidebarOptimizationRenderTest {
                     for(int width : new int[]{1280,520}) {
                         binding.enabled(false); stateType.getMethod("\u037f",boolean.class).invoke(state,true);
                         var scene = new ImageComposeScene(width,100,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(composer,flags)->{
-                            CompositionLocalKt.CompositionLocalProvider(new ProvidedValue[]{localState.provides(state),localNav.provides(nav),localPopup.provides(haze),localDialog.provides(haze)},(c,f)->{
+                            CompositionLocalKt.CompositionLocalProvider(new ProvidedValue[]{localState.provides(state),localNav.provides(nav),hostValues[0],hostValues[1]},(c,f)->{
                                 for(var entry:binding.entries()) nativeLabels.put(entry.route(),binding.label(entry,c));
                                 Modifier modifier=SemanticsModifierKt.semantics(Modifier.Companion,false,s->{SemanticsPropertiesKt.setContentDescription(s,"Fixture toggle");return Unit.INSTANCE;});
                                 transformed.render(modifier,c);

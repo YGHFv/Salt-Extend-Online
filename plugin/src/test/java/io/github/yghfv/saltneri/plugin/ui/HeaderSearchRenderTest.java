@@ -198,13 +198,13 @@ public final class HeaderSearchRenderTest {
                 Class<?> singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 Function3<Object,Composer,Integer,Object> cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
                 Object route=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID+"/native/BILIBILI");
-                var style=Class.forName("androidx.compose.ui.\u04cc").getMethod("\u037f",Composer.class);
+                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
                 for(int width:new int[]{740,420}) {
                     login.set(signedIn("revision-"+width)); lastAction.set(null); queried.set(null);
                     SwingUtilities.invokeAndWait(()->{
                         ImageComposeScene scene=new ImageComposeScene(width,820,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),
                                 (composer,flags)->{
-                                    try { if(ui.sidebarStyle()==null) ui.publishSidebarStyle(style.invoke(null,composer)); cached.invoke(route,composer,flags);return Unit.INSTANCE; }
+                                    try { if(ui.sidebarStyle()==null) ui.publishSidebarStyle(style.invoke(null,composer)); Host120Composition.render(composer,(hc,hf)->{cached.invoke(route,hc,hf);return Unit.INSTANCE;});return Unit.INSTANCE; }
                                     catch(ReflectiveOperationException error){throw new AssertionError(error);}
                                 });
                         try {
@@ -271,7 +271,7 @@ public final class HeaderSearchRenderTest {
                     lastAction.set(null);
                     SwingUtilities.invokeAndWait(()->{
                         var scene=new ImageComposeScene(width,820,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),
-                            (composer,flags)->{cached.invoke(netRoute,composer,flags);return Unit.INSTANCE;});
+                            (composer,flags)->{Host120Composition.render(composer,(hc,hf)->{cached.invoke(netRoute,hc,hf);return Unit.INSTANCE;});return Unit.INSTANCE;});
                         try {
                             render(scene); check(find(scene,"NET_POLL/API=8821",null)!=null);
                             check(find(scene,"\u5b98\u65b9\u7f51\u9875\u767b\u5f55",SemanticsActions.INSTANCE.getOnClick())!=null);

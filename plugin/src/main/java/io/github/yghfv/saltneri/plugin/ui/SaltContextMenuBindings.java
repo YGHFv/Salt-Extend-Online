@@ -19,20 +19,15 @@ final class SaltContextMenuBindings {
 
     @SuppressWarnings("unchecked")
     SaltContextMenuBindings(ClassLoader host) throws ReflectiveOperationException {
-        popup = Class.forName("com.xuncorp.voxzen.ui.component.\u052c", false, host).getMethod("\u037f",
+        popup = SaltPopupBindings.class.getMethod("popup",
                 PopupPositionProvider.class, Function0.class, Function1.class, Composer.class, int.class, int.class);
-        Class<?> scope = Class.forName("androidx.compose.ui.\u0924", false, host);
-        item = scope.getMethod("\u037f", Function0.class, boolean.class, Function2.class);
-        submenu = scope.getMethod("\u037f", Function1.class, boolean.class, Function2.class);
-        Class<?> content = Class.forName("androidx.compose.ui.\u0515", false, host);
-        insertion = (Function2<Composer, Integer, Unit>)content.getMethod("\u058f").invoke(null);
-        positions = java.util.List.of(
-                (Function2<Composer, Integer, Unit>)content.getMethod("\u052f").invoke(null),
-                (Function2<Composer, Integer, Unit>)content.getMethod("\u0560").invoke(null),
-                (Function2<Composer, Integer, Unit>)content.getMethod("\u0588").invoke(null));
-        addToPlaylist=(Function2<Composer,Integer,Unit>)content.getMethod("\u0780").invoke(null);
-        newPlaylist=(Function2<Composer,Integer,Unit>)content.getMethod("\u0620").invoke(null);
-        text=popup.getDeclaringClass().getMethod("\u037f",String.class,androidx.compose.ui.Modifier.class,Function2.class,boolean.class,Composer.class,int.class,int.class);
+        Class<?> scope = SaltPopupBindings.class;
+        item = scope.getMethod("item", Object.class, Function0.class, boolean.class, Function2.class);
+        submenu = scope.getMethod("submenu", Object.class, Function1.class, boolean.class, Function2.class);
+        text=popup.getDeclaringClass().getMethod("text",String.class,androidx.compose.ui.Modifier.class,Function2.class,boolean.class,Composer.class,int.class,int.class);
+        insertion=label("添加到队列");
+        positions=java.util.List.of(label("当前播放后"),label("上次插播后"),label("队列末尾"));
+        addToPlaylist=label("添加到歌单");newPlaylist=label("新建歌单");
     }
 
     void menu(PopupPositionProvider position, Function0<Unit> dismiss, Consumer<QueueAction> select,
@@ -90,7 +85,12 @@ final class SaltContextMenuBindings {
     }
 
     private static void invoke(Method method, Object receiver, Object... args) {
-        try { method.invoke(receiver, args); }
+        try {
+            if (method.getDeclaringClass()==SaltPopupBindings.class && receiver!=null) {
+                Object[] supplied=new Object[args.length+1]; supplied[0]=receiver;System.arraycopy(args,0,supplied,1,args.length);
+                method.invoke(null,supplied);
+            } else method.invoke(receiver, args);
+        }
         catch (ReflectiveOperationException failure) { throw new IllegalStateException("Native track menu unavailable", failure); }
     }
 }

@@ -21,18 +21,20 @@ final class SaltSearchBindings {
     private final Method close, transition;
     private final Object closeIcon;
     SaltSearchBindings(ClassLoader host) throws ReflectiveOperationException {
-        decorator = Class.forName("com.xuncorp.voxzen.ui.component.\u078f$\u037f", false, host)
+        decorator = Class.forName("com.xuncorp.voxzen.ui.component.\u0790$\u037f", false, host)
                 .getDeclaredConstructor(TextFieldState.class, State.class, FocusRequester.class);
         decorator.setAccessible(true);
-        Class<?> search = Class.forName("com.xuncorp.voxzen.ui.component.\u078f", false, host);
+        Class<?> search = Class.forName("com.xuncorp.voxzen.ui.component.\u0790", false, host);
         transition = search.getDeclaredMethod("\u037f", AnimatedContentTransitionScope.class);
         transition.setAccessible(true);
         if (!TextFieldDecorator.class.isAssignableFrom(decorator.getDeclaringClass())
                 || transition.getReturnType() != ContentTransform.class) throw new NoSuchMethodException("Unsupported native search visuals");
-        close = Class.forName("androidx.compose.ui.\u0671", false, host).getMethod("\u037f",
-                Function0.class, Modifier.class, boolean.class, Function2.class,
-                Class.forName("androidx.compose.ui.\u10cd", false, host), Function2.class, Composer.class, int.class, int.class);
-        closeIcon = Class.forName("com.xuncorp.voxzen.ui.component.\u058f", false, host).getMethod("\u0528").invoke(null);
+        close = Class.forName("com.moriafly.salt.ui.ButtonKt", false, host).getMethod("Button",
+                Function0.class, Function2.class, Modifier.class, boolean.class,
+                Class.forName("com.moriafly.salt.ui.ButtonAppearance",false,host),
+                Class.forName("com.moriafly.salt.ui.ButtonIntent",false,host),
+                Class.forName("com.moriafly.salt.ui.ControlSize",false,host), Composer.class,int.class,int.class);
+        closeIcon = Class.forName("com.xuncorp.voxzen.ui.component.\u0588", false, host).getMethod("\u0528").invoke(null);
         if (close.getReturnType() != void.class || !(closeIcon instanceof Function2)) throw new NoSuchMethodException("Unsupported native search close button");
     }
     TextFieldDecorator decorator(TextFieldState state, State<Boolean> hasText, FocusRequester focus) {
@@ -44,7 +46,7 @@ final class SaltSearchBindings {
         catch (ReflectiveOperationException error) { throw failure(error); }
     }
     void close(Modifier modifier, Function0<Unit> action, Composer composer) {
-        try { close.invoke(null, action, modifier, false, null, null, closeIcon, composer, 0, 28); }
+        try { close.invoke(null, action, closeIcon, modifier, true, null, null, null, composer, 0, 112); }
         catch (ReflectiveOperationException error) { throw failure(error); }
     }
     private static RuntimeException failure(ReflectiveOperationException error) {

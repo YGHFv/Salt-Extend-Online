@@ -23,9 +23,9 @@ import kotlin.jvm.functions.Function3;
 /** Capability-checked host-only bindings. No second Compose runtime or invented host classes. */
 public final class SaltNativeUi implements AutoCloseable {
     public static final String PLUGIN_ID = "io.github.yghfv.saltneri.online";
-    public static final String SIDEBAR = "androidx.compose.ui.\u0b1a";
-    public static final String SIDEBAR_CALL = SIDEBAR + "$\u052e";
-    public static final String ROUTE_ITEM = "androidx.compose.ui.\u063a$\u052a";
+    public static final String SIDEBAR = "androidx.compose.ui.\u09dd";
+    public static final String SIDEBAR_CALL = SIDEBAR + "$\u052f";
+    public static final String ROUTE_ITEM = "androidx.compose.ui.\u02ad$\u052a";
     public static final String MOD_ROUTE = "com.xuncorp.voxzen.ui.navigation.ScreenRoute$ModConfigContent";
     public record Palette(TextStyle main, TextStyle sub, long text, long secondary, long background, long pageBackground,
                           long accent, Shape shape, float padding) { }
@@ -50,6 +50,7 @@ public final class SaltNativeUi implements AutoCloseable {
     private final List<HookHandle> handles = new ArrayList<>();
     private final Method routeGetter, pluginIdGetter, nativeRow, text, canvas;
     private final Method colors, styles, shapes, dimens, localNavigator, navigate;
+    private final Object theme;
     private final Constructor<?> routeConstructor;
     private final SaltPageContentBinding pageBinding;
     private final Map<Object, AccountPlatform> pages = new IdentityHashMap<>();
@@ -229,16 +230,17 @@ public final class SaltNativeUi implements AutoCloseable {
         musicLibrary = type(host, "com.xuncorp.voxzen.ui.navigation.ScreenRoute$MusicLibrary").getField("INSTANCE").get(null);
         localNavigator = type(host, "com.xuncorp.voxzen.ui.navigation.AppNavigationKt").getMethod("getLocalNavigator");
         navigate = type(host, "com.xuncorp.voxzen.ui.navigation.Navigator").getMethod("navigate", type(host, "com.xuncorp.voxzen.ui.navigation.ScreenRoute"));
-        nativeRow = Arrays.stream(type(host, "androidx.compose.ui.\u04cc").getMethods())
+        nativeRow = Arrays.stream(type(host, "androidx.compose.ui.\u060b").getMethods())
                 .filter(m -> m.getName().equals("\u037f") && m.getParameterCount() == 11).findFirst().orElseThrow();
-        styleLocal = (ProvidableCompositionLocal<Object>)type(host, "androidx.compose.ui.\u04cc").getMethod("\u037f").invoke(null);
+        styleLocal = (ProvidableCompositionLocal<Object>)type(host, "androidx.compose.ui.\u060b").getMethod("\u037f").invoke(null);
         text = type(host, "androidx.compose.foundation.text.BasicTextKt").getMethod("BasicText-4YKlhWE",
                 String.class, Modifier.class, TextStyle.class, Function1.class, int.class, boolean.class,
                 int.class, int.class, Composer.class, int.class, int.class);
         canvas = type(host, "androidx.compose.foundation.CanvasKt").getMethod("Canvas", Modifier.class, Function1.class, Composer.class, int.class);
-        Class<?> theme = type(host, "androidx.compose.ui.\u02b0");
-        colors = theme.getMethod("\u0528", Composer.class); styles = theme.getMethod("\u0529", Composer.class);
-        shapes = theme.getMethod("\u052b", Composer.class); dimens = theme.getMethod("\u052a", Composer.class);
+        Class<?> themeType = type(host, "com.moriafly.salt.ui.SaltTheme");
+        theme = themeType.getField("INSTANCE").get(null);
+        colors = themeType.getMethod("getColors", Composer.class, int.class); styles = themeType.getMethod("getTextStyles", Composer.class, int.class);
+        shapes = themeType.getMethod("getShapes", Composer.class, int.class); dimens = themeType.getMethod("getDimens", Composer.class, int.class);
         validatePalette();
         Class<?> content = Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltNativeContent", true, getClass().getClassLoader());
         Constructor<?> factory = content.getConstructor(SaltNativeUi.class);
@@ -278,7 +280,7 @@ public final class SaltNativeUi implements AutoCloseable {
     private static Class<?> type(ClassLoader loader, String name) throws ClassNotFoundException { return Class.forName(name, false, loader); }
     public static void verify(ClassLoader host) throws Exception {
         Properties pins = new Properties();
-        try (InputStream input = SaltNativeUi.class.getResourceAsStream("/host-profiles/windows-steam-1.19.3-ui.properties")) {
+        try (InputStream input = SaltNativeUi.class.getResourceAsStream("/host-profiles/windows-steam-1.20.0-ui.properties")) {
             if (input == null) throw new IOException("Missing native UI profile"); pins.load(input);
         }
         if (pins.size() != 21) throw new IOException("Incomplete native UI profile");
@@ -291,13 +293,13 @@ public final class SaltNativeUi implements AutoCloseable {
             throw new IOException("Unsupported player sheet capability");
     }
     private void validatePalette() throws Exception {
-        for (String name : List.of("\u037f", "\u0528", "\u0529", "\u052a", "\u052b")) {
+        for (String name : List.of("getHighlight-0d7_KjU", "getText-0d7_KjU", "getSubText-0d7_KjU", "getBackground-0d7_KjU", "getSubBackground-0d7_KjU")) {
             if (colors.getReturnType().getMethod(name).getReturnType() != long.class) throw new IOException("Unsupported colors");
         }
-        if (styles.getReturnType().getMethod("\u037f").getReturnType() != TextStyle.class
-                || styles.getReturnType().getMethod("\u0528").getReturnType() != TextStyle.class
-                || shapes.getReturnType().getMethod("\u0528").getReturnType() != Shape.class
-                || dimens.getReturnType().getMethod("\u0529").getReturnType() != float.class) throw new IOException("Unsupported theme");
+        if (styles.getReturnType().getMethod("getMain").getReturnType() != TextStyle.class
+                || styles.getReturnType().getMethod("getSub").getReturnType() != TextStyle.class
+                || shapes.getReturnType().getMethod("getMedium").getReturnType() != Shape.class
+                || dimens.getReturnType().getMethod("getPadding-D9Ej5fM").getReturnType() != float.class) throw new IOException("Unsupported theme");
     }
     private static Object invoke(Method method, Object receiver, Object... args) {
         try { return method.invoke(receiver, args); }
@@ -312,11 +314,11 @@ public final class SaltNativeUi implements AutoCloseable {
         catch (NoSuchMethodException error) { throw new IllegalStateException("Native theme binding missing"); }
     }
     public Palette palette(Composer composer) {
-        Object c = invoke(colors, null, composer), s = invoke(styles, null, composer);
-        return new Palette((TextStyle)value(s, "\u037f"), (TextStyle)value(s, "\u0528"),
-                (long)value(c, "\u0528"), (long)value(c, "\u0529"), (long)value(c, "\u052b"), (long)value(c, "\u052a"),
-                (long)value(c, "\u037f"), (Shape)value(invoke(shapes, null, composer), "\u0528"),
-                (float)value(invoke(dimens, null, composer), "\u0529"));
+        Object c = invoke(colors, theme, composer, 0), s = invoke(styles, theme, composer, 0);
+        return new Palette((TextStyle)value(s, "getMain"), (TextStyle)value(s, "getSub"),
+                (long)value(c, "getText-0d7_KjU"), (long)value(c, "getSubText-0d7_KjU"), (long)value(c, "getSubBackground-0d7_KjU"), (long)value(c, "getBackground-0d7_KjU"),
+                (long)value(c, "getHighlight-0d7_KjU"), (Shape)value(invoke(shapes, theme, composer, 0), "getMedium"),
+                (float)value(invoke(dimens, theme, composer, 0), "getPadding-D9Ej5fM"));
     }
     public boolean available() {
         if (closed) return false;
@@ -353,23 +355,23 @@ public final class SaltNativeUi implements AutoCloseable {
     public Object captionNode(Object current) {
         if(!(current instanceof androidx.compose.ui.node.NodeCoordinator coordinates))return null;
         var marker=coordinates.getLayoutNode();
-        var parent=marker.getParent$ui();
+        var parent=marker.getParent$org_jetbrains_compose_ui_ui();
         if(parent==null)return null;
-        var children=parent.getChildren$ui();
+        var children=parent.getChildren$org_jetbrains_compose_ui_ui();
         int index=children.indexOf(marker);
-        for(int i=index-1;i>=0;i--) if(!children.get(i).getChildren$ui().isEmpty())return children.get(i);
+        for(int i=index-1;i>=0;i--) if(!children.get(i).getChildren$org_jetbrains_compose_ui_ui().isEmpty())return children.get(i);
         return null;
     }
     public androidx.compose.ui.layout.LayoutCoordinates captionCoordinates(Object marker) {
         var node=captionNode(marker);
-        return node==null?null:((androidx.compose.ui.node.LayoutNode)node).getOuterCoordinator$ui();
+        return node==null?null:((androidx.compose.ui.node.LayoutNode)node).getOuterCoordinator$org_jetbrains_compose_ui_ui();
     }
     public Modifier captionModifier(Object node) {return ((androidx.compose.ui.node.LayoutNode)node).getModifier();}
     public void captionModifier(Object node,Modifier modifier) {((androidx.compose.ui.node.LayoutNode)node).setModifier(modifier);}
     public List<Object> captionTree(Object node) {
         List<Object> result=new ArrayList<>();
         result.add(node);
-        for(var child:((androidx.compose.ui.node.LayoutNode)node).getChildren$ui()) result.addAll(captionTree(child));
+        for(var child:((androidx.compose.ui.node.LayoutNode)node).getChildren$org_jetbrains_compose_ui_ui()) result.addAll(captionTree(child));
         return result;
     }
     public void hiddenToggleAnchor(float x,float y) {

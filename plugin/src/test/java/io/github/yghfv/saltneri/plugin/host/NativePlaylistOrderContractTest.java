@@ -11,8 +11,8 @@ public final class NativePlaylistOrderContractTest {
     private static void check(boolean ok) { checks++; if(!ok) throw new AssertionError("Native order "+checks); }
     public static void main(String[] args) throws Exception {
         var profile=Salt1193Probe.inspect(NativePlaylistOrderContractTest.class.getClassLoader(),"1.19.3","Steam"); check(profile.matched());
-        Class<?> queueClass=Class.forName("com.xuncorp.spc.core.queue.PlaybackQueue");
-        Class<?> modeClass=Class.forName("com.xuncorp.spc.core.queue.PlaybackQueue$Mode");
+        Class<?> queueClass=Class.forName("androidx.compose.ui.\u0f4b");
+        Class<?> modeClass=Class.forName("androidx.compose.ui.\u0f4b$\u0529");
         var random=new Random(4); Set<Integer> firsts=new HashSet<>();
         List<Object> items=new ArrayList<>();
         for(int i=0;i<12;i++) items.add(profile.mediaFactory().create("saltneri:fixture:"+i,"Song","Artist","","","fixture:"+i));

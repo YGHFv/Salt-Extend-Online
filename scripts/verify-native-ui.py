@@ -57,7 +57,7 @@ def references(data):
 
 
 def verify(host_package, classes):
-    profile = json.loads((ROOT / "profiles/windows-steam-1.19.3-ui.json").read_text())
+    profile = json.loads((ROOT / "profiles/windows-steam-1.20.0-ui.json").read_text())
     with zipfile.ZipFile(host_package) as host:
         for pinned in profile["classes"]:
             path = pinned["name"].replace(".", "/") + ".class"
@@ -85,7 +85,7 @@ def verify(host_package, classes):
         checked = set()
         for file in (classes / "io/github/yghfv/saltneri/plugin/ui").glob("*.class"):
             for tag, owner, name, descriptor in references(file.read_bytes()):
-                if not owner.startswith(("androidx/", "com/xuncorp/", "kotlin/", "kotlinx/", "org/jetbrains/skia/")):
+                if not owner.startswith(("androidx/", "com/xuncorp/", "com/moriafly/", "kotlin/", "kotlinx/", "org/jetbrains/skia/")):
                     continue
                 key = (tag, owner, name, descriptor)
                 if key in checked:

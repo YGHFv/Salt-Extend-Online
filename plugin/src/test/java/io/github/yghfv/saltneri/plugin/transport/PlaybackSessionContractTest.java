@@ -44,7 +44,9 @@ public final class PlaybackSessionContractTest {
             return 321; // Synthetic handle only: this test deliberately does not construct BASS.
         });
         FakeBinding binding = new FakeBinding(adapter, authorized);
-        Method create = Class.forName("androidx.compose.ui.\u015b", false, loader).getMethods()[0];
+        Method create = Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor", false, loader).getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext"), Class.forName("com.xuncorp.pisces.PiscesMediaItem"),
+                long.class, long.class, int.class, kotlin.coroutines.Continuation.class);
         Method unbox = Class.forName("kotlin.Result").getMethod("unbox-impl");
         try (Salt1193PlaybackSession session = new Salt1193PlaybackSession(profile, "account-a", authorized::get, binding, transport)) {
             TrackKey key = TrackKey.bilibili("BV1xx411c7mD", 123);

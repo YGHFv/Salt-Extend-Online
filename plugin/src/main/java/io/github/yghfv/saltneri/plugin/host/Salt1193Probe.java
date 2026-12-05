@@ -11,10 +11,10 @@ import java.util.Properties;
 
 /** Passive profile check: never reads controller singletons or changes native state. */
 public final class Salt1193Probe {
-    private static final String RESOURCE = "/host-profiles/windows-steam-1.19.3.properties";
+    private static final String RESOURCE = "/host-profiles/windows-steam-1.20.0.properties";
     private static final String ITEM = "com.xuncorp.pisces.PiscesMediaItem";
     private static final String CONTROLLER = "com.xuncorp.voxzen.service.PlaybackController";
-    private static final String INTERCEPTOR = "androidx.compose.ui.\u015b";
+    private static final String INTERCEPTOR = "com.xuncorp.pisces.bass.BassStreamInterceptor";
     private static final String STREAM = "com.xuncorp.voxzen.cast.HttpRangeBassStream";
     private static final String OWNER = "com.xuncorp.voxzen.cast.HttpRangeStreamOwner";
     private static final String TAGS = "com.xuncorp.voxzen.tag.TagParser";
@@ -73,8 +73,22 @@ public final class Salt1193Probe {
             method(classes.get(CONTROLLER), "play", void.class);
             method(classes.get(CONTROLLER), "refreshCurrentCover", void.class);
             Class<?> service = classes.get("com.xuncorp.voxzen.service.PlaybackService");
-            Class<?> simple = classes.get("androidx.compose.ui.\u0aae");
+            Class<?> simple = classes.get("androidx.compose.ui.\u0cbd");
             Class<?> player = classes.get("com.xuncorp.pisces.PiscesPlayer");
+            // Obfuscated names can survive an update while referring to unrelated getters.
+            // Validate command and selection return types before any playback hook is installed.
+            method(player, "\u0796", item);
+            if (!player.getMethod("\u0798").getReturnType().isEnum())
+                throw new IllegalArgumentException("Unsupported player state");
+            for (String command : new String[]{"\u07fe", "\u07ff", "\u0860", "\u0861", "\u0862", "\u0863"})
+                method(player, command, Object.class);
+            method(player, "\u0529", Object.class, long.class);
+            method(player, "\u052a", Object.class, long.class);
+            method(player, "\u0529", Object.class, item);
+            method(player, "\u0588", Object.class, Class.forName("kotlin.coroutines.Continuation", false, hostLoader));
+            Method loaded = player.getDeclaredMethod("\u07a3");
+            if (loaded.getReturnType() != void.class || Modifier.isStatic(loaded.getModifiers()))
+                throw new IllegalArgumentException("Unsupported loaded callback");
             if (service.getSuperclass() != simple) throw new IllegalArgumentException("Player service superclass changed");
             method(simple, "getPlayer", player);
             var serviceField = classes.get(CONTROLLER).getDeclaredField("service");

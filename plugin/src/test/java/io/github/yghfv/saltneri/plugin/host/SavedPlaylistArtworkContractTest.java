@@ -76,8 +76,8 @@ public final class SavedPlaylistArtworkContractTest {
     private static byte[] read(Object original,Salt1193Probe.Result profile) throws Exception {
         String path=profile.mediaFactory().read(original)[5];
         Class<?> tags=Class.forName("com.xuncorp.voxzen.tag.TagParser");
-        var read=tags.getDeclaredMethod("readArtworkBinaryData",File.class);check(read.trySetAccessible(),"Tag reader inaccessible");
-        return (byte[])read.invoke(tags.getField("INSTANCE").get(null),new File(path));
+        var read=tags.getMethod("readImageToByteArray",com.xuncorp.spc.v.Vri.class);check(read.trySetAccessible(),"Tag reader inaccessible");
+        return (byte[])read.invoke(tags.getField("INSTANCE").get(null),com.xuncorp.spc.v.Vri.\u037f.\u037f(path));
     }
     private static void restored(SavedTrackStore.Entry entry,Salt1193Probe.Result profile,byte[] png) throws Exception {
         Object original=profile.mediaFactory().create(entry.trackId(),entry.title(),entry.artist(),"","",entry.path());

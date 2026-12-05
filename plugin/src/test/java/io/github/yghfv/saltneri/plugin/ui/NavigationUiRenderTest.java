@@ -107,12 +107,9 @@ public final class NavigationUiRenderTest {
     @SuppressWarnings("unchecked")
     private static void secondaryPages(SaltNativeUi ui,Object nav,List<Object> stack,Function3<Object,Composer,Integer,Object> cached,
                                        ProvidableCompositionLocal<Object> local,Config config) throws Exception {
-        var blur=Class.forName("com.xuncorp.voxzen.ui.component.\u052c");
-        var haze=Class.forName("dev.chrisbanes.haze.HazeState").getConstructor().newInstance();
-        var values=new ProvidedValue[]{
-                local.provides(nav),
-                ((ProvidableCompositionLocal<Object>)blur.getMethod("\u037f").invoke(null)).provides(haze),
-                ((ProvidableCompositionLocal<Object>)blur.getMethod("\u0528").invoke(null)).provides(haze)};
+        var provided=new ArrayList<ProvidedValue<?>>(Arrays.asList(Host120Composition.values()));
+        provided.add(local.provides(nav));
+        var values=provided.toArray(ProvidedValue[]::new);
         var changes=new AtomicInteger();ui.settingsChanged(c->changes.incrementAndGet());
         for(var page:List.of(SettingsCatalog.Page.AUTO_SOURCE,SettingsCatalog.Page.QUALITY,SettingsCatalog.Page.HOME,SettingsCatalog.Page.PROXY)) {
             ui.openConfiguration(page);SwingUtilities.invokeAndWait(()->{});
@@ -180,12 +177,12 @@ public final class NavigationUiRenderTest {
     @SuppressWarnings("unchecked")
     private static void styleParity(SaltNativeUi ui,Object nav,Object route,Function3<Object,Composer,Integer,Object> cached,
                                     ProvidableCompositionLocal<Object> local) throws Exception {
-        var theme=Class.forName("androidx.compose.ui.\u02b6").getMethod("\u037f",boolean.class,Function2.class,Composer.class,int.class);
-        var screen=Class.forName("androidx.compose.ui.\u0e16").getMethod("\u037f",
+        var theme=Class.forName("com.moriafly.salt.ui.SaltThemeKt").getMethod("ChangeSaltThemeIsDark",boolean.class,Function2.class,Composer.class,int.class);
+        var screen=Class.forName("androidx.compose.ui.\u062b").getMethod("\u037f",
                 androidx.compose.ui.Modifier.class,Function2.class,String.class,String.class,Function2.class,Function4.class,
-                Class.forName("androidx.compose.ui.\u093d"),Function4.class,Composer.class,int.class,int.class);
-        var caption=Class.forName("androidx.compose.ui.\u02bd").getMethod("\u037f",String.class,androidx.compose.ui.Modifier.class,Composer.class,int.class,int.class);
-        var column=Class.forName("androidx.compose.ui.\u02bf").getMethod("\u037f",androidx.compose.ui.Modifier.class,
+                Class.forName("com.moriafly.salt.ui.screen.BasicScreenStyle"),Function4.class,Composer.class,int.class,int.class);
+        var caption=Class.forName("com.moriafly.salt.ui.ItemOuterKt").getMethod("ItemOuterTitle",String.class,androidx.compose.ui.Modifier.class,Composer.class,int.class,int.class);
+        var column=Class.forName("com.moriafly.salt.ui.RoundedColumnKt").getMethod("RoundedColumn-cf5BqRc",androidx.compose.ui.Modifier.class,
                 androidx.compose.foundation.layout.PaddingValues.class,long.class,Function3.class,Composer.class,int.class,int.class);
         var lazy=Arrays.stream(androidx.compose.foundation.lazy.LazyDslKt.class.getMethods())
                 .filter(m->m.getName().equals("LazyColumn") && m.getParameterCount()==13).findFirst().orElseThrow();

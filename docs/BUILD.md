@@ -3,7 +3,7 @@
 ## 单一入口
 
 - `plugin.properties`：插件 ID、名称、提供者、实验版和被动检查版版本。PowerShell、Gradle、包验证器共用。
-- `scripts/contract-tests.json`：102 个自动插件回归入口，其中 15 个纳入公共无宿主回归。`baseOnly` 表示额外验证只需 `java.base`，`offline` 表示完全不需要 Salt 类。
+- `scripts/contract-tests.json`：104 个自动插件回归入口，其中 15 个纳入公共无宿主回归。`baseOnly` 表示额外验证只需 `java.base`，`offline` 表示完全不需要 Salt 类。
 - `scripts/verify-project.py`：检查版本格式、稳定 ID、设置 JSON、测试重复／漏项和离线源文件清单。
 
 本地完整构建先验证项目、第三方源码、class-file 检查器和核心策略，再编译 Java / Kotlin、校验实际宿主 ABI、运行插件测试，最后验证包隔离。
@@ -25,7 +25,7 @@ Windows、PowerShell、Python 3、JDK 25：
 
 ## 完整构建
 
-需要合法安装 Windows / Steam Salt 1.19.3。PowerShell 脚本从安装配置读取宿主 classpath，检查包路径位于安装 `app` 内，不修改安装目录。
+需要合法安装 Windows / Steam Salt 1.20.0。PowerShell 脚本从安装配置读取宿主 classpath，检查包路径位于安装 `app` 内，不修改安装目录。
 
 ```powershell
 ./scripts/setup-native-ui.ps1
@@ -74,8 +74,8 @@ gradle :core:check :plugin:check -PsaltHostPackage='D:\path\to\Salt\app\host-arc
 
 ### 启用自动打包
 
-1. 准备支持 Node.js 24 Actions 的新版专用 Windows x64 runner，安装合法 Salt 1.19.3、JDK 25、Python 3 和 PowerShell 7；不要使用保存日常账号的个人桌面作为公共 PR runner。
-2. 在本仓库注册 self-hosted runner，增加标签 `salt-1.19.3`；不要把 Salt 安装在 runner checkout 工作目录中。
+1. 准备支持 Node.js 24 Actions 的新版专用 Windows x64 runner，安装合法 Salt 1.20.0、JDK 25、Python 3 和 PowerShell 7；不要使用保存日常账号的个人桌面作为公共 PR runner。
+2. 在本仓库注册 self-hosted runner，增加调度标签 `salt-1.19.3`（沿用已注册机器标签，实际安装需为 1.20.0）；不要把 Salt 安装在 runner checkout 工作目录中。
 3. 在 GitHub Settings → Environments 创建 `salt-build`，部署分支限制为 main；按需要添加人工审批。
 4. 在此环境 Variables 中配置 `SALT_HOME`（Salt 安装目录）和 `SALT_JDK_HOME`（JDK 25 目录）。路径直接传参，不拼成待执行命令。
 5. 在仓库 Settings → Secrets and variables → Actions → Variables 设置 `SALT_PACKAGE_ENABLED=true`。此开关必须是仓库变量，不能仅放在 environment 中。

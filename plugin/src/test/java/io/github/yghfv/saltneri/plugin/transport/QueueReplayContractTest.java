@@ -48,7 +48,9 @@ public final class QueueReplayContractTest {
         return new Audio(key,new Salt1193PlaybackSession.Metadata("Fixture","Artist","","",png),lease,expiry);
     }
     private static Object open(Salt1193StreamAdapter adapter,Object item) throws Exception {
-        var create=Class.forName("androidx.compose.ui.\u015b").getMethods()[0];
+        var create=Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor").getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext"), Class.forName("com.xuncorp.pisces.PiscesMediaItem"),
+                long.class, long.class, int.class, kotlin.coroutines.Continuation.class);
         Continuation<Unit> continuation=new Continuation<>() {
             public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
             public void resumeWith(Object value) { throw new AssertionError("Unexpected suspend"); }

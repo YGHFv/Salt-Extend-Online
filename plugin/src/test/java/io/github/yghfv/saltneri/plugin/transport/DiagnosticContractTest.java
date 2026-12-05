@@ -68,7 +68,9 @@ public final class DiagnosticContractTest {
             require(queue.size() == 1, "Explicit tone not enqueued");
             String[] fields = profile.mediaFactory().read(queue.getFirst());
             require(fields[5].startsWith("saltneri://diagnostic/") && fields[1].contains("test tone"), "Tone masquerades as platform track");
-            Method create = Class.forName("androidx.compose.ui.\u015b").getMethods()[0];
+            Method create = Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor").getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext"), Class.forName("com.xuncorp.pisces.PiscesMediaItem"),
+                long.class, long.class, int.class, kotlin.coroutines.Continuation.class);
             Object boxed = create.invoke(adapter.interceptor(), null, queue.getFirst(), 0L, 0L, 0, continuation());
             Object result = Class.forName("kotlin.Result").getMethod("unbox-impl").invoke(boxed);
             require(result.equals(456), "Diagnostic didn't resolve through native ABI");
@@ -95,7 +97,9 @@ public final class DiagnosticContractTest {
             try { runtime.playTone(); throw new AssertionError("Expected queue rejection"); }
             catch (IllegalStateException expected) { checks++; }
             require(rejectedItem.get() != null && !runtime.isClosed(), "Queue rejection state incorrect");
-            Method create = Class.forName("androidx.compose.ui.\u015b").getMethods()[0];
+            Method create = Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor").getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext"), Class.forName("com.xuncorp.pisces.PiscesMediaItem"),
+                long.class, long.class, int.class, kotlin.coroutines.Continuation.class);
             Object boxed = create.invoke(rejectedAdapter.interceptor(), null, rejectedItem.get(), 0L, 0L, 0, continuation());
             Object result = Class.forName("kotlin.Result").getMethod("unbox-impl").invoke(boxed);
             try { ResultKt.throwOnFailure(result); throw new AssertionError("Rejected path still resolved"); }

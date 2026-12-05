@@ -43,8 +43,8 @@ public final class PlaybackCoverContractTest {
             check(!PlaybackCoverFile.isPath(path.getParent().resolve("../elsewhere.flac").toString()));
             check(!PlaybackCoverFile.isPath("saltneri://media/fake"));
             Class<?> tags = Class.forName("com.xuncorp.voxzen.tag.TagParser"); Object parser = tags.getField("INSTANCE").get(null);
-            var read = tags.getDeclaredMethod("readArtworkBinaryData", File.class); check(read.trySetAccessible());
-            byte[] extracted = (byte[])read.invoke(parser, path.toFile());
+            var read = tags.getMethod("readImageToByteArray", com.xuncorp.spc.v.Vri.class); check(read.trySetAccessible());
+            byte[] extracted = (byte[])read.invoke(parser, com.xuncorp.spc.v.Vri.\u037f.\u037f(path.toString()));
             if (!Arrays.equals(extracted,png)) throw new AssertionError("Synthetic artwork mismatch: expected " + png.length + ", got " + (extracted == null ? "null" : extracted.length));
             check(Arrays.equals(extracted,png));
             Object image = tags.getMethod("readImage-0E7RQCE",String.class,int.class,int.class).invoke(parser,cover.path(),96,96);
@@ -67,8 +67,8 @@ public final class PlaybackCoverContractTest {
         byte[] landscape = io.github.yghfv.saltneri.plugin.ui.CoverLoaderContractTest.png(1024,576);
         try (PlaybackCoverFile cover = PlaybackCoverFile.create(landscape)) {
             Class<?> tags = Class.forName("com.xuncorp.voxzen.tag.TagParser"); Object parser = tags.getField("INSTANCE").get(null);
-            var read = tags.getDeclaredMethod("readArtworkBinaryData", File.class); check(read.trySetAccessible());
-            byte[] extracted = (byte[])read.invoke(parser, Path.of(cover.path()).toFile());
+            var read = tags.getMethod("readImageToByteArray", com.xuncorp.spc.v.Vri.class); check(read.trySetAccessible());
+            byte[] extracted = (byte[])read.invoke(parser, com.xuncorp.spc.v.Vri.\u037f.\u037f(cover.path()));
             check(Arrays.equals(landscape, extracted));
             var image = ImageIO.read(new ByteArrayInputStream(extracted));
             check(image.getWidth() == 1024 && image.getHeight() == 576);

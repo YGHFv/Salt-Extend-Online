@@ -30,7 +30,7 @@ public final class NativePageRenderTest {
         public HookHandle afterComposable(String o, String m, String i, List<String> t, int p, ComposableHook c) {
             return new HookHandle() { public void unhook() {} public void close() {} };
         }
-        public HookHandle hookMethod(String o, String m, List<String> t, MethodHook h) { if(!o.equals("com.xuncorp.voxzen.ui.navigation.Navigator") && !o.equals("androidx.compose.ui.\u09b8") && !o.equals("androidx.compose.ui.\u05d0")) throw new AssertionError("Unexpected method hook"); return new HookHandle() { public void unhook() {} public void close() {} }; }
+        public HookHandle hookMethod(String o, String m, List<String> t, MethodHook h) { if(!o.equals("com.xuncorp.voxzen.ui.navigation.Navigator") && !o.equals("androidx.compose.ui.\u0c3d") && !o.equals("androidx.compose.ui.\u07d2")) throw new AssertionError("Unexpected method hook"); return new HookHandle() { public void unhook() {} public void close() {} }; }
         public HookHandle replaceComposable(String o, String m, String i, List<String> t, int p, ComposableHook c) { return new HookHandle() { public void unhook() {} public void close() {} }; }
         public <S> HookHandle appendContent(String o, String m, String i, String a, Class<S> s, List<String> t, int p, ContentHook<S> c) { throw new AssertionError(); }
     }
@@ -92,7 +92,7 @@ public final class NativePageRenderTest {
         // Cache Salt's actual content before binding; render through this same object, not ui.entry() directly.
         Function3<Object,Composer,Integer,Object> cached = (Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER)
                 .invoke(singleton.getField("INSTANCE").get(null));
-        Method sidebarStyle = Class.forName("androidx.compose.ui.\u04cc", false, host).getMethod("\u037f", Composer.class);
+        Method sidebarStyle = Class.forName("androidx.compose.ui.\u060b", false, host).getMethod("\u037f", Composer.class);
         Class<?> route = Class.forName(SaltNativeUi.MOD_ROUTE, false, host);
         AtomicInteger requests = new AtomicInteger(), queues = new AtomicInteger(), actions = new AtomicInteger();
         AtomicInteger qr = new AtomicInteger();

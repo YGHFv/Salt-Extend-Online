@@ -21,15 +21,9 @@ public final class PlaylistMenuRenderTest {
         Object playlist=Class.forName("com.xuncorp.voxzen.data.entity.Playlist").getConstructor(String.class,String.class,long.class,boolean.class,
                 String.class,long.class,int.class,int.class,boolean.class,String.class,String.class,byte[].class,byte[].class)
                 .newInstance("fixture-menu","Fixture playlist",0L,false,"",0L,0,0,false,"","",new byte[0],new byte[0]);
-        var blur=Class.forName("com.xuncorp.voxzen.ui.component.\u052c");
-        var haze=Class.forName("dev.chrisbanes.haze.HazeState").getConstructor().newInstance();
-        @SuppressWarnings("unchecked")
-        var local=(ProvidableCompositionLocal<Object>)blur.getMethod("\u037f").invoke(null);
-        @SuppressWarnings("unchecked")
-        var local2=(ProvidableCompositionLocal<Object>)blur.getMethod("\u0528").invoke(null);
         SwingUtilities.invokeAndWait(()->{
             var scene=new ImageComposeScene(700,550,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(composer,flags)->{
-                CompositionLocalKt.CompositionLocalProvider(new ProvidedValue[]{local.provides(haze),local2.provides(haze)},(c,f)->{
+                CompositionLocalKt.CompositionLocalProvider(Host120Composition.values(),(c,f)->{
                     Object popup=binding.state(c);state.set(popup);
                     binding.render(popup,playlist,()->{edits.incrementAndGet();return Unit.INSTANCE;},
                             ()->{deletes.incrementAndGet();return Unit.INSTANCE;},c);

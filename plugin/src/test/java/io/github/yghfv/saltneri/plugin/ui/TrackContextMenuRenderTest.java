@@ -80,12 +80,8 @@ public final class TrackContextMenuRenderTest {
                 check(ui.nativeContextMenuAvailable(),"Native track menu binding unavailable");
                 Class<?> singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 var cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
-                var style=Class.forName("androidx.compose.ui.\u04cc").getMethod("\u037f",Composer.class);
-                var blur=Class.forName("com.xuncorp.voxzen.ui.component.\u052c");
-                var haze=Class.forName("dev.chrisbanes.haze.HazeState").getConstructor().newInstance();
-                var hazeValues=new androidx.compose.runtime.ProvidedValue[]{
-                        ((androidx.compose.runtime.ProvidableCompositionLocal<Object>)blur.getMethod("\u037f").invoke(null)).provides(haze),
-                        ((androidx.compose.runtime.ProvidableCompositionLocal<Object>)blur.getMethod("\u0528").invoke(null)).provides(haze)};
+                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
+                var hazeValues=Host120Composition.values();
                 for(var platform:List.of(AccountPlatform.BILIBILI,AccountPlatform.NETEASE,AccountPlatform.QQMUSIC)) for(String layout:List.of("CARDS","SINGLE","DOUBLE")) {
                     desk.browse(platform,Catalog.View.DISCOVER);
                     desk.layout(platform,layout);

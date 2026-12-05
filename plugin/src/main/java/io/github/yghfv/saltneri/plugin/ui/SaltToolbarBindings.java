@@ -13,12 +13,12 @@ final class SaltToolbarBindings {
     private final Function2<Composer, Integer, Unit> search, sort;
     @SuppressWarnings("unchecked")
     SaltToolbarBindings(ClassLoader host) throws ReflectiveOperationException {
-        button = Class.forName("com.xuncorp.voxzen.ui.component.\u0793", false, host).getMethod("\u037f",
+        button = Class.forName("com.xuncorp.voxzen.ui.component.\u0794", false, host).getMethod("\u037f",
                 Function0.class, String.class, Modifier.class, boolean.class, Function2.class, String.class,
                 Function2.class, Function2.class, Composer.class, int.class, int.class);
-        search = (Function2<Composer, Integer, Unit>)Class.forName("com.xuncorp.voxzen.ui.component.\u058f", false, host)
+        search = (Function2<Composer, Integer, Unit>)Class.forName("com.xuncorp.voxzen.ui.component.\u0588", false, host)
                 .getMethod("\u037f").invoke(null);
-        sort = (Function2<Composer, Integer, Unit>)Class.forName("androidx.compose.ui.\u0a89", false, host)
+        sort = (Function2<Composer, Integer, Unit>)Class.forName("androidx.compose.ui.\u0259", false, host)
                 .getMethod("\u0529").invoke(null);
     }
     void button(String label, Modifier modifier, Function0<Unit> click, Object content, Composer composer) {

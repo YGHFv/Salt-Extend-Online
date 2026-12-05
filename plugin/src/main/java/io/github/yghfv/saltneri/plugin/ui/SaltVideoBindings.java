@@ -24,23 +24,23 @@ import kotlinx.coroutines.flow.StateFlow;
 
 /** One muted host mpv surface, driven by Salt's existing audio clock and selection. */
 public final class SaltVideoBindings implements AutoCloseable {
-    public static final String TITLE="androidx.compose.ui.\u0b61",WINDOW="androidx.compose.ui.\u0537";
-    public static final List<String> TITLE_PARAMETERS=List.of("androidx.compose.ui.\u04d7","androidx.compose.ui.\u0aa0",
-            "androidx.compose.ui.\u091a","androidx.compose.ui.Modifier");
-    public static final String TRANSPORT="com.xuncorp.voxzen.ui.player.mini.\u052b",TRANSPORT_CALLER="androidx.compose.ui.\u0525";
+    public static final String TITLE="androidx.compose.ui.\u04b9",WINDOW="androidx.compose.ui.\u090e";
+    public static final List<String> TITLE_PARAMETERS=List.of("androidx.compose.ui.\u10fa","androidx.compose.ui.\u0177",
+            "androidx.compose.ui.\u05d4","androidx.compose.ui.Modifier");
+    public static final String TRANSPORT="com.xuncorp.voxzen.ui.player.mini.\u052b",TRANSPORT_CALLER="androidx.compose.ui.\u044f";
     public static final List<String> TRANSPORT_PARAMETERS=List.of("kotlin.jvm.functions.Function0","androidx.compose.ui.Modifier",
-            "long","androidx.compose.ui.\u0aa0","com.xuncorp.voxzen.ui.player.mini.\u05ef");
-    public static final String SCREEN="androidx.compose.ui.\u0451";
-    public static final List<String> SCREEN_PARAMETERS=List.of("kotlin.jvm.functions.Function0","boolean","androidx.compose.ui.\u091a","androidx.compose.ui.Modifier");
-    public static final String FULLSCREEN="androidx.compose.ui.\u0118";
-    public static final String FLOAT_COVER="androidx.compose.ui.\u06a0";
+            "long","androidx.compose.ui.\u0177","com.xuncorp.voxzen.ui.player.mini.\u05ef");
+    public static final String SCREEN="androidx.compose.ui.\u0248";
+    public static final List<String> SCREEN_PARAMETERS=List.of("kotlin.jvm.functions.Function0","boolean","androidx.compose.ui.\u05d4","androidx.compose.ui.Modifier");
+    public static final String FULLSCREEN="androidx.compose.ui.\u01cd";
+    public static final String FLOAT_COVER="androidx.compose.ui.\u0e87";
     public static final List<String> FLOAT_COVER_PARAMETERS=List.of("boolean","boolean");
-    public static final String CONDITIONAL="androidx.compose.ui.\u02b6";
+    public static final String CONDITIONAL="com.moriafly.salt.ui.SaltThemeKt";
     public static final List<String> CONDITIONAL_PARAMETERS=List.of("boolean","kotlin.jvm.functions.Function2");
-    public static final String WINDOW_FRAME="com.moriafly.salt.ui.platform.windows.\u0560",WINDOW_FRAME_CALLER="androidx.compose.ui.\u0372";
+    public static final String WINDOW_FRAME="com.moriafly.salt.ui.platform.windows.WindowsSaltWindowFrameKt",WINDOW_FRAME_CALLER="com.moriafly.salt.ui.window.SaltWindowKt";
     public static final List<String> WINDOW_FRAME_PARAMETERS=List.of("androidx.compose.ui.window.FrameWindowScope","boolean",
-            "androidx.compose.ui.\u012e","kotlin.jvm.functions.Function3");
-    public static final String TRANSPORT_STATE="com.xuncorp.voxzen.ui.player.mini.\u05ef",WINDOW_PROPERTIES="androidx.compose.ui.\u012e";
+            "com.moriafly.salt.ui.window.SaltWindowProperties","kotlin.jvm.functions.Function2","kotlin.jvm.functions.Function3");
+    public static final String TRANSPORT_STATE="com.xuncorp.voxzen.ui.player.mini.\u05ef",WINDOW_PROPERTIES="com.moriafly.salt.ui.window.SaltWindowProperties";
     public record View(String id,boolean available,boolean requested,boolean loading,String message,Object player) { }
     private final MutableState<View> view=SnapshotStateKt.mutableStateOf(
             new View("",false,false,false,"",null),SnapshotStateKt.structuralEqualityPolicy());
@@ -152,14 +152,14 @@ public final class SaltVideoBindings implements AutoCloseable {
         this.host=host;this.active=active;this.tracks=tracks;this.accounts=accounts;this.toast=toast;
         this.requests=requests;
         this.playbackAction=playbackAction;
-        Class<?> monitor=type("com.xuncorp.pisces.\u0786");
+        Class<?> monitor=type("com.xuncorp.pisces.\u0795");
         current=(StateFlow<?>)monitor.getMethod("\u0528").invoke(null);
         progress=(StateFlow<?>)monitor.getMethod("\u052a").invoke(null);
         isPlaying=(StateFlow<?>)monitor.getMethod("\u0529").invoke(null);
-        videoState=(StateFlow<?>)type("androidx.compose.ui.\u017b").getMethod("\u037f").invoke(null);
+        videoState=(StateFlow<?>)type("androidx.compose.ui.\u023d").getMethod("\u037f").invoke(null);
         Class<?> item=type("com.xuncorp.pisces.PiscesMediaItem");
         itemId=item.getMethod("\u037f");itemPath=item.getMethod("\u052c");
-        progressPosition=type("com.xuncorp.pisces.PiscesMediaController$Progress").getMethod("\u037f");
+        progressPosition=type("com.xuncorp.pisces.\u0794$\u0528").getMethod("\u037f");
         Class<?> mpv=type("org.openani.mediamp.mpv.\u0588"),nativeHandle=type("org.openani.mediamp.mpv.\u052b");
         playerConstructor=mpv.getConstructor(Object.class,CoroutineContext.class);
         handleGetter=mpv.getMethod("\u052b");
@@ -170,12 +170,12 @@ public final class SaltVideoBindings implements AutoCloseable {
         bool=nativeHandle.getMethod("\u0528",String.class);
         captionButton=type("com.xuncorp.voxzen.ui.component.\u0529").getMethod("\u037f",
                 Function0.class,String.class,Modifier.class,boolean.class,String.class,Function3.class,Composer.class,int.class,int.class);
-        localCaption=type("androidx.compose.ui.\u0f40").getMethod("\u037f");
-        captionWidth=type("androidx.compose.ui.\u0f65").getMethod("\u0529");
+        localCaption=type("com.moriafly.salt.ui.window.SaltWindowInfoKt").getMethod("getLocalSaltWindowInfo");
+        captionWidth=type("com.moriafly.salt.ui.window.SaltWindowInfo").getMethod("getCaptionButtonsFullWidth-D9Ej5fM");
         titleBar=type(TITLE).getMethod("\u037f",type(TITLE_PARAMETERS.get(0)),type(TITLE_PARAMETERS.get(1)),
                 type(TITLE_PARAMETERS.get(2)),Modifier.class,Composer.class,int.class,int.class);
-        floatCover=type(FLOAT_COVER).getMethod("\u037f",boolean.class,boolean.class,Composer.class,int.class,int.class);
-        conditional=type(CONDITIONAL).getMethod("\u037f",boolean.class,kotlin.jvm.functions.Function2.class,Composer.class,int.class);
+        floatCover=type("androidx.compose.ui.\u0aa7").getMethod("\u037f",Function0.class,boolean.class,boolean.class,boolean.class,Modifier.class,Composer.class,int.class,int.class);
+        conditional=type(CONDITIONAL).getMethod("ChangeSaltThemeIsDark",boolean.class,kotlin.jvm.functions.Function2.class,Composer.class,int.class);
         transportState=type(TRANSPORT_STATE).getDeclaredField("\u037f");transportState.setAccessible(true);
         Class<?> controller=type("com.xuncorp.voxzen.service.PlaybackController");
         getPlaybackSpeed=controller.getMethod("getPlaybackSpeed");
@@ -202,11 +202,17 @@ public final class SaltVideoBindings implements AutoCloseable {
             replace(registrar,CONDITIONAL,SCREEN,CONDITIONAL_PARAMETERS,"SaltVideoScreenContent");
             hooks.add(registrar.afterComposable(SCREEN,"\u037f",TRANSPORT_CALLER,SCREEN_PARAMETERS,50,
                     content("SaltVideoScreenStateContent")));
-            replace(registrar,FLOAT_COVER,TRANSPORT_CALLER,FLOAT_COVER_PARAMETERS,"SaltVideoFloatCoverContent");
+            // MainSurface now calls FloatPlaybackCover twice (desktop/mobile).
+            // Its inner FullScreenCover call is unique and removes the hit-test
+            // layer for both branches without touching unrelated cover instances.
+            replace(registrar,"androidx.compose.ui.\u0aa7",FLOAT_COVER,
+                    List.of("kotlin.jvm.functions.Function0","boolean","boolean","boolean","androidx.compose.ui.Modifier"),
+                    "SaltVideoFloatCoverContent");
+
             // Replacing this call moves the native styler's remember group. Enabling or
             // updating the plugin in an existing window would install a second WndProc
             // whose predecessor can be collected. Observe after the original call instead.
-            hooks.add(registrar.afterComposable(WINDOW_FRAME,"\u037f",WINDOW_FRAME_CALLER,
+            hooks.add(registrar.afterComposable(WINDOW_FRAME,"WindowsSaltWindowFrame",WINDOW_FRAME_CALLER,
                     WINDOW_FRAME_PARAMETERS,50,content("SaltVideoWindowFrameContent")));
             replace(registrar,CONDITIONAL,WINDOW_FRAME,CONDITIONAL_PARAMETERS,"SaltVideoWindowCaptionContent");
             // Native input must never acquire the video session lock: Windows can call back
@@ -217,7 +223,7 @@ public final class SaltVideoBindings implements AutoCloseable {
                     if(!closed && expanded.getValue() && view().requested())activateNativeTransport(param.getThisObject());
                 }
             }));
-            hooks.add(registrar.hookMethod(WINDOW_FRAME,"\u037f",List.of("androidx.compose.ui.window.WindowState",
+            hooks.add(registrar.hookMethod(WINDOW_FRAME,"WindowsSaltWindowFrame$lambda$3$14$0",List.of("androidx.compose.ui.window.WindowState",
                     "androidx.compose.runtime.MutableState","androidx.compose.runtime.State","androidx.compose.runtime.MutableState",
                     "androidx.compose.runtime.State","androidx.compose.runtime.MutableState","androidx.compose.runtime.MutableState",
                     "androidx.compose.runtime.MutableState","float","float"),new MethodHook() {
@@ -244,7 +250,7 @@ public final class SaltVideoBindings implements AutoCloseable {
                 .getConstructor(SaltVideoBindings.class).newInstance(this);
     }
     private void replace(HookRegistrar registrar,String owner,String caller,List<String> parameters,String name) throws Exception {
-        hooks.add(registrar.replaceComposable(owner,"\u037f",caller,parameters,50,content(name)));
+        hooks.add(registrar.replaceComposable(owner,owner.equals(CONDITIONAL)?"ChangeSaltThemeIsDark":"\u037f",caller,parameters,50,content(name)));
     }
     public void captionProperties(Object value){
         NativeWindowCallbackRetention.capture();
@@ -362,7 +368,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     }
     public boolean isExpanded(Composer composer) {
         try {
-            var local=(CompositionLocal<?>)type("androidx.compose.ui.\u041a").getMethod("\u037f").invoke(null);
+            var local=(CompositionLocal<?>)type("androidx.compose.ui.\u0149").getMethod("\u037f").invoke(null);
             Object state=composer.consume(local);
             boolean open=(boolean)state.getClass().getMethod("\u0528").invoke(state);
             expanded.setValue(open);return open;
@@ -395,14 +401,15 @@ public final class SaltVideoBindings implements AutoCloseable {
     @SuppressWarnings("unchecked")
     public ProvidedValue<?>[] darkThemeValues(Composer composer) {
         try {
-            var local=(ProvidableCompositionLocal<Object>)type("androidx.compose.ui.\u02b6").getMethod("\u037f").invoke(null);
-            Object dark=type("androidx.compose.ui.\u02e4").getMethod("\u037f",type("androidx.compose.ui.\u02e4"),boolean.class)
-                    .invoke(null,composer.consume(local),true);
+            var local=(ProvidableCompositionLocal<Object>)type("com.moriafly.salt.ui.SaltThemeKt").getMethod("access$getLocalSaltConfigs$p").invoke(null);
+            Object configs=composer.consume(local);
+            Object dark=configs.getClass().getMethod("copy",boolean.class,androidx.compose.foundation.Indication.class)
+                    .invoke(configs,true,configs.getClass().getMethod("getIndication").invoke(configs));
             return new ProvidedValue<?>[]{local.provides(dark)};
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native video theme unavailable",failure);}
     }
     public void originalFloatCover(UiHookCall call,Composer composer) {
-        try{floatCover.invoke(null,call.getArgument(0),call.getArgument(1),composer,0,0);}
+        try{floatCover.invoke(null,call.getArgument(0),call.getArgument(1),call.getArgument(2),call.getArgument(3),call.getArgument(4),composer,0,0);}
         catch(ReflectiveOperationException failure){throw new IllegalStateException("Native floating cover unavailable",failure);}
     }
     public synchronized SaltVideoSurface surface(Object renderer,java.awt.Window window,Runnable redraw) {

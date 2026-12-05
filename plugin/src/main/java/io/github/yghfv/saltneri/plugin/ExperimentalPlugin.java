@@ -114,7 +114,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         }, failure -> status = "Plugin initialization failed (" + failure.getClass().getSimpleName() + "); restart Salt to retry.");
     }
     private void ensureStartupPreparation() {
-        if(startupPreparation!=null || !"1.19.3".equals(getPluginContext().getSpwVersion()) || !granted())return;
+        if(startupPreparation!=null || !"1.20.0".equals(getPluginContext().getSpwVersion()) || !granted())return;
         try {
             Object owner=generation;
             startupPreparation=new io.github.yghfv.saltneri.plugin.host.SavedStartupPreparation(

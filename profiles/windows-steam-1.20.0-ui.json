@@ -1,0 +1,3137 @@
+{
+  "profileId": "windows-steam-1.20.0-ui",
+  "verificationLevel": "static-metadata-only",
+  "liveUiVerified": false,
+  "kotlinCompiler": "2.4.0",
+  "classes": [
+    {
+      "name": "androidx.compose.ui.\u09dd",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "9d388ead4883b633edbaff2178d4584b11e6e147b09b2d794bfecd17b4460a0c",
+      "fields": [],
+      "methods": [
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/\u07d2;Landroidx/compose/runtime/Composer;II)V",
+          "access": 25
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u062a$\u0528;FLandroidx/compose/ui/\u07d2;Landroidx/compose/runtime/Composer;II)V",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u052a;Landroidx/compose/runtime/Composer;I)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u0529;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/\u07d2;Landroidx/compose/runtime/Composer;II)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/voxzen/data/entity/Playlist;FLandroidx/compose/runtime/Composer;I)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLkotlin/jvm/functions/Function0;Lcom/moriafly/salt/ui/popup/PopupMenuAnchor;Lcom/xuncorp/voxzen/data/entity/Playlist;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0c3d;Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;Z)V",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/compose/ui/\u07d2;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/\u062a;FLandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/Modifier;FLandroidx/compose/ui/\u07d2;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/compose/ui/\u07d2;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad;)Ljava/lang/Object;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u062a$\u0528;Landroidx/compose/ui/\u03d8;Landroidx/compose/foundation/lazy/LazyListScope;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u062a$\u0528;FLandroidx/compose/ui/\u07d2;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/Navigator;Landroidx/compose/ui/\u02ad$\u052a;Landroidx/compose/ui/\u0c3d;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0579;Landroidx/compose/ui/graphics/painter/Painter;ZLandroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/foundation/layout/BoxScope;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u052a;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Landroidx/lifecycle/viewmodel/CreationExtras;)Landroidx/compose/ui/\u07d2;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/Navigator;Landroidx/compose/ui/\u02ad$\u0529;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/moriafly/salt/ui/popup/PopupState;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0c3d;Lcom/moriafly/salt/ui/popup/PopupMenuAnchor;Lcom/moriafly/salt/ui/popup/PopupState;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;Z)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;Z)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;Lcom/xuncorp/voxzen/ui/navigation/Navigator;Landroidx/compose/ui/\u0c3d;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u0529;Landroidx/compose/ui/\u0765;Landroidx/compose/foundation/layout/BoxScope;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/Navigator;Landroidx/compose/ui/\u02ad$\u0529;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u07d2;Landroidx/compose/ui/\u02ad$\u0529;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u0529;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/\u07d2;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcoil3/request/ImageRequest;)Lcoil3/request/ImageRequest;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/voxzen/data/entity/Playlist;FILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/MutableState;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/MutableState;Lcom/moriafly/salt/ui/popup/PopupMenuScope;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ZLkotlin/jvm/functions/Function0;Lcom/moriafly/salt/ui/popup/PopupMenuAnchor;Lcom/xuncorp/voxzen/data/entity/Playlist;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u052a;Landroidx/compose/runtime/Composer;I)V",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u02ad$\u0529;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V",
+          "access": 4121
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/runtime/Composer;)V",
+          "access": 4121
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u09dd$\u052f",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "kotlin.jvm.functions.Function4"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "a5650d4e9d23f3d6a79d23c202b865e9400246e3b5f9bf18809c061db6781908",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Ljava/util/List;",
+          "access": 4098
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Landroidx/compose/ui/\u03d8;",
+          "access": 4098
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/util/List;Landroidx/compose/ui/\u03d8;)V",
+          "access": 1
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4113
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u02ad$\u052a",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "androidx.compose.ui.\u02ad"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "5eb95247fd80d41b35d08e494ba0672b356f5744d86f62460e0b4fd225b6c1ad",
+      "fields": [
+        {
+          "name": "\u0528",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;",
+          "access": 18
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;)V",
+          "access": 1
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;",
+          "access": 17
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 4113
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.ScreenRoute$ModConfigContent",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "com.xuncorp.voxzen.ui.navigation.ScreenRoute"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "54285e6712ef4458695921dd9cab761569f661d990e3425ba9e4527d93694036",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModConfigContent$Companion;",
+          "access": 25
+        },
+        {
+          "name": "pluginId",
+          "descriptor": "Ljava/lang/String;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/String;)V",
+          "access": 1
+        },
+        {
+          "name": "getPluginId",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "component1",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "copy",
+          "descriptor": "(Ljava/lang/String;)Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModConfigContent;",
+          "access": 17
+        },
+        {
+          "name": "copy$default",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModConfigContent;Ljava/lang/String;ILjava/lang/Object;)Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModConfigContent;",
+          "access": 4105
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 17
+        },
+        {
+          "name": "write$Self$Voxzen_composeApp",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModConfigContent;Lkotlinx/serialization/encoding/CompositeEncoder;Lkotlinx/serialization/descriptors/SerialDescriptor;)V",
+          "access": 4121
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(ILjava/lang/String;Lkotlinx/serialization/internal/SerializationConstructorMarker;)V",
+          "access": 4097
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.ScreenRoute$MusicLibrary",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "com.xuncorp.voxzen.ui.navigation.ScreenRoute"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "b9ed26e1c95c89dacec6a5ff3714993d85d4e8e46824b349647d53a83b6fb37b",
+      "fields": [
+        {
+          "name": "INSTANCE",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$MusicLibrary;",
+          "access": 25
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        },
+        {
+          "name": "$cachedSerializer$delegate",
+          "descriptor": "Lkotlin/Lazy;",
+          "access": 4122
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 2
+        },
+        {
+          "name": "serializer",
+          "descriptor": "()Lkotlinx/serialization/KSerializer;",
+          "access": 17
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 17
+        },
+        {
+          "name": "get$cachedSerializer",
+          "descriptor": "()Lkotlinx/serialization/KSerializer;",
+          "access": 4114
+        },
+        {
+          "name": "_init_$_anonymous_",
+          "descriptor": "()Lkotlinx/serialization/KSerializer;",
+          "access": 4122
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.ScreenRoute",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "androidx.navigation3.runtime.NavKey"
+      ],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 1537,
+      "sha256": "5e52a8db1a5ebc28603bd89a51d3bcb5e4d9f789688d76678864236a801fa091",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Companion;",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.AppNavigationKt",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "958ff4ef0634781044db3a17dfcb308d44b41032b66dcba2c83b99768ded5492",
+      "fields": [
+        {
+          "name": "IosNavigationTransitionDurationMillis",
+          "descriptor": "I",
+          "access": 26
+        },
+        {
+          "name": "IosNavigationDimmingAlpha",
+          "descriptor": "F",
+          "access": 25
+        },
+        {
+          "name": "IosNavigationTransitionEasing",
+          "descriptor": "Landroidx/compose/animation/core/CubicBezierEasing;",
+          "access": 26
+        },
+        {
+          "name": "IosNavigationDimmingColor",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "LocalNavigator",
+          "descriptor": "Landroidx/compose/runtime/ProvidableCompositionLocal;",
+          "access": 26
+        },
+        {
+          "name": "LocalNavHostSharedTransitionScope",
+          "descriptor": "Landroidx/compose/runtime/ProvidableCompositionLocal;",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "getLocalNavigator",
+          "descriptor": "()Landroidx/compose/runtime/ProvidableCompositionLocal;",
+          "access": 25
+        },
+        {
+          "name": "getLocalNavHostSharedTransitionScope",
+          "descriptor": "()Landroidx/compose/runtime/ProvidableCompositionLocal;",
+          "access": 25
+        },
+        {
+          "name": "getLocalNavHostSharedTransitionScope$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "AppNavigation",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 25
+        },
+        {
+          "name": "Content",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 26
+        },
+        {
+          "name": "platformTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function1;",
+          "access": 26
+        },
+        {
+          "name": "platformPopTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function1;",
+          "access": 26
+        },
+        {
+          "name": "platformPredictivePopTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function2;",
+          "access": 26
+        },
+        {
+          "name": "iosTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function1;",
+          "access": 26
+        },
+        {
+          "name": "iosPopTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function1;",
+          "access": 26
+        },
+        {
+          "name": "iosPredictivePopTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function2;",
+          "access": 26
+        },
+        {
+          "name": "voxzenTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function1;",
+          "access": 26
+        },
+        {
+          "name": "voxzenPopTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function1;",
+          "access": 26
+        },
+        {
+          "name": "voxzenPredictivePopTransitionSpec",
+          "descriptor": "()Lkotlin/jvm/functions/Function2;",
+          "access": 26
+        },
+        {
+          "name": "rememberSaveableStateHolderNavEntryDecorator",
+          "descriptor": "(Landroidx/compose/runtime/saveable/SaveableStateHolder;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lcom/xuncorp/voxzen/ui/navigation/SaveableStateHolderNavEntryDecorator;",
+          "access": 26
+        },
+        {
+          "name": "LocalNavigator$lambda$0",
+          "descriptor": "()Lcom/xuncorp/voxzen/ui/navigation/Navigator;",
+          "access": 26
+        },
+        {
+          "name": "LocalNavHostSharedTransitionScope$lambda$0",
+          "descriptor": "()Landroidx/compose/animation/SharedTransitionScope;",
+          "access": 26
+        },
+        {
+          "name": "AppNavigation$lambda$0",
+          "descriptor": "(ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "Content$lambda$1$0",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 26
+        },
+        {
+          "name": "Content$lambda$3$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/Navigator;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "Content$lambda$4",
+          "descriptor": "(ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "iosTransitionSpec$lambda$0$0",
+          "descriptor": "(I)I",
+          "access": 26
+        },
+        {
+          "name": "iosTransitionSpec$lambda$0",
+          "descriptor": "(Landroidx/compose/animation/AnimatedContentTransitionScope;)Landroidx/compose/animation/ContentTransform;",
+          "access": 26
+        },
+        {
+          "name": "iosPopTransitionSpec$lambda$0$0",
+          "descriptor": "(I)I",
+          "access": 26
+        },
+        {
+          "name": "iosPopTransitionSpec$lambda$0",
+          "descriptor": "(Landroidx/compose/animation/AnimatedContentTransitionScope;)Landroidx/compose/animation/ContentTransform;",
+          "access": 26
+        },
+        {
+          "name": "iosPredictivePopTransitionSpec$lambda$0$0",
+          "descriptor": "(I)I",
+          "access": 26
+        },
+        {
+          "name": "iosPredictivePopTransitionSpec$lambda$0",
+          "descriptor": "(Landroidx/compose/animation/AnimatedContentTransitionScope;I)Landroidx/compose/animation/ContentTransform;",
+          "access": 26
+        },
+        {
+          "name": "voxzenTransitionSpec$lambda$0$0",
+          "descriptor": "(Landroidx/compose/ui/unit/IntSize;)Landroidx/compose/ui/unit/IntOffset;",
+          "access": 26
+        },
+        {
+          "name": "voxzenTransitionSpec$lambda$0",
+          "descriptor": "(Landroidx/compose/animation/AnimatedContentTransitionScope;)Landroidx/compose/animation/ContentTransform;",
+          "access": 26
+        },
+        {
+          "name": "voxzenPopTransitionSpec$lambda$0$0",
+          "descriptor": "(Landroidx/compose/ui/unit/IntSize;)Landroidx/compose/ui/unit/IntOffset;",
+          "access": 26
+        },
+        {
+          "name": "voxzenPopTransitionSpec$lambda$0",
+          "descriptor": "(Landroidx/compose/animation/AnimatedContentTransitionScope;)Landroidx/compose/animation/ContentTransform;",
+          "access": 26
+        },
+        {
+          "name": "voxzenPredictivePopTransitionSpec$lambda$0$0",
+          "descriptor": "(Landroidx/compose/ui/unit/IntSize;)Landroidx/compose/ui/unit/IntOffset;",
+          "access": 26
+        },
+        {
+          "name": "voxzenPredictivePopTransitionSpec$lambda$0",
+          "descriptor": "(Landroidx/compose/animation/AnimatedContentTransitionScope;I)Landroidx/compose/animation/ContentTransform;",
+          "access": 26
+        },
+        {
+          "name": "rememberSaveableStateHolderNavEntryDecorator$lambda$0$0",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 26
+        },
+        {
+          "name": "access$Content",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.Navigator",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "5ec819242a616627e660ba3e647cc2baff9fea48174cf462fe5b1653347316e7",
+      "fields": [
+        {
+          "name": "initRoute",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;",
+          "access": 18
+        },
+        {
+          "name": "topLevelRoutes",
+          "descriptor": "Ljava/util/Set;",
+          "access": 18
+        },
+        {
+          "name": "navBackStack",
+          "descriptor": "Landroidx/navigation3/runtime/NavBackStack;",
+          "access": 18
+        },
+        {
+          "name": "playerSheetState",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;",
+          "access": 18
+        },
+        {
+          "name": "forwardStack",
+          "descriptor": "Ljava/util/List;",
+          "access": 18
+        },
+        {
+          "name": "playerSheetRequests",
+          "descriptor": "Lkotlinx/coroutines/channels/Channel;",
+          "access": 18
+        },
+        {
+          "name": "playerSheetEvents",
+          "descriptor": "Lkotlinx/coroutines/flow/Flow;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;Ljava/util/Set;Landroidx/navigation3/runtime/NavBackStack;Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;)V",
+          "access": 1
+        },
+        {
+          "name": "getInitRoute",
+          "descriptor": "()Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;",
+          "access": 17
+        },
+        {
+          "name": "getTopLevelRoutes",
+          "descriptor": "()Ljava/util/Set;",
+          "access": 17
+        },
+        {
+          "name": "getNavBackStack",
+          "descriptor": "()Landroidx/navigation3/runtime/NavBackStack;",
+          "access": 17
+        },
+        {
+          "name": "getPlayerSheetState",
+          "descriptor": "()Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;",
+          "access": 17
+        },
+        {
+          "name": "getPlayerSheetEvents$Voxzen_composeApp",
+          "descriptor": "()Lkotlinx/coroutines/flow/Flow;",
+          "access": 17
+        },
+        {
+          "name": "navigate",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;)V",
+          "access": 17
+        },
+        {
+          "name": "replace",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute;)V",
+          "access": 17
+        },
+        {
+          "name": "back",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "forward",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "expandPlayer",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "collapsePlayer",
+          "descriptor": "()V",
+          "access": 17
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.ui.\u060b",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "f9ec4a0405c1a63df136c767385c31c3e6b62e4ea0e608cb24d9c480578714b7",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Landroidx/compose/runtime/ProvidableCompositionLocal;",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/ui/\u0b2e;Landroidx/compose/ui/\u0765;)Landroidx/compose/ui/\u0765;",
+          "access": 25
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Landroidx/compose/runtime/ProvidableCompositionLocal;",
+          "access": 25
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Landroidx/compose/runtime/Composer;)Landroidx/compose/ui/\u0579;",
+          "access": 25
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;ZLandroidx/compose/ui/Modifier;ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Color;Landroidx/compose/ui/\u0765;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V",
+          "access": 25
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Landroidx/compose/ui/\u0579;",
+          "access": 26
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Ljava/lang/String;ZLandroidx/compose/ui/Modifier;ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Color;Landroidx/compose/ui/\u0765;Lkotlin/jvm/functions/Function3;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.moriafly.salt.ui.SaltTheme",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "493412122fa5259559ceb6d3ccd372ae59a51cc2f0d156fcb40e6ce32bc4569c",
+      "fields": [
+        {
+          "name": "INSTANCE",
+          "descriptor": "Lcom/moriafly/salt/ui/SaltTheme;",
+          "access": 25
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 2
+        },
+        {
+          "name": "getConfigs",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/SaltConfigs;",
+          "access": 17
+        },
+        {
+          "name": "getColors",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/SaltColors;",
+          "access": 17
+        },
+        {
+          "name": "getTextStyles",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/SaltTextStyles;",
+          "access": 17
+        },
+        {
+          "name": "getDimens",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/SaltDimens;",
+          "access": 17
+        },
+        {
+          "name": "getShapes",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/SaltShapes;",
+          "access": 17
+        },
+        {
+          "name": "getMaterial",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/SaltMaterial;",
+          "access": 17
+        },
+        {
+          "name": "getMaterial$annotations",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 4105
+        },
+        {
+          "name": "getBasicScreenStyle",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/screen/BasicScreenStyle;",
+          "access": 17
+        },
+        {
+          "name": "getBasicScreenStyle$annotations",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 4105
+        },
+        {
+          "name": "getGlassEffect",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Lcom/moriafly/salt/ui/material/GlassEffect;",
+          "access": 17
+        },
+        {
+          "name": "getGlassEffect$annotations",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 4105
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.moriafly.salt.ui.SaltColors",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "bc98563ad9d8c17fd3dc391a1bcef160f621cbed1fcd430454e4caa9463d3a1d",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/moriafly/salt/ui/SaltColors$Companion;",
+          "access": 25
+        },
+        {
+          "name": "highlight$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "text$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "subText$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "background$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "subBackground$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "popup$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "stroke$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "onHighlight$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "success$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "warning$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "error$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        },
+        {
+          "name": "LightBackground",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "LightSubBackground",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "DarkBackground",
+          "descriptor": "J",
+          "access": 26
+        },
+        {
+          "name": "DarkSubBackground",
+          "descriptor": "J",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(JJJJJJJJJJJ)V",
+          "access": 2
+        },
+        {
+          "name": "getHighlight-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getText-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getSubText-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getBackground-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getSubBackground-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getPopup-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getStroke-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getOnHighlight-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getSuccess-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getWarning-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "getError-0d7_KjU",
+          "descriptor": "()J",
+          "access": 17
+        },
+        {
+          "name": "copy-KpyCeHw",
+          "descriptor": "(JJJJJJJJJJJ)Lcom/moriafly/salt/ui/SaltColors;",
+          "access": 17
+        },
+        {
+          "name": "copy-KpyCeHw$default",
+          "descriptor": "(Lcom/moriafly/salt/ui/SaltColors;JJJJJJJJJJJILjava/lang/Object;)Lcom/moriafly/salt/ui/SaltColors;",
+          "access": 4105
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(JJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V",
+          "access": 4097
+        },
+        {
+          "name": "access$getLightBackground$cp",
+          "descriptor": "()J",
+          "access": 4121
+        },
+        {
+          "name": "access$getDarkBackground$cp",
+          "descriptor": "()J",
+          "access": 4121
+        },
+        {
+          "name": "access$getLightSubBackground$cp",
+          "descriptor": "()J",
+          "access": 4121
+        },
+        {
+          "name": "access$getDarkSubBackground$cp",
+          "descriptor": "()J",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.moriafly.salt.ui.SaltTextStyles",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "ef3823fb558c19a3ea219d577db4a9b5c6226256ae7c3db084ae3e070888b8de",
+      "fields": [
+        {
+          "name": "main",
+          "descriptor": "Landroidx/compose/ui/text/TextStyle;",
+          "access": 18
+        },
+        {
+          "name": "sub",
+          "descriptor": "Landroidx/compose/ui/text/TextStyle;",
+          "access": 18
+        },
+        {
+          "name": "paragraph",
+          "descriptor": "Landroidx/compose/ui/text/TextStyle;",
+          "access": 18
+        },
+        {
+          "name": "largeTitle",
+          "descriptor": "Landroidx/compose/ui/text/TextStyle;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V",
+          "access": 1
+        },
+        {
+          "name": "getMain",
+          "descriptor": "()Landroidx/compose/ui/text/TextStyle;",
+          "access": 17
+        },
+        {
+          "name": "getSub",
+          "descriptor": "()Landroidx/compose/ui/text/TextStyle;",
+          "access": 17
+        },
+        {
+          "name": "getParagraph",
+          "descriptor": "()Landroidx/compose/ui/text/TextStyle;",
+          "access": 17
+        },
+        {
+          "name": "getLargeTitle",
+          "descriptor": "()Landroidx/compose/ui/text/TextStyle;",
+          "access": 17
+        },
+        {
+          "name": "copy",
+          "descriptor": "(Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Lcom/moriafly/salt/ui/SaltTextStyles;",
+          "access": 17
+        },
+        {
+          "name": "copy$default",
+          "descriptor": "(Lcom/moriafly/salt/ui/SaltTextStyles;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Lcom/moriafly/salt/ui/SaltTextStyles;",
+          "access": 4105
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.moriafly.salt.ui.SaltShapes",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "435267d533620007f7698453149d6cddd7e1eccc7127d9ca750d4f5afcdb086f",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/moriafly/salt/ui/SaltShapes$Companion;",
+          "access": 25
+        },
+        {
+          "name": "small$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "medium$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "large$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Shape;)V",
+          "access": 1
+        },
+        {
+          "name": "getSmall",
+          "descriptor": "()Landroidx/compose/ui/graphics/Shape;",
+          "access": 17
+        },
+        {
+          "name": "getMedium",
+          "descriptor": "()Landroidx/compose/ui/graphics/Shape;",
+          "access": 17
+        },
+        {
+          "name": "getLarge",
+          "descriptor": "()Landroidx/compose/ui/graphics/Shape;",
+          "access": 17
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.moriafly.salt.ui.SaltDimens",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "42674d429f2d40f127b9ad56e936d2bd6b41870529db4e9374b3211ab45d442a",
+      "fields": [
+        {
+          "name": "Companion",
+          "descriptor": "Lcom/moriafly/salt/ui/SaltDimens$Companion;",
+          "access": 25
+        },
+        {
+          "name": "item$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "itemIcon$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "corner$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "dialogCorner$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "padding$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "subPadding$delegate",
+          "descriptor": "Landroidx/compose/runtime/MutableState;",
+          "access": 18
+        },
+        {
+          "name": "innerPaddingValues$delegate",
+          "descriptor": "Landroidx/compose/runtime/State;",
+          "access": 18
+        },
+        {
+          "name": "outerPaddingValues$delegate",
+          "descriptor": "Landroidx/compose/runtime/State;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        },
+        {
+          "name": "Item",
+          "descriptor": "F",
+          "access": 26
+        },
+        {
+          "name": "ItemIcon",
+          "descriptor": "F",
+          "access": 26
+        },
+        {
+          "name": "RoundedColumnInListItemPadding",
+          "descriptor": "F",
+          "access": 26
+        },
+        {
+          "name": "RoundedColumnInListEdgePadding",
+          "descriptor": "F",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(FFFFFF)V",
+          "access": 2
+        },
+        {
+          "name": "getItem-D9Ej5fM",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "getItemIcon-D9Ej5fM",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "getCorner-D9Ej5fM",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "getCorner-D9Ej5fM$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "getDialogCorner-D9Ej5fM",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "getDialogCorner-D9Ej5fM$annotations",
+          "descriptor": "()V",
+          "access": 4105
+        },
+        {
+          "name": "getPadding-D9Ej5fM",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "getSubPadding-D9Ej5fM",
+          "descriptor": "()F",
+          "access": 17
+        },
+        {
+          "name": "getInnerPaddingValues$io_github_moriafly_ui2",
+          "descriptor": "()Lcom/moriafly/salt/ui/SaltPaddingValues;",
+          "access": 17
+        },
+        {
+          "name": "getOuterPaddingValues$io_github_moriafly_ui2",
+          "descriptor": "()Lcom/moriafly/salt/ui/SaltPaddingValues;",
+          "access": 17
+        },
+        {
+          "name": "copy-erZIsFM",
+          "descriptor": "(FFFFFF)Lcom/moriafly/salt/ui/SaltDimens;",
+          "access": 17
+        },
+        {
+          "name": "copy-erZIsFM$default",
+          "descriptor": "(Lcom/moriafly/salt/ui/SaltDimens;FFFFFFILjava/lang/Object;)Lcom/moriafly/salt/ui/SaltDimens;",
+          "access": 4105
+        },
+        {
+          "name": "innerPaddingValues_delegate$lambda$0",
+          "descriptor": "(FF)Lcom/moriafly/salt/ui/SaltPaddingValues;",
+          "access": 26
+        },
+        {
+          "name": "outerPaddingValues_delegate$lambda$0",
+          "descriptor": "(F)Lcom/moriafly/salt/ui/SaltPaddingValues;",
+          "access": 26
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(FFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V",
+          "access": 4097
+        },
+        {
+          "name": "access$getItem$cp",
+          "descriptor": "()F",
+          "access": 4121
+        },
+        {
+          "name": "access$getItemIcon$cp",
+          "descriptor": "()F",
+          "access": 4121
+        },
+        {
+          "name": "access$getRoundedColumnInListItemPadding$cp",
+          "descriptor": "()F",
+          "access": 4121
+        },
+        {
+          "name": "access$getRoundedColumnInListEdgePadding$cp",
+          "descriptor": "()F",
+          "access": 4121
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.foundation.text.BasicTextKt",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 55,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "64713de8198cb9bef3a5e8df46fa7dd18f82d4714c6b3f4735267a31dbfca763",
+      "fields": [],
+      "methods": [
+        {
+          "name": "BasicText-RWo7tUw",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILandroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/foundation/text/TextAutoSize;Landroidx/compose/runtime/Composer;II)V",
+          "access": 25
+        },
+        {
+          "name": "BasicText-CL7eQgs",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILjava/util/Map;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/foundation/text/TextAutoSize;Landroidx/compose/runtime/Composer;III)V",
+          "access": 25
+        },
+        {
+          "name": "BasicText-VhcvRP8",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILandroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/runtime/Composer;II)V",
+          "access": 4121
+        },
+        {
+          "name": "BasicText-RWo7tUw",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILjava/util/Map;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/runtime/Composer;II)V",
+          "access": 4121
+        },
+        {
+          "name": "BasicText-BpD7jsM",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZILandroidx/compose/runtime/Composer;II)V",
+          "access": 4121
+        },
+        {
+          "name": "BasicText-4YKlhWE",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZILjava/util/Map;Landroidx/compose/runtime/Composer;II)V",
+          "access": 4121
+        },
+        {
+          "name": "BasicText-4YKlhWE",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILandroidx/compose/runtime/Composer;II)V",
+          "access": 4121
+        },
+        {
+          "name": "BasicText-VhcvRP8",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILjava/util/Map;Landroidx/compose/runtime/Composer;II)V",
+          "access": 4121
+        },
+        {
+          "name": "selectionIdSaver",
+          "descriptor": "(Landroidx/compose/foundation/text/selection/SelectionRegistrar;)Landroidx/compose/runtime/saveable/Saver;",
+          "access": 26
+        },
+        {
+          "name": "measureWithTextRangeMeasureConstraints",
+          "descriptor": "(Ljava/util/List;Lkotlin/jvm/functions/Function0;)Ljava/util/List;",
+          "access": 26
+        },
+        {
+          "name": "textModifier-Jzo1Dmk",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILandroidx/compose/ui/text/font/FontFamily$Resolver;Landroidx/compose/ui/text/intl/LocaleList;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/text/modifiers/SelectionController;Landroidx/compose/ui/graphics/ColorProducer;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/text/TextAutoSize;)Landroidx/compose/ui/Modifier;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent-Qznsdbo",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/AnnotatedString;Lkotlin/jvm/functions/Function1;ZLjava/util/Map;Landroidx/compose/ui/text/TextStyle;IZIILandroidx/compose/ui/text/font/FontFamily$Resolver;Landroidx/compose/ui/text/intl/LocaleList;Landroidx/compose/foundation/text/modifiers/SelectionController;Landroidx/compose/ui/graphics/ColorProducer;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/text/TextAutoSize;Landroidx/compose/runtime/Composer;III)V",
+          "access": 26
+        },
+        {
+          "name": "BasicText_CL7eQgs$lambda$3",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;)Landroidx/compose/ui/text/AnnotatedString;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_CL7eQgs$lambda$4",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;Landroidx/compose/ui/text/AnnotatedString;)V",
+          "access": 26
+        },
+        {
+          "name": "BasicText_RWo7tUw$lambda$0$0",
+          "descriptor": "(Landroidx/compose/foundation/text/selection/SelectionRegistrar;)J",
+          "access": 26
+        },
+        {
+          "name": "BasicText_RWo7tUw$lambda$2",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILandroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/foundation/text/TextAutoSize;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_CL7eQgs$lambda$0$0",
+          "descriptor": "(Landroidx/compose/foundation/text/selection/SelectionRegistrar;)J",
+          "access": 26
+        },
+        {
+          "name": "BasicText_CL7eQgs$lambda$5$0",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;Landroidx/compose/foundation/text/modifiers/TextAnnotatedStringNode$TextSubstitutionValue;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_CL7eQgs$lambda$6",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILjava/util/Map;Landroidx/compose/ui/graphics/ColorProducer;Landroidx/compose/foundation/text/TextAutoSize;IIILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_VhcvRP8$lambda$0",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILandroidx/compose/ui/graphics/ColorProducer;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_RWo7tUw$lambda$3",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILjava/util/Map;Landroidx/compose/ui/graphics/ColorProducer;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_BpD7jsM$lambda$0",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIIILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_4YKlhWE$lambda$0",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZILjava/util/Map;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_4YKlhWE$lambda$1",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIIIILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "BasicText_VhcvRP8$lambda$1",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILjava/util/Map;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "selectionIdSaver$lambda$0",
+          "descriptor": "(Landroidx/compose/foundation/text/selection/SelectionRegistrar;Landroidx/compose/runtime/saveable/SaverScope;J)Ljava/lang/Long;",
+          "access": 26
+        },
+        {
+          "name": "selectionIdSaver$lambda$1",
+          "descriptor": "(J)Ljava/lang/Long;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$1$0",
+          "descriptor": "(Landroidx/compose/foundation/text/TextLinkScope;Landroidx/compose/ui/text/AnnotatedString;)Landroidx/compose/ui/text/AnnotatedString;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$2$0",
+          "descriptor": "(Landroidx/compose/ui/text/AnnotatedString;)Landroidx/compose/ui/text/AnnotatedString;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$4$0",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;Ljava/util/List;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$6$0",
+          "descriptor": "(Landroidx/compose/foundation/text/TextLinkScope;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/text/TextLayoutResult;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$7$0",
+          "descriptor": "(Landroidx/compose/foundation/text/TextLinkScope;)Z",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$8$0",
+          "descriptor": "(Landroidx/compose/foundation/text/TextLinkScope;)Z",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$9$0",
+          "descriptor": "(Landroidx/compose/runtime/MutableState;)Ljava/util/List;",
+          "access": 26
+        },
+        {
+          "name": "LayoutWithLinksAndInlineContent_Qznsdbo$lambda$10",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/AnnotatedString;Lkotlin/jvm/functions/Function1;ZLjava/util/Map;Landroidx/compose/ui/text/TextStyle;IZIILandroidx/compose/ui/text/font/FontFamily$Resolver;Landroidx/compose/ui/text/intl/LocaleList;Landroidx/compose/foundation/text/modifiers/SelectionController;Landroidx/compose/ui/graphics/ColorProducer;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/text/TextAutoSize;IIILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "access$measureWithTextRangeMeasureConstraints",
+          "descriptor": "(Ljava/util/List;Lkotlin/jvm/functions/Function0;)Ljava/util/List;",
+          "access": 4121
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.foundation.CanvasKt",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 55,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "2337690cfdad5db3a858748a960bbc80ccc4410039f1a41344a7c80ff8d61334",
+      "fields": [],
+      "methods": [
+        {
+          "name": "Canvas",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V",
+          "access": 25
+        },
+        {
+          "name": "Canvas",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V",
+          "access": 25
+        },
+        {
+          "name": "Canvas$lambda$0",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "Canvas$lambda$1$0",
+          "descriptor": "(Ljava/lang/String;Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "Canvas$lambda$2",
+          "descriptor": "(Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        }
+      ]
+    },
+    {
+      "name": "androidx.navigation3.runtime.NavEntry",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 55,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "fad4df90e1d21613000879b02bf07a6d51d2e79bc520ee8328677bbfd85ca20c",
+      "fields": [
+        {
+          "name": "key",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "contentKey",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 18
+        },
+        {
+          "name": "metadata",
+          "descriptor": "Ljava/util/Map;",
+          "access": 18
+        },
+        {
+          "name": "content",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 18
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/Map;Lkotlin/jvm/functions/Function3;)V",
+          "access": 1
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/Map;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+          "access": 4097
+        },
+        {
+          "name": "getContentKey",
+          "descriptor": "()Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "getMetadata",
+          "descriptor": "()Ljava/util/Map;",
+          "access": 17
+        },
+        {
+          "name": "<init>",
+          "descriptor": "(Landroidx/navigation3/runtime/NavEntry;Lkotlin/jvm/functions/Function3;)V",
+          "access": 1
+        },
+        {
+          "name": "Content",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)V",
+          "access": 17
+        },
+        {
+          "name": "equals",
+          "descriptor": "(Ljava/lang/Object;)Z",
+          "access": 17
+        },
+        {
+          "name": "hashCode",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "toString",
+          "descriptor": "()Ljava/lang/String;",
+          "access": 17
+        },
+        {
+          "name": "Content$lambda$0",
+          "descriptor": "(Landroidx/navigation3/runtime/NavEntry;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.ComposableSingletons$AppNavigation_desktopKt",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "1802ca3458e6ad13509a66ac542400d879411b0b90d191320584541e52378f71",
+      "fields": [
+        {
+          "name": "INSTANCE",
+          "descriptor": "Lcom/xuncorp/voxzen/ui/navigation/ComposableSingletons$AppNavigation_desktopKt;",
+          "access": 25
+        },
+        {
+          "name": "lambda$1608510488",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1577504941",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1251406604",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1838783345",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1873345971",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-784975",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-571157412",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1606663212",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1528147369",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1807580679",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$370285345",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$757014421",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$812231689",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1753584667",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-346897565",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-884116399",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1262941567",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-297200416",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1691878344",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-913119565",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-883738637",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$872465081",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1064602821",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1177694165",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-540245410",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-216468331",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1034010352",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-631247280",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-2054902970",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-135544086",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1665923990",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$825644280",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-688769234",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$2108041166",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-107681741",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1247508055",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1065330779",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$430749918",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1971988823",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1531950630",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1604438884",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$604906605",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-873347236",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1037523695",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$818250459",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-906141682",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1156928429",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1215004930",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-2079794870",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1113947529",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1714355550",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1702839522",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$1798895832",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        },
+        {
+          "name": "lambda$-1026947055",
+          "descriptor": "Lkotlin/jvm/functions/Function3;",
+          "access": 10
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "()V",
+          "access": 1
+        },
+        {
+          "name": "getLambda$1608510488$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1577504941$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1251406604$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1838783345$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1873345971$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-784975$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-571157412$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1606663212$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1528147369$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1807580679$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$370285345$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$757014421$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$812231689$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1753584667$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-346897565$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-884116399$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1262941567$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-297200416$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1691878344$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-913119565$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-883738637$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$872465081$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1064602821$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1177694165$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-540245410$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-216468331$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1034010352$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-631247280$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-2054902970$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-135544086$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1665923990$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$825644280$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-688769234$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$2108041166$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-107681741$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1247508055$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1065330779$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$430749918$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1971988823$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1531950630$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1604438884$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$604906605$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-873347236$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1037523695$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$818250459$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-906141682$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1156928429$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1215004930$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-2079794870$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1113947529$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1714355550$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1702839522$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$1798895832$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "getLambda$-1026947055$Voxzen_composeApp",
+          "descriptor": "()Lkotlin/jvm/functions/Function3;",
+          "access": 17
+        },
+        {
+          "name": "lambda_1608510488$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$TrackSort;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1577504941$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$TrackInformation;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1251406604$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$MusicVideos;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1838783345$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$VST;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1873345971$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Appearance;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__784975$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Cast;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__571157412$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$CastPairing;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1606663212$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$AudioEngine;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1528147369$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$MusicLibrary;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1807580679$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$SoundEffects;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_370285345$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Artist;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_757014421$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ArtistContent;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_812231689$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$EditArtist;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1753584667$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Folder;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__346897565$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$KeyboardShortcut;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__884116399$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$EditHotkey;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1262941567$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ResetHotKey;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__297200416$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Genre;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1691878344$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$GenreContent;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__913119565$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$FormatSupport;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__883738637$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Language;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_872465081$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Dev;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1064602821$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Cache;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1177694165$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Singing;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__540245410$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Workshop;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__216468331$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$WorkshopPublisher;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1034010352$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$NewWorkshopMod;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__631247280$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$UpdateWorkshopMod;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__2054902970$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Laboratory;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__135544086$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Accessibility;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1665923990$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$LyricsRetrievalOrder;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_825644280$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$SteamAccount;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__688769234$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$SteamTogether;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_2108041166$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$More;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__107681741$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$DxgiCompatMode;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1247508055$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ImageLibrary;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1065330779$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModManagement;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_430749918$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$EnableMod;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1971988823$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$AppData;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1531950630$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$CDToolkit;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1604438884$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$CustomFolder;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_604906605$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$PlaylistContent;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__873347236$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$PlaylistTrackSort;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1037523695$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ImportPlaylist;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_818250459$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Foobar2000PlaylistImport;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__906141682$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Render;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1156928429$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$EditPlaylist;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1215004930$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$HasUnreadableTrack;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__2079794870$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$ModConfigContent;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1113947529$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$FolderContent;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1714355550$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$Tag;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1702839522$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$HelpAndFeedback;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda_1798895832$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$NewPlaylist;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "lambda__1026947055$lambda$0",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/navigation/ScreenRoute$PlaybackSpeed;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "androidx.compose.runtime.internal.ComposableLambdaImpl",
+      "superclass": "java.lang.Object",
+      "interfaces": [
+        "androidx.compose.runtime.internal.ComposableLambda"
+      ],
+      "majorVersion": 55,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "187736f9db680141e06abe6eed208698ebbea82b2e603cbd74530d71b41f6af1",
+      "fields": [
+        {
+          "name": "key",
+          "descriptor": "I",
+          "access": 18
+        },
+        {
+          "name": "tracked",
+          "descriptor": "Z",
+          "access": 18
+        },
+        {
+          "name": "_block",
+          "descriptor": "Ljava/lang/Object;",
+          "access": 2
+        },
+        {
+          "name": "scope",
+          "descriptor": "Landroidx/compose/runtime/RecomposeScope;",
+          "access": 2
+        },
+        {
+          "name": "scopes",
+          "descriptor": "Ljava/util/List;",
+          "access": 2
+        },
+        {
+          "name": "$stable",
+          "descriptor": "I",
+          "access": 25
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(IZLjava/lang/Object;)V",
+          "access": 1
+        },
+        {
+          "name": "getKey",
+          "descriptor": "()I",
+          "access": 17
+        },
+        {
+          "name": "trackWrite",
+          "descriptor": "()V",
+          "access": 18
+        },
+        {
+          "name": "trackRead",
+          "descriptor": "(Landroidx/compose/runtime/Composer;)V",
+          "access": 18
+        },
+        {
+          "name": "update",
+          "descriptor": "(Ljava/lang/Object;)V",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "invoke$lambda$0",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$1",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$2",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$3",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$4",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$5",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$6",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$7",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$8",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$9",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$10",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$11",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$12",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$13",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$14",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$15",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$16",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke$lambda$17",
+          "descriptor": "(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILandroidx/compose/runtime/Composer;I)Lkotlin/Unit;",
+          "access": 26
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "invoke",
+          "descriptor": "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+          "access": 4177
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.navigation.AppNavigation_desktopKt",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "11c7c794821993490bd216428e3e5b253e03049d069d146349028ffd6e5f5706",
+      "fields": [
+        {
+          "name": "DefaultDialogSceneStrategy",
+          "descriptor": "Ljava/util/Map;",
+          "access": 26
+        },
+        {
+          "name": "PairingDialogSceneStrategy",
+          "descriptor": "Ljava/util/Map;",
+          "access": 26
+        }
+      ],
+      "methods": [
+        {
+          "name": "appNavigationBuilder",
+          "descriptor": "(Landroidx/navigation3/runtime/EntryProviderScope;)V",
+          "access": 25
+        },
+        {
+          "name": "<clinit>",
+          "descriptor": "()V",
+          "access": 8
+        }
+      ]
+    },
+    {
+      "name": "com.xuncorp.voxzen.ui.component.PlayerSheetState",
+      "superclass": "java.lang.Object",
+      "interfaces": [],
+      "majorVersion": 69,
+      "minorVersion": 0,
+      "access": 49,
+      "sha256": "bb3a327f6c65648d74324e35784fbeff112ab632ee534f289891befc0251a38b",
+      "fields": [
+        {
+          "name": "\u037f",
+          "descriptor": "Lcom/moriafly/salt/ui/BottomSheetState;",
+          "access": 18
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "Landroidx/compose/runtime/State;",
+          "access": 18
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "descriptor": "(Lcom/moriafly/salt/ui/BottomSheetState;)V",
+          "access": 1
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "()Lcom/moriafly/salt/ui/BottomSheetState;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "()Z",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+          "access": 17
+        },
+        {
+          "name": "\u037f",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u0528",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;)Z",
+          "access": 26
+        },
+        {
+          "name": "\u0529",
+          "descriptor": "(Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;)Z",
+          "access": 26
+        }
+      ]
+    }
+  ],
+  "spwVersion": "1.20.0",
+  "packageSha256": "b84d89e497ad379bdb4649b789cf384ced44cd3253cc69815239150f388fd9ac"
+}

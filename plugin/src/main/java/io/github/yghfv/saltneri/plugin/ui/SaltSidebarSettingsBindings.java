@@ -12,7 +12,7 @@ import kotlin.jvm.functions.Function4;
 
 /** Narrow native render boundaries: no global route mutation or second settings persistence. */
 public final class SaltSidebarSettingsBindings implements AutoCloseable {
-    public static final String SCREEN="androidx.compose.ui.\u0b8f", GROUP="androidx.compose.ui.\u042c";
+    public static final String SCREEN="androidx.compose.ui.\u10a9", GROUP="androidx.compose.ui.\u076a";
     private final Method route, group, groupItems, itemKey, collapse, switchWidget, actionWidget, settingsScreen, settingsCaption, settingsColumn;
     private final Method popup, popupItem, popupText;
     private final Object arrow;
@@ -27,44 +27,44 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
         Class<?> screen=Class.forName(SCREEN,false,host),g=Class.forName(GROUP,false,host);
         group=screen.getDeclaredMethod("\u0528",g,String.class,Composer.class,int.class);
         groupItems=g.getMethod("\u0529");
-        itemKey=Class.forName("androidx.compose.ui.\u077b$\u052b",false,host).getMethod("\u037f");
+        itemKey=Class.forName("androidx.compose.ui.\u0179$\u052b",false,host).getMethod("\u037f");
         groupConstructor=g.getConstructor(String.class,String.class,String.class,List.class);
         switchConstructor=itemKey.getDeclaringClass().getConstructor(String.class,String.class,String.class,String.class,boolean.class,String.class);
-        switchWidget=Arrays.stream(Class.forName("androidx.compose.ui.\u0824",false,host).getMethods())
-                .filter(m->m.getName().equals("\u037f") && m.getParameterCount()==12 && m.getParameterTypes()[0]==boolean.class)
+        switchWidget=Arrays.stream(Class.forName("com.moriafly.salt.ui.ItemKt",false,host).getMethods())
+                .filter(m->m.getName().equals("ItemSwitcher-zYA1wlE") && m.getParameterCount()==12 && m.getParameterTypes()[0]==boolean.class)
                 .findFirst().orElseThrow(()->new NoSuchMethodException("Native setting switch unavailable"));
         actionWidget=Arrays.stream(switchWidget.getDeclaringClass().getMethods())
-                .filter(m->m.getName().equals("\u037f") && m.getParameterCount()==17 && m.getParameterTypes()[0]==kotlin.jvm.functions.Function0.class)
+                .filter(m->m.getName().equals("Item-aXRzq64") && m.getParameterCount()==17 && m.getParameterTypes()[0]==kotlin.jvm.functions.Function0.class)
                 .findFirst().orElseThrow(()->new NoSuchMethodException("Native setting action unavailable"));
         Class<?> arrowType=actionWidget.getParameterTypes()[12];
         Object[] arrows=arrowType.getEnumConstants();
         arrow=Arrays.stream(arrows).filter(v->((Enum<?>)v).name().equalsIgnoreCase("Arrow")).findFirst().orElse(arrows[0]);
-        popup=Class.forName("com.xuncorp.voxzen.ui.component.\u052c",false,host).getMethod("\u037f",
+        popup=SaltPopupBindings.class.getMethod("popup",
                 androidx.compose.ui.window.PopupPositionProvider.class,kotlin.jvm.functions.Function0.class,kotlin.jvm.functions.Function1.class,Composer.class,int.class,int.class);
-        popupItem=Class.forName("androidx.compose.ui.\u0924",false,host).getMethod("\u037f",
+        popupItem=SaltPopupBindings.class.getMethod("item",Object.class,
                 kotlin.jvm.functions.Function0.class,boolean.class,Function2.class);
-        popupText=popup.getDeclaringClass().getMethod("\u037f",String.class,Modifier.class,Function2.class,boolean.class,Composer.class,int.class,int.class);
-        settingsScreen=Class.forName("androidx.compose.ui.\u0e16",false,host).getMethod("\u037f",
+        popupText=popup.getDeclaringClass().getMethod("text",String.class,Modifier.class,Function2.class,boolean.class,Composer.class,int.class,int.class);
+        settingsScreen=Class.forName("androidx.compose.ui.\u062b",false,host).getMethod("\u037f",
                 Modifier.class,Function2.class,String.class,String.class,Function2.class,Function4.class,
-                Class.forName("androidx.compose.ui.\u093d",false,host),Function4.class,Composer.class,int.class,int.class);
-        settingsCaption=Class.forName("androidx.compose.ui.\u02bd",false,host).getMethod("\u037f",
+                Class.forName("com.moriafly.salt.ui.screen.BasicScreenStyle",false,host),Function4.class,Composer.class,int.class,int.class);
+        settingsCaption=Class.forName("com.moriafly.salt.ui.ItemOuterKt",false,host).getMethod("ItemOuterTitle",
                 String.class,Modifier.class,Composer.class,int.class,int.class);
-        settingsColumn=Class.forName("androidx.compose.ui.\u02bf",false,host).getMethod("\u037f",
+        settingsColumn=Class.forName("com.moriafly.salt.ui.RoundedColumnKt",false,host).getMethod("RoundedColumn-cf5BqRc",
                 Modifier.class,PaddingValues.class,long.class,Function3.class,Composer.class,int.class,int.class);
-        listConstructor=Class.forName("androidx.compose.ui.\u077b$\u0529",false,host).getConstructor(
+        listConstructor=Class.forName("androidx.compose.ui.\u0179$\u0529",false,host).getConstructor(
                 String.class,String.class,String.class,String.class,List.class,List.class,String.class,String.class);
         configPath=g.getDeclaredField("\u0529");
-        collapse=Class.forName("androidx.compose.ui.\u09b8",false,host).getMethod("\u052c");
-        captionHeight=(float)Class.forName("androidx.compose.ui.\u0766",false,host).getMethod("\u0529").invoke(null);
+        collapse=Class.forName("androidx.compose.ui.\u0c3d",false,host).getMethod("\u052c");
+        captionHeight=(float)Class.forName("androidx.compose.ui.\u021a",false,host).getMethod("\u0529").invoke(null);
         if(!Float.isFinite(captionHeight) || captionHeight<16 || captionHeight>100)throw new NoSuchMethodException("Unsupported caption height");
         Class<?> node=Class.forName("androidx.compose.ui.node.LayoutNode",false,host);
-        node.getMethod("getChildren$ui");node.getMethod("getParent$ui");
-        node.getMethod("getOuterCoordinator$ui");
+        node.getMethod("getChildren$org_jetbrains_compose_ui_ui");node.getMethod("getParent$org_jetbrains_compose_ui_ui");
+        node.getMethod("getOuterCoordinator$org_jetbrains_compose_ui_ui");
         node.getMethod("getModifier");node.getMethod("setModifier",androidx.compose.ui.Modifier.class);
         Class.forName("androidx.compose.ui.node.NodeCoordinator",false,host).getMethod("getLayoutNode");
         for(AccessibleObject a:List.of(route,group,configPath)) if(!a.trySetAccessible())throw new IllegalAccessException("Native sidebar settings inaccessible");
         try {
-            handles.add(hooks.hookMethod("androidx.compose.ui.\u05d0","\u037f",List.of(),new MethodHook() {
+            handles.add(hooks.hookMethod("androidx.compose.ui.\u07d2","\u037f",List.of(),new MethodHook() {
                 @Override public void before(MethodHookParam call) {if(ui.available())ui.sidebarViewModel(call.getThisObject());}
             }));
             handles.add(hooks.afterComposable(SaltSidebarBindings.CAPTION,"\u037f",SaltSidebarBindings.TOGGLE,
@@ -78,7 +78,7 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
                     (ComposableHook)Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltSidebarSettingsContent")
                             .getConstructor(SaltSidebarSettingsBindings.class,SaltNativeUi.class).newInstance(this,ui)));
             for(String setter:List.of("\u0528","\u0529")) {
-                handles.add(hooks.hookMethod("androidx.compose.ui.\u09b8",setter,List.of("boolean"),new MethodHook() {
+                handles.add(hooks.hookMethod("androidx.compose.ui.\u0c3d",setter,List.of("boolean"),new MethodHook() {
                     @Override public void before(MethodHookParam call) {
                         // Block only preview entry; hover exit still clears native state and explicit clicks remain native.
                         if(Boolean.TRUE.equals(call.getArgs()[0]) && ui.available() && ui.hiddenSidebar()) call.setResult(null);
@@ -156,7 +156,7 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
             for(int index=0;index<labels.size();index++) {
                 final int choice=index;String label=labels.get(index);
                 Function2<Composer,Integer,kotlin.Unit> text=(c,f)->{invoke(popupText,null,label,null,null,false,c,0,14);return kotlin.Unit.INSTANCE;};
-                invoke(popupItem,scope,(kotlin.jvm.functions.Function0<kotlin.Unit>)()->{
+                invoke(popupItem,null,scope,(kotlin.jvm.functions.Function0<kotlin.Unit>)()->{
                     dismiss.invoke();selected.accept(choice);return kotlin.Unit.INSTANCE;
                 },true,text);
             }

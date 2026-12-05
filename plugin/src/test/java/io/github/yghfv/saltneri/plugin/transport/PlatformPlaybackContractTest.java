@@ -22,7 +22,9 @@ public final class PlatformPlaybackContractTest {
         public boolean isAttached() { return attached&&!closed; } public void close() { closed=true; adapter.close(); }
     }
     private static Object create(Salt1193StreamAdapter adapter,Object item) throws Exception {
-        var method=Class.forName("androidx.compose.ui.\u015b").getMethods()[0];
+        var method=Class.forName("com.xuncorp.pisces.bass.BassStreamInterceptor").getMethod("createStream-_2kQ-ls",
+                Class.forName("com.xuncorp.pisces.PlatformContext"), Class.forName("com.xuncorp.pisces.PiscesMediaItem"),
+                long.class, long.class, int.class, kotlin.coroutines.Continuation.class);
         Continuation<Unit> continuation=new Continuation<>() { public CoroutineContext getContext(){return EmptyCoroutineContext.INSTANCE;} public void resumeWith(Object result){throw new AssertionError("Unexpected resume");} };
         Object box=method.invoke(adapter.interceptor(),null,item,0L,0L,0,continuation);
         return Class.forName("kotlin.Result").getMethod("unbox-impl").invoke(box);

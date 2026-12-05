@@ -49,7 +49,7 @@ public final class SavedPlaybackRecovery implements AutoCloseable {
     public static Host nativeHost(ClassLoader loader,Salt1193Probe.Result profile) throws ReflectiveOperationException {
         var access=Salt1193EngineLink.nativeHost(loader,profile);
         Class<?> player=Class.forName(Salt1193EngineLink.PLAYER,false,loader);
-        var current=player.getMethod("\u0788");var state=player.getMethod("\u078a");
+        var current=player.getMethod("\u0796");var state=player.getMethod("\u0798");
         var prepare=Class.forName(Salt1193EngineLink.SERVICE,false,loader).getMethod("prepare");
         return new Host() {
             public Selection selection(Object service) throws Exception {

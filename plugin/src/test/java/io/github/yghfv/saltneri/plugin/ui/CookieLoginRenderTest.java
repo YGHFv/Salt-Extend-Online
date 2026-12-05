@@ -47,7 +47,7 @@ public final class CookieLoginRenderTest {
                 SwingUtilities.invokeAndWait(()->{});
                 Class<?> singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 var cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
-                var style=Class.forName("androidx.compose.ui.\u04cc").getMethod("\u037f",Composer.class);
+                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
                 for(var platform:List.of(AccountPlatform.NETEASE,AccountPlatform.QQMUSIC)) for(int width:new int[]{740,420}) {
                     logged.set(false);
                     var route=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID+"/native/"+platform.name());

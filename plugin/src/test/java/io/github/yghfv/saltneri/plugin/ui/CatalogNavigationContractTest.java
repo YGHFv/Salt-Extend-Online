@@ -26,8 +26,8 @@ public final class CatalogNavigationContractTest {
     }
     private static String token(LibraryController library) {return (String)((Map<?,?>)((List<?>)library.snapshot().get("items")).getFirst()).get("token");}
     private static Object navigator(Object route,boolean expanded) throws Exception {
-        Class<?> sheet=Class.forName("androidx.compose.ui.\u1076"), state=Class.forName("androidx.compose.ui.\u1077");
-        Object raw=sheet.getConstructors()[0].newInstance(state.getField(expanded?"\u0528":"\u037f").get(null),
+        Class<?> sheet=Class.forName("com.moriafly.salt.ui.BottomSheetState"), state=Class.forName("com.moriafly.salt.ui.BottomSheetValue");
+        Object raw=sheet.getConstructor(state,androidx.compose.ui.unit.Density.class,androidx.compose.animation.core.AnimationSpec.class,Function1.class).newInstance(state.getField(expanded?"Expanded":"Collapsed").get(null),
                 androidx.compose.ui.unit.DensityKt.Density(1,1),new androidx.compose.animation.core.SpringSpec<Float>(),(Function1<Object,Boolean>)v->true);
         Class<?> player=Class.forName("com.xuncorp.voxzen.ui.component.PlayerSheetState");
         Object root=Class.forName("com.xuncorp.voxzen.ui.navigation.ScreenRoute$MusicLibrary").getField("INSTANCE").get(null);
