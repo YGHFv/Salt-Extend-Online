@@ -11,7 +11,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $root '.runner')) -or
 }
 $supervisor = Join-Path $root 'start-runner.ps1'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'start-actions-runner.ps1') -Destination $supervisor -Force
-$pwsh = (Get-Command pwsh -ErrorAction Stop).Source
+$pwsh = Join-Path $PSHOME 'pwsh.exe'
+if (-not (Test-Path -LiteralPath $pwsh)) {
+    throw 'Run this setup script with PowerShell 7.'
+}
 if ($supervisor.Contains('"') -or $Proxy.Contains('"')) { throw 'Invalid runner path or proxy.' }
 $arguments = "-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -File `"$supervisor`" -Proxy `"$Proxy`""
 $taskName = 'SaltExtendActionsRunner'

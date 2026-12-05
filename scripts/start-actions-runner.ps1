@@ -25,6 +25,11 @@ try {
     $env:GIT_CONFIG_KEY_0 = 'http.proxy'
     $env:GIT_CONFIG_VALUE_0 = $Proxy
     $env:GIT_TERMINAL_PROMPT = '0'
+    # Actions must resolve the real executable, not the WindowsApps activation alias.
+    if (-not (Test-Path -LiteralPath (Join-Path $PSHOME 'pwsh.exe'))) {
+        throw 'Run this supervisor with PowerShell 7.'
+    }
+    $env:PATH = $PSHOME + [IO.Path]::PathSeparator + $env:PATH
     while (Test-Path -LiteralPath (Join-Path $root '.runner')) {
         try {
             if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).Length -gt 10485760) {
