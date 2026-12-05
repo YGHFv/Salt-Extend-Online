@@ -208,9 +208,7 @@ public final class CatalogClient {
         if(query.view()==View.DAILY || query.view()==View.PERSONAL_RADIO || query.view()==View.PERSONAL_PLAYLISTS || query.view()==View.NEW_SONGS)
             return netRecommendations.load(account,query,clock,request,()->neteaseRecommendationBatch(query,http,request));
         if (query.view() == View.SEARCH) {
-            String csrf = http.csrf(request);
-            var root = success(http.json(URI.create("https://music.163.com/weapi/cloudsearch/get/web?csrf_token=" + encode(csrf)),
-                    NeteaseWeapi.form(neteaseSearchParameters(query)), request), 200, http.stage());
+            var root = success(http.neteaseRead("/weapi/cloudsearch/get/web", neteaseSearchParameters(query), request), 200, http.stage());
             var result = root.get("result") == null ? Map.<String,Object>of() : object(root.get("result"));
             var songs = bounded(arrayOrEmpty(result.get("songs")), 20);
             long total = number(result.get("songCount"), songs.isEmpty() ? 0 : -1);
@@ -232,8 +230,7 @@ public final class CatalogClient {
         Map<String, Object> parameters = new LinkedHashMap<>(); parameters.put("limit", "20");
         if (query.view() != View.DISCOVER) { parameters.put("uid", account.userId()); parameters.put("offset", Integer.toString((query.page() - 1) * 20)); parameters.put("includeVideo", "true"); }
         else if (query.page() != 1) throw new IllegalArgumentException("Discovery has a single bounded page");
-        String csrf = http.csrf(request);
-        var root = success(http.json(URI.create("https://music.163.com" + path + "?csrf_token=" + encode(csrf)), NeteaseWeapi.form(parameters), request), 200, http.stage());
+        var root = success(http.neteaseRead(path, parameters, request), 200, http.stage());
         String field=query.view()==View.DISCOVER?"result":"playlist";
         if(query.view()!=View.DISCOVER && !root.containsKey(field) && root.containsKey("playlists")) field="playlists";
         if(!root.containsKey(field)) throw invalid();
@@ -267,11 +264,9 @@ public final class CatalogClient {
             case NEW_SONGS -> "/weapi/personalized/newsong";
             default -> throw invalid();
         };
-        String csrf=http.csrf(request);
         Map<String,Object> parameters=new LinkedHashMap<>();
-        parameters.put("csrf_token",csrf);
         if(query.view()==View.PERSONAL_RADIO || query.view()==View.NEW_SONGS) parameters.put("limit",20);
-        var root=success(http.json(URI.create("https://music.163.com"+path+"?csrf_token="+encode(csrf)),NeteaseWeapi.form(parameters),request),200,http.stage());
+        var root=success(http.neteaseRead(path,parameters,request),200,http.stage());
         Object raw=switch(query.view()) {
             case DAILY -> root.get("data") instanceof Map<?,?> data ? data.get("dailySongs") : root.get("recommend");
             case PERSONAL_RADIO -> root.get("data");
@@ -311,9 +306,8 @@ public final class CatalogClient {
         return List.copyOf(items);
     }
     private Page neteaseAlbums(Query query,CatalogHttp http,RequestScope request) throws IOException {
-        String csrf=http.csrf(request);
-        var root=success(http.json(URI.create("https://music.163.com/weapi/album/sublist?csrf_token="+encode(csrf)),
-                NeteaseWeapi.form(Map.of("limit",20,"offset",(query.page()-1)*20,"total",true,"csrf_token",csrf)),request),200,http.stage());
+        var root=success(http.neteaseRead("/weapi/album/sublist",
+                Map.of("limit",20,"offset",(query.page()-1)*20,"total",true),request),200,http.stage());
         if(!root.containsKey("data")) throw invalid();
         var rows=bounded(arrayOrEmpty(root.get("data")),1000);
         var items=new ArrayList<Item>();var seen=new HashSet<Long>();
@@ -345,19 +339,32 @@ public final class CatalogClient {
     private CollectionContents neteaseAlbumContents(Query query,CatalogHttp http,RequestScope request,boolean full) throws IOException {
         var root=neteaseAlbum(query.folder(),http,request);var album=object(root.get("album"));
         var songs=bounded(array(root.get("songs")),10000);
-        var items=new ArrayList<Item>();var seen=new HashSet<Long>();
+        var items=new ArrayList<Item>();var missing=new ArrayList<Long>();var seen=new HashSet<Long>();
         int offset=(query.page()-1)*20;
         for(int index=0;index<songs.size();index++) {
             request.check();var song=object(songs.get(index));
-            if(!seen.add(id(song.get("id"))))throw invalid();
+            long songId=id(song.get("id"));
+            if(!seen.add(songId))throw invalid();
             if(!full && (index<offset || index>=offset+20))continue;
             Item item=neteaseSong(song);
-            URI cover=item.cover()==null?firstCover(AccountPlatform.NETEASE,album,"picUrl","coverImgUrl"):item.cover();
-            items.add(new Item(item.kind(),item.target(),item.title(),item.subtitle(),item.count(),item.enabled(),cover));
+            if(!item.enabled())missing.add(songId);
+            items.add(item);
         }
         long declared=optionalNumber(alias(album,"size","songCount"),songs.size());
         // Do not submit a silently truncated album as a complete queue.
         if(declared>songs.size())throw invalid();
+        // The album endpoint can report st=-1 for songs with valid standalone metadata.
+        var details=neteaseDetails(missing,http,request);
+        URI albumCover=firstCover(AccountPlatform.NETEASE,album,"picUrl","coverImgUrl");
+        for(int index=0;index<items.size();index++) {
+            request.check();
+            Item inline=items.get(index);
+            var detail=inline.enabled()?null:details.get(Long.parseLong(inline.target()));
+            Item item=detail==null?inline:neteaseSong(detail);
+            URI cover=item.cover()!=null?item.cover():inline.cover()!=null?inline.cover():albumCover;
+            if(item!=inline || cover!=inline.cover())
+                items.set(index,new Item(item.kind(),item.target(),item.title(),item.subtitle(),item.count(),item.enabled(),cover));
+        }
         return new CollectionContents(display(album.get("name")),items,songs.size());
     }
     private CollectionContents neteaseFolder(Query query,CatalogHttp http,RequestScope request,boolean full) throws IOException {

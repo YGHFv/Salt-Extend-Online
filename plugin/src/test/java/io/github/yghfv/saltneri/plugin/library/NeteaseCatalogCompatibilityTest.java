@@ -19,7 +19,7 @@ public final class NeteaseCatalogCompatibilityTest {
         return "{\"id\":"+id+",\"name\":\"Song\",\"fee\":0,\"dt\":120000,\"ar\":[{\"name\":\"Artist\"}],\"al\":{\"picUrl\":\""+picture+"\"}}";
     }
     public static void main(String[] args) throws Exception {
-        personal(); collectionTransport(); albums(); inline(); radar(); artwork(); revoke();
+        personal(); collectionTransport(); albums(); albumSongStatus(); inline(); radar(); artwork(); revoke();
         System.out.println("PASS: "+checks+" NetEase collected albums/partial creator/labels/paging/radar duplicate alg/inline metadata/artwork-only recovery and revocation checks; fake HTTP only");
     }
     private static void collectionTransport() throws Exception {
@@ -37,6 +37,10 @@ public final class NeteaseCatalogCompatibilityTest {
             check(client.load(new Query(AccountPlatform.NETEASE,View.MINE,0,1),request).items().size()==2);
             check(client.load(new Query(AccountPlatform.NETEASE,View.ALBUMS,0,1),request).items().getFirst().target().equals("albums/10"));
             check(client.load(new Query(AccountPlatform.NETEASE,View.SAVED,0,1),request).items().getFirst().target().equals("12"));
+            check(client.load(new Query(AccountPlatform.NETEASE,View.SEARCH,0,1,0,"fixture"),request).items().size()==3);
+            check(fixture.requests.stream().noneMatch(r->r.getURL().getPath().equals("/")));
+            check(fixture.requests.stream().filter(r->"csrf_token=".equals(r.getURL().getQuery()))
+                    .filter(r->r.getRequestProperty("Cookie").contains("MUSIC_U")).count()==4);
             var detail=new Query(AccountPlatform.NETEASE,View.FOLDER,10,1,0,"",false,Sort.DEFAULT,"albums/10");
             check(client.load(detail,request).title().equals("Album"));
             fails(()->CatalogHttp.openPinned(URI.create("https://music.163.com/weapi/album/subscribe"),new byte[]{42}));
@@ -127,6 +131,34 @@ public final class NeteaseCatalogCompatibilityTest {
             check(overfilled.items().size()==20 && overfilled.hasMore() && overfilled.totalPages()==0);
             f.personal="{\"code\":200,\"count\":21,\"playlist\":[{\"id\":21,\"name\":\"Last\"}]}";
             var last=f.load(new Query(AccountPlatform.NETEASE,View.MINE,0,2),account);check(!last.hasMore() && last.totalPages()==2);
+        } finally {account.retire();}
+    }
+    private static void albumSongStatus() throws Exception {
+        var account=account(AccountPlatform.NETEASE);
+        var fixture=new Fixture();
+        fixture.album="""
+                {"code":200,"album":{"id":10,"name":"Album","size":3,"picUrl":"https://p2.music.126.net/fixture.jpg"},
+                 "songs":[
+                   {"id":1,"name":"Inline album song","fee":0,"st":-1,"dt":120000,"ar":[]},
+                   {"id":2,"name":"Unavailable song","fee":0,"st":-1,"dt":120000,"ar":[]},
+                   {"id":3,"name":"Playable inline song","fee":0,"st":0,"dt":120000,"ar":[]}]}
+                """;
+        fixture.songs="""
+                {"code":200,"songs":[
+                   {"id":2,"name":"Unavailable song","fee":0,"status":-1,"duration":120000,"artists":[]},
+                   {"id":1,"name":"Recovered song","fee":0,"status":0,"duration":120000,"artists":[]}]}
+                """;
+        var query=new Query(AccountPlatform.NETEASE,View.FOLDER,10,1,0,"",false,Sort.DEFAULT,"albums/10");
+        try(var request=new RequestScope(()->true)) {
+            var client=new CatalogClient(account,CLOCK,fixture);
+            var page=client.load(query,request);
+            check(page.totalCount()==3 && page.items().stream().map(Item::target).toList().equals(List.of("1","2","3")));
+            check(page.items().getFirst().enabled() && page.items().getFirst().title().equals("Recovered song")
+                    && COVER.equals(page.items().getFirst().cover()));
+            check(!page.items().get(1).enabled() && page.items().getLast().enabled());
+            check(fixture.requests.getLast().getURL().getQuery().equals("ids=%5B1%2C2%5D"));
+            var all=client.loadAll(query,request);
+            check(all.items().equals(page.items()));
         } finally {account.retire();}
     }
     private static void inline() throws Exception {

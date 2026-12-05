@@ -6,7 +6,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.Map;
 import static io.github.yghfv.saltneri.plugin.library.CatalogFailure.*;
@@ -83,12 +86,24 @@ public final class CatalogHttp implements AutoCloseable {
         } catch (IOException error) { throw CatalogFailure.wrap(stage, Reason.AUTH, error); }
         check(request); if(sessions!=null) sessions.store(this,request,true);
     }
-    public String csrf(RequestScope request) throws IOException {
+    Map<String,Object> neteaseRead(String path, Map<String,Object> parameters, RequestScope request) throws IOException {
+        if (platform != AccountPlatform.NETEASE || !path.startsWith("/weapi/") || !PinnedHttpsConnection.isNeteaseCatalogPostPath(path))
+            throw CatalogFailure.of(Stage.UNKNOWN, Reason.POLICY);
         check(request);
-        URI home = URI.create("https://music.163.com/"); String csrf = cookies.value(home, "__csrf");
-        // NeriPlayer preheats authenticated WEAPI sessions only; public reads allow an empty token.
-        if (account == null || !csrf.isEmpty()) return csrf;
+        URI endpoint = URI.create("https://music.163.com" + path);
+        // Verified NetEase read requests also accept an empty token when the service does not issue a cookie.
+        String csrf = cookies.value(endpoint, "__csrf");
+        var payload = new LinkedHashMap<>(parameters);
+        payload.put("csrf_token", csrf);
+        return json(URI.create(endpoint + "?csrf_token=" + URLEncoder.encode(csrf, StandardCharsets.UTF_8)),
+                NeteaseWeapi.form(payload), request);
+    }
+    String requireNeteaseWriteCsrf(RequestScope request) throws IOException {
+        check(request);
         stage = Stage.NET_CSRF;
+        URI home = URI.create("https://music.163.com/"); String csrf = cookies.value(home, "__csrf");
+        if (account == null) throw CatalogFailure.of(Stage.NET_CSRF, Reason.LOGIN_REQUIRED);
+        if (!csrf.isEmpty()) return csrf;
         check(request); HttpURLConnection connection = open(home, null); request.attach(connection);
         try {
             configure(connection, home, null); int status = connection.getResponseCode();

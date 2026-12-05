@@ -52,6 +52,7 @@ public final class PlatformPlaylistContractTest {
             Object payload;int status=200;
             switch(platform) {
                 case NETEASE -> payload=switch(uri.getPath()) {
+                    case "/" -> "<html></html>";
                     case "/weapi/w/nuser/account/get" -> Map.of("code",200,"account",Map.of("id",42),"profile",Map.of("userId",42));
                     case "/weapi/user/playlist" -> Map.of("code",200,"more",false,"playlist",List.of(
                             Map.of("id",10,"name","Writable","creator",Map.of("userId",wrongOwner?99:42)),
@@ -157,6 +158,26 @@ public final class PlatformPlaylistContractTest {
         while(!condition.getAsBoolean() && System.nanoTime()<end)Thread.sleep(10);
         check(condition.getAsBoolean());
     }
+    private static void neteaseMissingCsrf() throws Exception {
+        var fixture=new Fixture();
+        var gateway=new PlatformPlaylistGateway(fixture,CLOCK);
+        var jar=new ScopedCookies(AccountPlatform.NETEASE,CLOCK);
+        jar.accept(AccountPlatform.NETEASE.accountUri(),List.of("MUSIC_U=SECRET; Path=/; Secure"));
+        var account=new AccountCredentials(AccountPlatform.NETEASE,"42",jar.snapshot(),CLOCK);
+        try(var request=new RequestScope(()->true)) {
+            var choice=gateway.choices(account,request).getFirst();
+            check(fixture.responses.getLast().getURL().getQuery().equals("csrf_token="));
+            check(fixture.responses.stream().noneMatch(r->r.getURL().getPath().equals("/")));
+            var track=new Item(Kind.TRACK,"123","Song","Artist",120000,true);
+            try {
+                gateway.add(account,track,choice,request);
+                throw new AssertionError("Expected CSRF rejection");
+            } catch(CatalogFailure failure) {
+                check(failure.stage()==CatalogFailure.Stage.NET_CSRF && failure.reason()==CatalogFailure.Reason.CSRF);
+            }
+            check(fixture.writeCalls==0 && fixture.responses.getLast().getURL().getPath().equals("/"));
+        } finally {account.retire();}
+    }
     private static void controller() throws Exception {
         var account=account(AccountPlatform.NETEASE);var selected=new AtomicReference<>(account);var current=new AtomicBoolean(true);
         var membership=new AtomicInteger();var writes=new AtomicInteger();var notifications=new CopyOnWriteArrayList<String>();var changed=new AtomicInteger();
@@ -190,7 +211,7 @@ public final class PlatformPlaylistContractTest {
         } finally {account.retire();}
     }
     public static void main(String[] args) throws Exception {
-        adapters();controller();
+        adapters();neteaseMissingCsrf();controller();
         System.out.println("PASS: "+checks+" five-platform writable ownership/membership/duplicate guard/write/rejection/CSRF/token isolation/cache/revocation contracts; fixture traffic only");
     }
 }

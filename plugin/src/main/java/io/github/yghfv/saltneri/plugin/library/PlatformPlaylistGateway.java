@@ -38,10 +38,10 @@ public final class PlatformPlaylistGateway implements PlatformPlaylistController
         switch(account.platform()) {
             case NETEASE -> {
                 try(var http=new CatalogHttp(AccountPlatform.NETEASE,account,clock,(u,b)->opener.open(AccountPlatform.NETEASE,u,b),sessions)) {
-                    http.verify(request);String csrf=http.csrf(request);
+                    http.verify(request);
                     for(int offset=0;offset<10000;offset+=20) {
-                        var root=http.json(URI.create("https://music.163.com/weapi/user/playlist?csrf_token="+encode(csrf)),
-                                NeteaseWeapi.form(Map.of("uid",account.userId(),"offset",offset,"limit",20,"includeVideo",true)),request);
+                        var root=http.neteaseRead("/weapi/user/playlist",
+                                Map.of("uid",account.userId(),"offset",offset,"limit",20,"includeVideo",true),request);
                         success(root,200);var rows=array(root.getOrDefault("playlist",root.get("playlists")));
                         for(Object value:rows) {
                             var row=object(value);long owner=number(row.get("userId"),0);
@@ -216,7 +216,7 @@ public final class PlatformPlaylistGateway implements PlatformPlaylistController
     private KugouHttp kugou(){return new KugouHttp(u->opener.open(AccountPlatform.KUGOU,u,null));}
     private void netWrite(AccountCredentials account,String path,Map<String,Object> values,RequestScope request) throws IOException {
         try(var http=new CatalogHttp(AccountPlatform.NETEASE,account,clock,(u,b)->opener.open(AccountPlatform.NETEASE,u,b),sessions)) {
-            http.verify(request);String csrf=http.csrf(request);var payload=new LinkedHashMap<String,Object>(values);payload.put("csrf_token",csrf);
+            http.verify(request);String csrf=http.requireNeteaseWriteCsrf(request);var payload=new LinkedHashMap<String,Object>(values);payload.put("csrf_token",csrf);
             URI uri=URI.create("https://music.163.com"+path+"?csrf_token="+encode(csrf));
             success(post(account,uri,NeteaseWeapi.form(payload),Map.of("Cookie",http.cookieHeader(uri,request)),request),200);
         }

@@ -56,7 +56,7 @@ public final class CatalogContractTest {
         String created = "{\"code\":0,\"data\":{\"count\":30,\"list\":[{\"id\":20,\"mid\":42,\"title\":\"Favorites\",\"media_count\":5},{\"season_id\":30,\"name\":\"Collection\",\"type\":21}]}}";
         String resources = "{\"code\":0,\"data\":{\"info\":{\"id\":20,\"title\":\"Favorites\"},\"has_more\":true,\"medias\":[{\"id\":1,\"type\":2,\"bvid\":\"BV17x411w7KC\",\"title\":\"Video\",\"duration\":60},{\"id\":2,\"type\":2,\"title\":\"Deleted\",\"duration\":0}]}}";
         String collection = "{\"code\":0,\"data\":{\"meta\":{\"season_id\":30,\"mid\":99,\"name\":\"Collection\",\"total\":21},\"page\":{\"total\":21},\"archives\":[{\"aid\":1,\"bvid\":\"BV17x411w7KC\",\"title\":\"Video\",\"duration\":60,\"pic\":\"//i0.hdslb.com/fixture.jpg\"},{\"aid\":2,\"title\":\"Deleted\",\"duration\":0}]}}";
-        String identity = "42"; boolean csrf = true, preheated;
+        String identity = "42"; boolean issueCsrfOnVerify, verified;
         String nextCreated;
         String search = "{\"code\":0,\"data\":{\"page\":1,\"pagesize\":20,\"numResults\":21,\"numPages\":2,\"result\":["
                 + "{\"type\":\"video\",\"bvid\":\"BV17x411w7KC\",\"title\":\"A <em class=\\\"keyword\\\">song</em> &amp; music\",\"author\":\"Artist\",\"duration\":\"04:16\",\"pic\":\"//i0.hdslb.com/song.jpg\"},"
@@ -83,10 +83,14 @@ public final class CatalogContractTest {
             };
             if (uri.getPath().endsWith("/collected/list") && uri.getQuery().contains("pn=2") && nextCreated != null) json = nextCreated;
             if (uri.getPath().endsWith("/seasons_archives_list") && uri.getQuery().contains("page_size=1&")) json = collectionArtwork;
-            if (uri.getPath().equals("/") && csrf) preheated=true;
-            if (uri.getPath().startsWith("/weapi/") && !uri.getPath().contains("account/get")) { check(form != null); check(uri.getRawQuery().equals("csrf_token="+(preheated ? "fixture_csrf" : ""))); }
+            List<String> cookies = List.of();
+            if (uri.getPath().equals("/weapi/w/nuser/account/get") && issueCsrfOnVerify) {
+                verified = true;
+                cookies = List.of("__csrf=fixture_csrf; Path=/weapi; Secure");
+            }
+            if (uri.getPath().startsWith("/weapi/") && !uri.getPath().contains("account/get")) { check(form != null); check(uri.getRawQuery().equals("csrf_token="+(verified ? "fixture_csrf" : ""))); }
             if (uri.getPath().equals("/weapi/cloudsearch/get/web")) searchForm = form.clone();
-            Response response = new Response(uri, json, uri.getPath().equals("/") && csrf ? List.of("__csrf=fixture_csrf; Path=/; Secure") : List.of());
+            Response response = new Response(uri, json, cookies);
             if (uri.getPath().equals(statusPath)) response.status = status;
             if (uri.getPath().equals(htmlPath)) response.contentType = "text/html";
             requests.add(response); return response;
@@ -121,14 +125,6 @@ public final class CatalogContractTest {
             safeFailure(() -> new Fixture().load(new Query(platform, View.MINE, 0, 1), null),
                     platform == AccountPlatform.BILIBILI ? Stage.BILI_CREATED : Stage.NET_PLAYLISTS, Reason.LOGIN_REQUIRED, null);
         }
-        Fixture missingCsrf = new Fixture(); missingCsrf.csrf = false;
-        check(missingCsrf.load(new Query(AccountPlatform.NETEASE, View.DISCOVER, 0, 1), null).items().size()==1 && missingCsrf.requests.size()==1);
-        AccountCredentials csrfAccount=account(AccountPlatform.NETEASE);
-        try {
-            Fixture authenticated=new Fixture(); authenticated.csrf=false;
-            safeFailure(()->authenticated.load(new Query(AccountPlatform.NETEASE,View.SEARCH,0,1,0,"music"),csrfAccount),Stage.NET_CSRF,Reason.CSRF,null);
-            check(authenticated.requests.size()==2 && authenticated.requests.stream().noneMatch(r->r.getURL().getPath().contains("cloudsearch")));
-        } finally { csrfAccount.retire(); }
         AccountCredentials bili = account(AccountPlatform.BILIBILI);
         try {
             Fixture results = new Fixture();
@@ -338,10 +334,12 @@ public final class CatalogContractTest {
         check(!fixture.load(second,null).hasMore());
         AccountCredentials account = account(AccountPlatform.NETEASE);
         try {
-            Fixture signed = new Fixture(); var page = signed.load(first,account);
+            Fixture signed = new Fixture(); signed.issueCsrfOnVerify = true;
+            var page = signed.load(first,account);
             check(page.items().get(1).enabled() && !page.items().get(2).enabled());
             check(signed.requests.getFirst().getURL().getPath().equals("/weapi/w/nuser/account/get"));
             check(signed.requests.getLast().getRequestProperty("Cookie").contains("COOKIE_SECRET"));
+            check(signed.requests.size()==2 && signed.requests.getLast().getRequestProperty("Cookie").contains("__csrf="));
             signed.identity="43"; safeFailure(()->signed.load(first,account),Stage.NET_VERIFY,Reason.AUTH,null);
             account.retire(); fails(()->signed.load(first,account));
         } finally { account.retire(); }
