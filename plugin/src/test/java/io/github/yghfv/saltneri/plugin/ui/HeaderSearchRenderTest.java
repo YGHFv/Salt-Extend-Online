@@ -178,6 +178,8 @@ public final class HeaderSearchRenderTest {
             library.pageLimit(20); // This search fixture asserts the legacy two-page protocol explicitly.
             NativeDesk desk=new NativeDesk(library,player,p->login.get(),(p,action)->{
                 lastAction.set(action);
+                if(action==NativeDesk.Action.LOGIN) login.set(new AccountLoginController.Snapshot(AccountLoginController.Phase.WAITING_SCAN,
+                        "Fixture login",URI.create("https://example.invalid/fixture-qr"),""));
                 if(action==NativeDesk.Action.WEB_LOGIN) login.set(new AccountLoginController.Snapshot(AccountLoginController.Phase.WEB_LOGIN,"Official web login fixture",null,""));
                 if(action==NativeDesk.Action.CANCEL_LOGIN) login.set(new AccountLoginController.Snapshot(AccountLoginController.Phase.IDLE,"",null,""));
                 if(action==NativeDesk.Action.ARM) armed.set(true);
@@ -223,6 +225,28 @@ public final class HeaderSearchRenderTest {
                             login.set(signedIn("replacement-"+width)); render(scene);
                             click(scene,"\u8d26\u53f7\u83dc\u5355"); click(scene,"\u9000\u51fa\u767b\u5f55");
                             check(lastAction.get()==NativeDesk.Action.LOGOUT && find(scene,"\u767b\u5f55\u8d26\u53f7",null)!=null);
+                            for(var failedPhase:List.of(AccountLoginController.Phase.ERROR,AccountLoginController.Phase.EXPIRED,
+                                    AccountLoginController.Phase.VERIFICATION_REQUIRED)) {
+                                login.set(new AccountLoginController.Snapshot(failedPhase,"BILI_CREATE/NETWORK",null,""));
+                                lastAction.set(null);render(scene);
+                                check(lastAction.get()==null && find(scene,"BILI_CREATE/NETWORK",null)!=null);
+                                check(find(scene,"重新登录",SemanticsActions.INSTANCE.getOnClick())!=null);
+                                click(scene,"重新登录");check(lastAction.get()==NativeDesk.Action.LOGIN);
+                                check(login.get().phase()==AccountLoginController.Phase.WAITING_SCAN);
+                                check(find(scene,"BILI_CREATE/NETWORK",null)==null);
+                                click(scene,"\u53d6\u6d88\u5f85\u786e\u8ba4\u767b\u5f55");
+                                check(lastAction.get()==NativeDesk.Action.CANCEL_LOGIN);
+                                login.set(new AccountLoginController.Snapshot(failedPhase,"BILI_CREATE/NETWORK",null,""));render(scene);
+                                click(scene,"\u8d26\u53f7\u83dc\u5355");
+                                var menu=find(scene,"账号操作菜单",null);check(menu!=null);
+                                var exit=find(menu,"退出登录",SemanticsActions.INSTANCE.getOnClick());check(exit!=null);
+                                check(find(menu,"重新登录",SemanticsActions.INSTANCE.getOnClick())!=null);
+                                check(Boolean.TRUE.equals(exit.getConfig().get(SemanticsActions.INSTANCE.getOnClick()).getAction().invoke()));
+                                render(scene);check(lastAction.get()==NativeDesk.Action.LOGOUT);
+                                check(find(scene,"BILI_CREATE/NETWORK",null)==null && find(scene,"重新登录",null)==null);
+                                click(scene,"\u767b\u5f55\u8d26\u53f7");check(lastAction.get()==NativeDesk.Action.LOGIN);
+                                click(scene,"\u53d6\u6d88\u5f85\u786e\u8ba4\u767b\u5f55");
+                            }
                             login.set(signedIn("search-"+width)); render(scene); queried.set(null);
                             var setText=SemanticsActions.INSTANCE.getSetText();
                             if(find(scene,null,setText)==null) click(scene,"\u641c\u7d22B\u7ad9");

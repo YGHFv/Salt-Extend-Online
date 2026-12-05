@@ -33,7 +33,39 @@ public final class AuthLifecycleContractTest {
         public byte[] unprotect(byte[] sealed)throws IOException{return crypt(sealed,false);}
         byte[] crypt(byte[] bytes,boolean encrypt)throws IOException{try{var cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");cipher.init(encrypt?1:2,new javax.crypto.spec.SecretKeySpec(key,"AES"),new javax.crypto.spec.GCMParameterSpec(128,new byte[12]));return cipher.doFinal(bytes);}catch(Exception error){throw new IOException("Fixture protection failed");}}
     };}
+    private static void failedLoginRecovery() throws Exception {
+        for(boolean clearSaved : new boolean[]{false,true}) {
+            var directory=Files.createTempDirectory("salt-bili-failed-login-");
+            var store=new EncryptedAccountStore(directory,protector(),CLOCK);
+            var saved=AuthProtocolContractTest.credentials(AccountPlatform.BILIBILI);store.save(saved,()->true);
+            var attempts=new AtomicInteger();var failedClosed=new AtomicBoolean();
+            var success=new FakeClient(null);
+            QrAuthClient failed=new QrAuthClient() {
+                public Session create(RequestScope request) throws IOException {throw AuthFailure.of(AuthFailure.Stage.BILI_CREATE,AuthFailure.Reason.NETWORK);}
+                public Poll poll(Session session,RequestScope request) {throw new AssertionError("Failed create was polled");}
+                public AccountCredentials verify(AccountCredentials account,RequestScope request) {throw new AssertionError("Unexpected restore");}
+                public void close() {failedClosed.set(true);}
+            };
+            try(var controller=new AccountLoginController(AccountPlatform.BILIBILI,()->attempts.getAndIncrement()==0?failed:success,
+                    ()->true,store,()->{},CLOCK,10)) {
+                controller.start(false);waitFor(()->controller.snapshot().phase()==AccountLoginController.Phase.ERROR);
+                check(failedClosed.get() && controller.credentials()==null && controller.snapshot().qrContent()==null);
+                check(controller.snapshot().status().contains("BILI_CREATE/NETWORK"));
+                if(clearSaved) {
+                    controller.logout();check(controller.snapshot().phase()==AccountLoginController.Phase.IDLE);
+                    check(!store.hasSaved(AccountPlatform.BILIBILI));
+                    waitFor(()->!Files.exists(directory.resolve("saltneri-auth/bilibili.dpapi")));
+                    controller.restoreOnStartup(true);check(attempts.get()==1);
+                }
+                controller.start(false);waitFor(()->controller.credentials()!=null);
+                check(attempts.get()==2 && controller.credentials()==success.credential);
+                check(controller.snapshot().phase()==AccountLoginController.Phase.LOGGED_IN);
+                controller.logout();check(!success.credential.isActive());
+            } finally {saved.retire();}
+        }
+    }
     public static void main(String[] args)throws Exception{
+        failedLoginRecovery();
         var directory=Files.createTempDirectory("saltneri-auth-test-"); var store=new EncryptedAccountStore(directory,protector(),CLOCK);
         var account=AuthProtocolContractTest.credentials(AccountPlatform.BILIBILI);store.save(account,()->true);
         byte[] disk=Files.readAllBytes(directory.resolve("saltneri-auth/bilibili.dpapi"));check(!new String(disk,StandardCharsets.ISO_8859_1).contains("COOKIE_SECRET"));

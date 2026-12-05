@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.8 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.9 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -76,6 +76,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.9** 修复登录失败或过期后缺少退出及重试入口：错误页面可直接重新登录或退出登录，账号菜单在失败状态仍可打开；退出会清除模组保存的登录状态。详见 [登录失败恢复](docs/LOGIN_RECOVERY_1.0.9.md)。
 
 **1.0.8** 适配 Salt 1.20.0，修复宿主升级后原生界面反射失败、模组入口无法安装。更新侧栏、搜索、设置、右键菜单、播放队列和视频窗口绑定，保留权限检查及卸载清理。详见 [Salt 1.20.0 适配](docs/SALT_1.20.0_COMPAT_1.0.8.md)。
 

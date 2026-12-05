@@ -322,8 +322,9 @@ private fun sortVector(sort: Catalog.Sort) = when(sort) {
 @Composable
 private fun AccountHeader(ui: SaltNativeUi, platform: AccountPlatform, login: AccountLoginController.Snapshot?, action: (() -> Unit) -> Unit,
                           memory: PageMemory, narrow: Boolean, catalog: Map<String,Any>?, enabled: Boolean) {
-    var menu by remember(platform, login?.revision()) { mutableStateOf(false) }
+    var menu by remember(platform, login?.revision(), login?.phase()) { mutableStateOf(false) }
     val loggedIn = login?.phase() == AccountLoginController.Phase.LOGGED_IN
+    val accountMenu = loggedIn || loginNeedsRecovery(login)
     var png by remember(platform, login?.revision()) { mutableStateOf<ByteArray?>(null) }
     LaunchedEffect(ui, platform, login?.revision(), loggedIn) {
         if (loggedIn) while (true) { png = ui.avatar(platform, login.revision()); if (png != null) break; delay(350) }
@@ -359,16 +360,17 @@ private fun AccountHeader(ui: SaltNativeUi, platform: AccountPlatform, login: Ac
                 val content: @Composable () -> Unit = { Image(image.bitmap(),null,Modifier.requiredSize(28.dp).clip(CircleShape),contentScale=ContentScale.Crop) }
                 if(ui.nativeToolbarAvailable()) ui.toolbarButton("\u8d26\u53f7\u83dc\u5355",Modifier.semantics {contentDescription="\u8d26\u53f7\u83dc\u5355"},{menu=!menu},content,currentComposer)
                 else Box(Modifier.size(36.dp).clickable(role=Role.Button) {menu=!menu}.semantics {contentDescription="\u8d26\u53f7\u83dc\u5355"},contentAlignment=Alignment.Center) {content()}
-            } else HeaderIcon(ui, if (loggedIn) "\u8d26\u53f7\u83dc\u5355" else "\u767b\u5f55\u8d26\u53f7", HeaderGlyph.ACCOUNT) {
-                if (loggedIn) menu = !menu else action { ui.desk().action(platform, NativeDesk.Action.LOGIN) }
+            } else HeaderIcon(ui, if (accountMenu) "\u8d26\u53f7\u83dc\u5355" else "\u767b\u5f55\u8d26\u53f7", HeaderGlyph.ACCOUNT) {
+                if (accountMenu) menu = !menu else action { ui.desk().action(platform, NativeDesk.Action.LOGIN) }
             }
-            if (menu && loggedIn) Popup(alignment = Alignment.TopEnd, offset = IntOffset(0, menuOffset), onDismissRequest = { menu = false },
+            if (menu && accountMenu) Popup(alignment = Alignment.TopEnd, offset = IntOffset(0, menuOffset), onDismissRequest = { menu = false },
                 properties = PopupProperties(focusable = true)) {
-                Column(Modifier.width(200.dp).background(Color(palette.pageBackground().toULong()).copy(alpha = 1f), palette.shape())
+                Column(Modifier.semantics {contentDescription="账号操作菜单"}.width(200.dp).background(Color(palette.pageBackground().toULong()).copy(alpha = 1f), palette.shape())
                     .border(1.dp, Color(palette.secondary().toULong()).copy(alpha = 0.3f), palette.shape()).padding(8.dp)) {
-                    val nickname = login.profile().name()
+                    val nickname = if(loggedIn) login?.profile()?.name().orEmpty() else ""
                     if (nickname.isNotEmpty()) NativeText(ui, nickname, modifier = Modifier.padding(8.dp))
-                    NativeRow(ui, "\u5207\u6362\u8d26\u6237", click = { menu = false; action { ui.desk().action(platform, NativeDesk.Action.SWITCH_ACCOUNT) } }) { AccountMenuIcon(ui,false) }
+                    if(loggedIn) NativeRow(ui, "\u5207\u6362\u8d26\u6237", click = { menu = false; action { ui.desk().action(platform, NativeDesk.Action.SWITCH_ACCOUNT) } }) { AccountMenuIcon(ui,false) }
+                    else NativeRow(ui, "重新登录", click = { menu = false; action { ui.desk().action(platform, NativeDesk.Action.LOGIN) } })
                     if(platform==AccountPlatform.NETEASE || platform==AccountPlatform.QQMUSIC) NativeRow(ui,"填写 Cookie 登录",click={menu=false;memory.cookieLogin=true})
                     NativeRow(ui, "\u9000\u51fa\u767b\u5f55", click = { menu = false; action { ui.desk().action(platform, NativeDesk.Action.LOGOUT) } }) { AccountMenuIcon(ui,true) }
                 }
@@ -376,6 +378,9 @@ private fun AccountHeader(ui: SaltNativeUi, platform: AccountPlatform, login: Ac
         }
     }
 }
+
+private fun loginNeedsRecovery(login: AccountLoginController.Snapshot?) = login?.phase() in listOf(
+    AccountLoginController.Phase.ERROR, AccountLoginController.Phase.EXPIRED, AccountLoginController.Phase.VERIFICATION_REQUIRED)
 
 private fun TextFieldState.replace(text: String) { edit { replace(0,length,text) } }
 
@@ -730,6 +735,9 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                         if (login?.phase()?.name in listOf("CREATING", "WAITING_SCAN", "WAITING_CONFIRMATION", "VERIFICATION_REQUIRED", "WEB_LOGIN", "COOKIE_LOGIN", "EXPIRED", "ERROR")) {
                             NativeText(ui, login?.status() ?: "", modifier = Modifier.padding(8.dp))
                         }
+                        if(loginNeedsRecovery(login)) NativeButtons(ui,listOf(
+                            NativeButton("重新登录") {action {ui.desk().action(platform,NativeDesk.Action.LOGIN)}},
+                            NativeButton("退出登录") {action {ui.desk().action(platform,NativeDesk.Action.LOGOUT)}}))
                         if (platform == AccountPlatform.APPLEMUSIC || platform == AccountPlatform.QQMUSIC || platform == AccountPlatform.NETEASE && login?.phase()?.name in listOf("VERIFICATION_REQUIRED", "ERROR", "EXPIRED")) {
                             NativeRow(ui, "\u5b98\u65b9\u7f51\u9875\u767b\u5f55", click = { action { ui.desk().action(platform, NativeDesk.Action.WEB_LOGIN) } })
                         }
