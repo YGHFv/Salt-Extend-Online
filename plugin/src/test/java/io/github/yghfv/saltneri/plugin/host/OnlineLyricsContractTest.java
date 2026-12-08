@@ -16,28 +16,29 @@ public final class OnlineLyricsContractTest {
         var extension=new OnlineLyricsExtension(); var active=new AtomicBoolean(true); var calls=new AtomicInteger();
         String text=NeteaseLyricsText.convert(NeteaseLyricsContractTest.fixture());
         var nativeItem=item("saltneri:fixture","saltneri://media/fixture");
-        check(extension.onBeforeLoadLyrics(nativeItem)==null);
-        check(extension.onBeforeLoadLyrics(item("local","C:\\Music\\fixture.flac"))==null);
+        check(extension.onAfterLoadLyrics(nativeItem)==null);
+        check(extension.onAfterLoadLyrics(item("local","C:\\Music\\fixture.flac"))==null);
         try(var binding=OnlineLyrics.bind(nativeItem.getId(),nativeItem.getPath(),active::get,r->{calls.incrementAndGet();return text;})) {
             check(calls.get()==0);
-            check(extension.onBeforeLoadLyrics(item(nativeItem.getId(),"wrong"))==null && calls.get()==0);
-            check(extension.onBeforeLoadLyrics(nativeItem).equals(text));
-            check(extension.onBeforeLoadLyrics(nativeItem).equals(text) && calls.get()==1);
-            binding.path("new-cover.flac"); check(extension.onBeforeLoadLyrics(item(nativeItem.getId(),"new-cover.flac")).equals(text));
+            check(extension.onBeforeLoadLyrics(nativeItem)==null && calls.get()==0);
+            check(extension.onAfterLoadLyrics(item(nativeItem.getId(),"wrong"))==null && calls.get()==0);
+            check(extension.onAfterLoadLyrics(nativeItem).equals(text));
+            check(extension.onAfterLoadLyrics(nativeItem).equals(text) && calls.get()==1);
+            binding.path("new-cover.flac"); check(extension.onAfterLoadLyrics(item(nativeItem.getId(),"new-cover.flac")).equals(text));
             var parse=Class.forName("androidx.compose.ui.\u068a").getMethod("\u037f",String.class);
-            var doc=parse.invoke(null,extension.onBeforeLoadLyrics(nativeItem));
+            var doc=parse.invoke(null,extension.onAfterLoadLyrics(nativeItem));
             var lines=(List<?>)doc.getClass().getMethod("\u0528").invoke(doc);
             check(lines.size()==2);
             Object first=lines.getFirst(); String rendered=first.toString();
             check(rendered.contains("startTime=1000") && rendered.contains("endTime=2500") && rendered.contains("pureMainText='OneTwo'"));
             check(rendered.contains("pureSubText=Translation"));
             check(rendered.contains("endTime=1400, text=One") && rendered.contains("startTime=1600, endTime=2500, text=Two"));
-            active.set(false); check(extension.onBeforeLoadLyrics(nativeItem)==null);
+            active.set(false); check(extension.onAfterLoadLyrics(nativeItem)==null);
         }
-        active.set(true); check(extension.onBeforeLoadLyrics(nativeItem)==null);
+        active.set(true); check(extension.onAfterLoadLyrics(nativeItem)==null);
         String qrc=io.github.yghfv.saltneri.plugin.qqmusic.QqMusicLyricsContractTest.nativeFixture();
         try(var qq=OnlineLyrics.bind("saltneri:qq-qrc","qq-qrc",active::get,r->qrc)) {
-            String supplied=extension.onBeforeLoadLyrics(item("saltneri:qq-qrc","qq-qrc"));
+            String supplied=extension.onAfterLoadLyrics(item("saltneri:qq-qrc","qq-qrc"));
             check(supplied.equals(qrc));
             var parse=Class.forName("androidx.compose.ui.\u068a").getMethod("\u037f",String.class);
             var document=parse.invoke(null,supplied);
@@ -54,7 +55,7 @@ public final class OnlineLyricsContractTest {
             r.check(); return text;
         });
         try(var worker=Executors.newSingleThreadExecutor()) {
-            var pending=worker.submit(()->extension.onBeforeLoadLyrics(item("saltneri:late","late")));
+            var pending=worker.submit(()->extension.onAfterLoadLyrics(item("saltneri:late","late")));
             check(started.await(3,TimeUnit.SECONDS)); binding.close(); release.countDown();
             check(pending.get(3,TimeUnit.SECONDS)==null && OnlineLyrics.load("saltneri:late","late")==null);
         } finally { release.countDown(); binding.close(); }

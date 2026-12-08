@@ -23,6 +23,8 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
     private long generation;
     private Failure pending;
     private String failedId;
+    private String watchedId;
+    private long healthySince;
     private int retries,skips;
     private boolean enabled=true;
     private volatile boolean closed;
@@ -36,6 +38,16 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
             MethodHook start=new MethodHook() {
                 @Override public void before(MethodHookParam call) {if(!internal.get()) cancel(true);}
             };
+            MethodHook nativeStart=new MethodHook() {
+                @Override public void before(MethodHookParam call) {if(!internal.get()) cancel(true,false);}
+            };
+            MethodHook nativePlay=new MethodHook() {
+                @Override public void before(MethodHookParam call) {
+                    if(!internal.get()) synchronized(AutomaticPlaybackRecovery.this) {
+                        String watched=watchedId;cancel(true,false);watchedId=watched;
+                    }
+                }
+            };
             String controller="com.xuncorp.voxzen.service.PlaybackController";
             for(String name:List.of("pause","stop","releaseAudioEngine","clearPlaybackQueue"))
                 hooks.add(installer.install(controller,name,List.of(),cancel));
@@ -48,11 +60,13 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
             hooks.add(installer.install(controller,"seekToQueued",List.of("long"),cancel));
             for(String name:List.of("\u07ff","\u0860","\u0861"))
                 hooks.add(installer.install(Salt1193EngineLink.PLAYER,name,List.of(),cancel));
-            hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u0588",List.of("kotlin.coroutines.Continuation"),cancel));
-            for(String name:List.of("\u07fe","\u0862","\u0863"))
-                hooks.add(installer.install(Salt1193EngineLink.PLAYER,name,List.of(),start));
+            // releaseAndAwait is a suspend method: Salt's ordinary-method resolver rejects it.
+            // The synchronous release/stop commands above already invalidate recovery.
+            hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u07fe",List.of(),nativePlay));
+            for(String name:List.of("\u0862","\u0863"))
+                hooks.add(installer.install(Salt1193EngineLink.PLAYER,name,List.of(),nativeStart));
             hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u052a",List.of("long"),cancel));
-            hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u0529",List.of("com.xuncorp.pisces.PiscesMediaItem"),start));
+            hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u0529",List.of("com.xuncorp.pisces.PiscesMediaItem"),nativeStart));
         } catch(RuntimeException | LinkageError failure) {
             hooks.forEach(HookHandle::close);throw failure;
         }
@@ -61,22 +75,42 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
         });
         worker.scheduleWithFixedDelay(this::tick,250,250,java.util.concurrent.TimeUnit.MILLISECONDS);
     }
-    public synchronized long started(String id) {return enabled?generation:-1;}
+    public synchronized long started(String id) {if(enabled)watchedId=id;return enabled?generation:-1;}
     public synchronized void failed(String id,long ticket,String reason) {
         if(!closed && enabled && ticket==generation) pending=new Failure(id,ticket,reason,System.nanoTime());
     }
     public synchronized void succeeded(String id,long ticket) {
         if(ticket!=generation)return;
-        pending=null;failedId=null;retries=0;skips=0;
+        pending=null;healthySince=0;
     }
-    private synchronized void cancel(boolean enable) {generation++;enabled=enable;pending=null;failedId=null;retries=0;skips=0;}
+    private synchronized void cancel(boolean enable) {cancel(enable,true);}
+    private synchronized void cancel(boolean enable,boolean resetBudget) {
+        generation++;enabled=enable;pending=null;watchedId=null;healthySince=0;
+        // Native selection/play commands can execute asynchronously after our next/retry.
+        // Preserve the failure budget until sustained Ready playback or an explicit controller action.
+        if(resetBudget) {failedId=null;retries=0;skips=0;}
+    }
     void tick() {
         try {
             Failure failure;
-            synchronized(this) {failure=pending;}
-            if(closed || failure==null || !active.getAsBoolean()) return;
+            synchronized(this) {if(closed || !enabled)return;failure=pending;}
+            if(!active.getAsBoolean()) return;
             Selection selected=host.selection();
-            if(selected==null || !selected.id().equals(failure.id()) || !owned.test(selected.id(),selected.path())) return;
+            if(selected==null || !owned.test(selected.id(),selected.path())) return;
+            synchronized(this) {
+                if(closed || !enabled || !selected.id().equals(watchedId))return;
+                if(selected.state().equals("Ready") && !selected.error()) {
+                    if(healthySince==0)healthySince=System.nanoTime();
+                    // A handle opening successfully is not proof of sustained playback.
+                    if(System.nanoTime()-healthySince>=10_000_000_000L) {failedId=null;retries=0;skips=0;}
+                    return;
+                }
+                healthySince=0;
+                if(pending==null && selected.state().equals("Idle") && selected.error())
+                    pending=new Failure(selected.id(),generation,"NATIVE_PLAYBACK",System.nanoTime());
+                failure=pending;
+            }
+            if(failure==null || !selected.id().equals(failure.id()))return;
             if(!selected.state().equals("Idle") || !selected.error()) return;
             if(System.nanoTime()-failure.at()<750_000_000L) return;
             synchronized(this) {
@@ -94,6 +128,7 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
                         skips++;toast.accept("\u6b4c\u66f2\u64ad\u653e\u5931\u8d25\uff0c\u5df2\u8df3\u8fc7 ["+failure.reason()+"]");
                         host.next();
                     } else {
+                        enabled=false; // One terminal notice; do not rediscover the same native error forever.
                         toast.accept("\u64ad\u653e\u5931\u8d25\uff0c\u5df2\u505c\u6b62\u81ea\u52a8\u91cd\u8bd5 ["+failure.reason()+"]");
                     }
                 } finally {internal.remove();}

@@ -15,6 +15,9 @@ public final class AutomaticPlaybackRecoveryTest {
         var selection=new AtomicReference<>(selected("a","Idle",true,List.of("b","c")));
         var calls=new ArrayList<String>();var messages=new ArrayList<String>();var hooks=new HashMap<String,MethodHook>();
         var unhooks=new AtomicInteger();var installs=new AtomicInteger();
+        Class<?> targets=Class.forName("com.xuncorp.voxzen.workshop.hooks.\u052a");
+        Object resolver=targets.getField("\u037f").get(null);
+        var resolve=targets.getMethod("\u037f",String.class,String.class,List.class);
         var host=new AutomaticPlaybackRecovery.Host(){
             public AutomaticPlaybackRecovery.Selection selection(){return selection.get();}
             public void retry(){calls.add("retry");}
@@ -22,6 +25,9 @@ public final class AutomaticPlaybackRecoveryTest {
         };
         try(var recovery=new AutomaticPlaybackRecovery(host,(type,name,parameters,callback)->{
             try {
+                // Reflection alone accepts suspend/abstract commands which the real
+                // host refuses to hook, leaving recovery entirely uninstalled.
+                resolve.invoke(resolver,type,name,parameters);
                 Class<?>[] argsTypes=parameters.stream().map(p->{
                     try {return switch(p){case "long"->long.class;case "int"->int.class;case "boolean"->boolean.class;default->Class.forName(p,false,getClassLoader());};}
                     catch(ClassNotFoundException error){throw new AssertionError(error);}
@@ -58,11 +64,48 @@ public final class AutomaticPlaybackRecoveryTest {
             fail(recovery,"b","REJECTED");check(calls.size()==4 && calls.getLast().equals("next"),"Platform rejection retried");
             recovery.succeeded("b",recovery.started("b"));selection.set(selected("b","Idle",true,List.of()));
             fail(recovery,"b","REJECTED");check(calls.size()==4 && messages.size()==3,"Endless/end-of-queue skip");
+            recovery.tick();Thread.sleep(850);recovery.tick();
+            check(messages.size()==3,"Terminal native error repeatedly notified");
+            hooks.get("com.xuncorp.voxzen.service.PlaybackController.play").before(new EngineLinkContractTest.Call(null,null,null));
+            selection.set(selected("b","Ready",false,List.of("c")));
+            long ticket=recovery.started("b");recovery.succeeded("b",ticket);
+            hooks.get(Salt1193EngineLink.PLAYER+".\u07fe").before(new EngineLinkContractTest.Call(null,null,null));
+            selection.set(selected("b","Idle",true,List.of("c")));
+            recovery.tick();Thread.sleep(850);recovery.tick();
+            check(calls.size()==5 && calls.getLast().equals("retry"),"Native error after handle creation did not recover");
+            for(int i=0;i<2;i++) {
+                ticket=recovery.started("b");recovery.succeeded("b",ticket);
+                recovery.tick();Thread.sleep(850);recovery.tick();
+            }
+            check(calls.size()==7 && calls.getLast().equals("next"),"Successful handles reset repeated native-error retry budget");
         }
         check(unhooks.get()==installs.get(),"Hooks leaked");
+        skipBudget();
         System.out.println("PASS: "+checks+" automatic retry/skip, native ABI, explicit pause/stop, cancellation, revocation, local isolation and end-of-queue checks");
     }
     private static ClassLoader getClassLoader(){return AutomaticPlaybackRecoveryTest.class.getClassLoader();}
+    private static void skipBudget()throws Exception {
+        var selected=new AtomicInteger();var advances=new AtomicInteger();var notices=new AtomicInteger();
+        var hooks=new HashMap<String,MethodHook>();
+        var host=new AutomaticPlaybackRecovery.Host(){
+            public AutomaticPlaybackRecovery.Selection selection(){return selected("track"+selected.get(),"Idle",true,List.of("track"+(selected.get()+1)));}
+            public void retry(){throw new AssertionError("Rejected track retried");}
+            public void next(){advances.incrementAndGet();selected.incrementAndGet();}
+        };
+        try(var recovery=new AutomaticPlaybackRecovery(host,(type,name,parameters,callback)->{
+            hooks.put(type+"."+name,callback);return new HookHandle(){public void unhook(){}};
+        },()->true,(id,path)->true,text->notices.incrementAndGet())) {
+            for(int i=0;i<6;i++) {
+                // Selection is queued by next() and reaches the native player later,
+                // outside the recovery thread's ThreadLocal internal-call guard.
+                hooks.get(Salt1193EngineLink.PLAYER+".\u0529").before(new EngineLinkContractTest.Call(null,null,null));
+                fail(recovery,"track"+selected.get(),"REJECTED");
+            }
+            check(advances.get()==5 && notices.get()==6,"Asynchronous native commands reset continuous skip budget");
+            recovery.tick();Thread.sleep(850);recovery.tick();
+            check(advances.get()==5 && notices.get()==6,"Skip limit did not stay terminal");
+        }
+    }
     private static AutomaticPlaybackRecovery.Selection selected(String id,String state,boolean error,List<String> next) {
         return new AutomaticPlaybackRecovery.Selection(id,"owned",state,error,new NativePlaylistOrder.Plan(id,"Random",next));
     }

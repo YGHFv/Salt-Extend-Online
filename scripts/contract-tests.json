@@ -49,6 +49,8 @@
     "transport/DecodedAudioSource.java"
   ],
   "tests": [
+    {"class":"io.github.yghfv.saltneri.plugin.host.OnlineLyricsDispatchTest","baseOnly":false,"offline":false},
+    {"class":"io.github.yghfv.saltneri.plugin.transport.AudioBufferingContractTest","baseOnly":true,"offline":true},
     {"class":"io.github.yghfv.saltneri.plugin.video.VideoDiscoveryCacheTest","baseOnly":true,"offline":false},
     {"class":"io.github.yghfv.saltneri.plugin.transport.VideoLoadingContractTest","baseOnly":true,"offline":false},
     {"class":"io.github.yghfv.saltneri.plugin.diagnostics.SafeDiagnosticLogTest","baseOnly":true,"offline":true},

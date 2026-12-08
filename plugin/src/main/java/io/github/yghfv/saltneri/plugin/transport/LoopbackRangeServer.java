@@ -58,6 +58,53 @@ public final class LoopbackRangeServer implements AutoCloseable {
         return false;
     }
     private final RangeDiskCache cache=new RangeDiskCache();
+    // A small audio window has its own memory-only lock. Playback must not wait
+    // for an unrelated cache file write/eviction to release the disk monitor.
+    private record HotKey(Entry entry,ByteRange range,long revision) { }
+    private final java.util.LinkedHashMap<HotKey,byte[]> hotAudio=new java.util.LinkedHashMap<>(16,0.75f,true);
+    private long hotBytes;
+    private final java.util.concurrent.Semaphore cacheWrites=new java.util.concurrent.Semaphore(8);
+    private byte[] cachedData(Entry entry,ByteRange range) {
+        if(!streamingVideo) synchronized(hotAudio) {
+            long revision=cache.revision();
+            for(var item:hotAudio.entrySet()) {
+                HotKey key=item.getKey();
+                if(key.entry()==entry && key.revision()==revision && key.range().first()<=range.first()
+                        && key.range().last()>=range.last() && cache.limitBytes()>0)
+                    return java.util.Arrays.copyOfRange(item.getValue(),(int)(range.first()-key.range().first()),
+                            (int)(range.last()-key.range().first()+1));
+            }
+        }
+        return cache.get(entry,range);
+    }
+    private void storeData(Entry entry,ByteRange range,byte[] data,long revision,BooleanSupplier valid,boolean foreground) {
+        if(!streamingVideo) synchronized(hotAudio) {
+            long budget=Math.min(4L*1024*1024,cache.limitBytes());
+            if(!valid.getAsBoolean() || revision!=cache.revision() || data.length>budget)return;
+            HotKey key=new HotKey(entry,range,revision);
+            byte[] previous=hotAudio.put(key,data);
+            hotBytes+=data.length-(previous==null?0:previous.length);
+            while(hotBytes>budget) {
+                var oldest=hotAudio.entrySet().iterator();hotBytes-=oldest.next().getValue().length;oldest.remove();
+            }
+        }
+        if(!streamingVideo && foreground) {
+            // Bound queued byte arrays to 8 ranges; a slow disk may skip optional
+            // persistence but cannot grow the queue or delay this HTTP response.
+            if(!cacheWrites.tryAcquire())return;
+            try {cacheIo.execute(()->{try {cache.put(entry,range,data,revision,valid);}finally {cacheWrites.release();}});}
+            catch(RejectedExecutionException stopped) {cacheWrites.release();}
+        } else cache.put(entry,range,data,revision,valid);
+    }
+    private void clearHotAudio(Entry entry) {
+        synchronized(hotAudio) {
+            var iterator=hotAudio.entrySet().iterator();
+            while(iterator.hasNext()) {
+                var item=iterator.next();
+                if(entry==null || item.getKey().entry()==entry) {hotBytes-=item.getValue().length;iterator.remove();}
+            }
+        }
+    }
     public void cacheLimit(long bytes) {
         if(bytes<0 || bytes>8L*1024*1024*1024)throw new IllegalArgumentException("Invalid cache budget");
         if(deferCacheIo(()->cacheLimit(bytes)))return;
@@ -357,6 +404,7 @@ public final class LoopbackRangeServer implements AutoCloseable {
         try { onRevoke.accept(URI.create("http://127.0.0.1:" + listener.getLocalPort() + "/media/" + token)); }
         finally {
             leases.remove(token, entry);
+            clearHotAudio(entry);
             requests.forEach(request -> { if (request.entry == entry) request.close(); });
             if(!deferCacheIo(()->cache.revoke(entry)))cache.revoke(entry);
             if(entry.lease!=null)entry.lease.release();
@@ -523,7 +571,7 @@ public final class LoopbackRangeServer implements AutoCloseable {
         }
         long revision=cache.revision();
         ensureValid(entry); request.check();
-        byte[] data=cache.get(entry,range);
+        byte[] data=cachedData(entry,range);
         // Coordinate only identical ranges. A slow future chunk must not block a different host read.
         if(data==null) {
             RangeDownload download=retainDownload(entry,range);
@@ -531,10 +579,10 @@ public final class LoopbackRangeServer implements AutoCloseable {
             try {
                 locked=lockDownload(request,download,foreground);
                 ensureValid(entry); request.check();
-                data=cache.get(entry,range);
+                data=cachedData(entry,range);
                 if(data==null) {
                     data=download(request,entry,range);
-                    cache.put(entry,range,data,revision,()->valid(entry));
+                    storeData(entry,range,data,revision,()->valid(entry),foreground);
                 }
             } finally { releaseDownload(entry,range,download,locked); }
         }
@@ -569,6 +617,7 @@ public final class LoopbackRangeServer implements AutoCloseable {
 
     private void cancelReadAhead() {
         readAheadPlan=null;
+        clearHotAudio(null);
         requests.forEach(r->{if(r.speculative!=null) r.close();});
     }
 
@@ -603,7 +652,7 @@ public final class LoopbackRangeServer implements AutoCloseable {
                 ByteRange range=new ByteRange(first,Math.min(entry.length(),first+chunk)-1);
                 Request request=new Request(null); request.entry=entry; request.speculative=plan; request.speculativeRange=range;
                 requests.add(request);
-                ScheduledFuture<?> deadline=deadlines.schedule(request::close,2500,TimeUnit.MILLISECONDS);
+                ScheduledFuture<?> deadline=deadlines.schedule(request::close,streamingVideo?2500:12000,TimeUnit.MILLISECONDS);
                 try {
                     RangeDownload download=retainDownload(entry,range);
                     boolean locked=false;
@@ -611,12 +660,12 @@ public final class LoopbackRangeServer implements AutoCloseable {
                         locked=lockDownload(request,download,false);
                         if(!aheadValid(plan)) return;
                         request.check();
-                        if(cache.get(entry,range)==null) {
+                        if(cachedData(entry,range)==null) {
                             // Speculation is single-attempt and uses its own worker, not host HTTP slots.
                             byte[] data=readRange(request,entry,range);
                             request.check();
                             // Advancing one chunk retains overlapping in-flight work instead of downloading twice.
-                            cache.put(entry,range,data,plan.cacheRevision(),()->aheadRangeValid(plan,range));
+                            storeData(entry,range,data,plan.cacheRevision(),()->aheadRangeValid(plan,range),false);
                         }
                     } finally { releaseDownload(entry,range,download,locked); }
                 } finally { deadline.cancel(false); request.close(); requests.remove(request); }
@@ -640,8 +689,9 @@ public final class LoopbackRangeServer implements AutoCloseable {
             request.attach(connection);
             try {
                 connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(request.speculative==null?TIMEOUT_MILLIS:2000);
-                connection.setReadTimeout(request.speculative==null?TIMEOUT_MILLIS:2000);
+                int timeout=request.speculative!=null && streamingVideo?2000:TIMEOUT_MILLIS;
+                connection.setConnectTimeout(timeout);
+                connection.setReadTimeout(timeout);
                 connection.setUseCaches(false);
                 connection.setRequestMethod("GET");
                 // No account cookie crosses a CDN redirect, including an approved Bilibili edge.
