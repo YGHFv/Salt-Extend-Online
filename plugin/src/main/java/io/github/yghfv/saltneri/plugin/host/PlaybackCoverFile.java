@@ -82,6 +82,7 @@ public final class PlaybackCoverFile implements AutoCloseable {
         } catch(IOException | RuntimeException ignored) {return false;}
     }
     boolean knownPicture() {return !closed && picturePresent;}
+    long pictureRevision() {return pictureRevision;}
     private static byte[] picture(byte[] png) throws IOException {
         if (png == null || png.length < 24 || png.length > MAX_PNG_BYTES
                 || !java.util.Arrays.equals(java.util.Arrays.copyOf(png, 8), new byte[]{(byte)137,80,78,71,13,10,26,10})) {

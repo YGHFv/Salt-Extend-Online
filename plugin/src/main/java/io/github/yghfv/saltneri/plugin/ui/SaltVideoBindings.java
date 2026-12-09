@@ -4,6 +4,7 @@ import androidx.compose.runtime.*;
 import androidx.compose.ui.Modifier;
 import com.xuncorp.spw.workshop.api.hook.*;
 import io.github.yghfv.saltneri.plugin.auth.*;
+import io.github.yghfv.saltneri.plugin.host.AmllPlaybackSource;
 import io.github.yghfv.saltneri.plugin.host.SavedTrackStore;
 import io.github.yghfv.saltneri.plugin.net.RequestScope;
 import io.github.yghfv.saltneri.plugin.transport.*;
@@ -33,19 +34,31 @@ public final class SaltVideoBindings implements AutoCloseable {
             "long","androidx.compose.ui.\u0177","com.xuncorp.voxzen.ui.player.mini.\u05ef");
     public static final String SCREEN="androidx.compose.ui.\u0248";
     public static final List<String> SCREEN_PARAMETERS=List.of("kotlin.jvm.functions.Function0","boolean","androidx.compose.ui.\u05d4","androidx.compose.ui.Modifier");
+    static final String SHEET_SCAFFOLD="com.moriafly.salt.ui.BottomSheetScaffoldKt",
+            SHEET_SCAFFOLD_METHOD="BottomSheetScaffold-GHTll3U";
+    static final List<String> SHEET_SCAFFOLD_PARAMETERS=List.of("kotlin.jvm.functions.Function3","androidx.compose.ui.Modifier",
+            "com.moriafly.salt.ui.BottomSheetState","boolean","float","androidx.compose.ui.input.nestedscroll.NestedScrollConnection",
+            "boolean","kotlin.jvm.functions.Function3");
     public static final String FULLSCREEN="androidx.compose.ui.\u01cd";
-    public static final String FLOAT_COVER="androidx.compose.ui.\u0e87";
-    public static final List<String> FLOAT_COVER_PARAMETERS=List.of("boolean","boolean");
+    private static final String FULL_SCREEN_COVER="androidx.compose.ui.\u0aa7";
+    private static final String SHARED_TRANSITION="androidx.compose.animation.SharedTransitionScopeKt";
+    static final String SALT_ICON="com.moriafly.salt.ui.IconKt";
+    static final List<String> FULLSCREEN_ICON_PARAMETERS=List.of("androidx.compose.ui.graphics.painter.Painter",
+            "java.lang.String","androidx.compose.ui.Modifier","long");
     public static final String CONDITIONAL="com.moriafly.salt.ui.SaltThemeKt";
     public static final List<String> CONDITIONAL_PARAMETERS=List.of("boolean","kotlin.jvm.functions.Function2");
     public static final String WINDOW_FRAME="com.moriafly.salt.ui.platform.windows.WindowsSaltWindowFrameKt",WINDOW_FRAME_CALLER="com.moriafly.salt.ui.window.SaltWindowKt";
     public static final List<String> WINDOW_FRAME_PARAMETERS=List.of("androidx.compose.ui.window.FrameWindowScope","boolean",
             "com.moriafly.salt.ui.window.SaltWindowProperties","kotlin.jvm.functions.Function2","kotlin.jvm.functions.Function3");
     public static final String TRANSPORT_STATE="com.xuncorp.voxzen.ui.player.mini.\u05ef",WINDOW_PROPERTIES="com.moriafly.salt.ui.window.SaltWindowProperties";
+    // AMLL's default-priority replacement hides the native MiniPlayer on its rebuilt page.
+    private static final int TRANSPORT_PRIORITY=60;
+    private static final int VIDEO_CAPTION_PRIORITY=60;
     public record View(String id,boolean available,boolean requested,boolean loading,String message,Object player) { }
     private final MutableState<View> view=SnapshotStateKt.mutableStateOf(
             new View("",false,false,false,"",null),SnapshotStateKt.structuralEqualityPolicy());
     private final ClassLoader host;
+    private final HookRegistrar registrar;
     private final BooleanSupplier active;
     private final BiFunction<String,String,SavedTrackStore.Entry> tracks;
     private final Function<AccountPlatform,AccountCredentials> accounts;
@@ -57,11 +70,12 @@ public final class SaltVideoBindings implements AutoCloseable {
         Thread t=new Thread(r,"salt-video-resolve");t.setDaemon(true);return t;
     });
     private final List<HookHandle> hooks=new ArrayList<>();
+    private final List<HookHandle> videoCaptionHooks=new ArrayList<>();
     private static final ExecutorService RETIREMENTS=Executors.newCachedThreadPool(r->{
         Thread t=new Thread(r,"salt-video-retirement");t.setDaemon(true);return t;
     });
-    private final Set<SaltVideoSurface> surfaces=Collections.newSetFromMap(new IdentityHashMap<>());
-    private final List<CompletableFuture<Void>> surfaceRetirements=new ArrayList<>();
+    private SaltVideoSurface surface;
+    private CompletableFuture<Void> surfaceRetirement=CompletableFuture.completedFuture(null);
     private final StateFlow<?> current,progress,isPlaying,videoState;
     private final Method itemId,itemPath,progressPosition;
     private final Constructor<?> playerConstructor;
@@ -69,7 +83,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     private final Method getPlaybackSpeed,playOrPause;
     private final Field playbackController;
     private final Method captionWidth;
-    private final Method titleBar,floatCover;
+    private final Method titleBar,coverLayout;
     private final Method conditional;
     private final Field transportState;
     private final MutableState<Object> captionProperties=SnapshotStateKt.mutableStateOf(null,SnapshotStateKt.referentialEqualityPolicy());
@@ -77,6 +91,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     private final Map<Object,MutableState<Object>> transportOverrides=new ConcurrentHashMap<>();
     private volatile List<MutableState<androidx.compose.ui.geometry.Rect>> captionRegions=List.of();
     private final MutableState<Boolean> controlsVisible=SnapshotStateKt.mutableStateOf(true,SnapshotStateKt.structuralEqualityPolicy());
+    private final MutableState<Boolean> rebuiltPlayer=SnapshotStateKt.mutableStateOf(false,SnapshotStateKt.structuralEqualityPolicy());
     private final MutableState<Long> activity=SnapshotStateKt.mutableStateOf(0L,SnapshotStateKt.structuralEqualityPolicy());
     private final MutableState<java.awt.Window> controlsWindow=SnapshotStateKt.mutableStateOf(null,SnapshotStateKt.structuralEqualityPolicy());
     private java.awt.event.MouseAdapter windowObserver;
@@ -118,6 +133,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     private VideoAudioClock clock=new VideoAudioClock();
     private long loadDeadline,lastSeek,driftSince;
     private boolean loaded,nativeAvailable;
+    private boolean lastRebuiltPlayer;
     private final MutableState<Boolean> expanded=SnapshotStateKt.mutableStateOf(false,SnapshotStateKt.structuralEqualityPolicy());
     private volatile boolean videoMode;
 
@@ -151,7 +167,7 @@ public final class SaltVideoBindings implements AutoCloseable {
             BiFunction<String,String,SavedTrackStore.Entry> tracks,Function<AccountPlatform,AccountCredentials> accounts,
             Consumer<String> toast,VideoRequests requests,LoopbackRangeServer transport,Runnable playbackAction) throws Exception {
         NativeWindowCallbackRetention.capture();
-        this.host=host;this.active=active;this.tracks=tracks;this.accounts=accounts;this.toast=toast;
+        this.host=host;this.registrar=registrar;this.active=active;this.tracks=tracks;this.accounts=accounts;this.toast=toast;
         this.requests=requests;
         this.discoveries=new VideoDiscoveryCache(accounts,()->!closed && active.getAsBoolean(),
                 (target,credentials,request)->requests.discover(new MusicVideoClient.Source(target,""),credentials,request));
@@ -178,7 +194,8 @@ public final class SaltVideoBindings implements AutoCloseable {
         captionWidth=type("com.moriafly.salt.ui.window.SaltWindowInfo").getMethod("getCaptionButtonsFullWidth-D9Ej5fM");
         titleBar=type(TITLE).getMethod("\u037f",type(TITLE_PARAMETERS.get(0)),type(TITLE_PARAMETERS.get(1)),
                 type(TITLE_PARAMETERS.get(2)),Modifier.class,Composer.class,int.class,int.class);
-        floatCover=type("androidx.compose.ui.\u0aa7").getMethod("\u037f",Function0.class,boolean.class,boolean.class,boolean.class,Modifier.class,Composer.class,int.class,int.class);
+        coverLayout=type(SHARED_TRANSITION).getMethod("SharedTransitionLayout",Modifier.class,
+                kotlin.jvm.functions.Function3.class,Composer.class,int.class,int.class);
         conditional=type(CONDITIONAL).getMethod("ChangeSaltThemeIsDark",boolean.class,kotlin.jvm.functions.Function2.class,Composer.class,int.class);
         transportState=type(TRANSPORT_STATE).getDeclaredField("\u037f");transportState.setAccessible(true);
         Class<?> controller=type("com.xuncorp.voxzen.service.PlaybackController");
@@ -198,27 +215,34 @@ public final class SaltVideoBindings implements AutoCloseable {
             Class<?> content=Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltVideoContent",true,getClass().getClassLoader());
             hooks.add(registrar.replaceComposable(TITLE,"\u037f",WINDOW,TITLE_PARAMETERS,50,
                     (ComposableHook)content.getConstructor(SaltVideoBindings.class).newInstance(this)));
-            replace(registrar,CONDITIONAL,TRANSPORT,CONDITIONAL_PARAMETERS,"SaltVideoTransportContent");
+            replaceConditional(registrar,TRANSPORT,TRANSPORT_PRIORITY,"SaltVideoTransportContent");
             // This single modifier-only Box is the separate capsule backdrop; the enclosing
             // MainSurface overload also has a restart call and cannot be replaced unambiguously.
             hooks.add(registrar.replaceComposable("androidx.compose.foundation.layout.BoxKt","Box",TRANSPORT_CALLER,
                     List.of("androidx.compose.ui.Modifier"),50,content("SaltVideoBackdropContent")));
-            replace(registrar,CONDITIONAL,SCREEN,CONDITIONAL_PARAMETERS,"SaltVideoScreenContent");
+            replaceConditional(registrar,SCREEN,50,"SaltVideoScreenContent");
             hooks.add(registrar.afterComposable(SCREEN,"\u037f",TRANSPORT_CALLER,SCREEN_PARAMETERS,50,
                     content("SaltVideoScreenStateContent")));
-            // MainSurface now calls FloatPlaybackCover twice (desktop/mobile).
-            // Its inner FullScreenCover call is unique and removes the hit-test
-            // layer for both branches without touching unrelated cover instances.
-            replace(registrar,"androidx.compose.ui.\u0aa7",FLOAT_COVER,
-                    List.of("kotlin.jvm.functions.Function0","boolean","boolean","boolean","androidx.compose.ui.Modifier"),
-                    "SaltVideoFloatCoverContent");
+            // Both after hooks run at the scaffold. Our video is layered above AMLL's window page.
+            hooks.add(registrar.afterComposable(SHEET_SCAFFOLD,SHEET_SCAFFOLD_METHOD,TRANSPORT_CALLER,
+                    SHEET_SCAFFOLD_PARAMETERS,50,content("SaltVideoRebuiltScreenContent")));
+            // Leave FloatPlaybackCover's call to FullScreenCover available to AMLL.
+            // This inner layout owns the native artwork and its pointer handlers.
+            hooks.add(registrar.replaceComposable(SHARED_TRANSITION,
+                    "SharedTransitionLayout",FULL_SCREEN_COVER,List.of("androidx.compose.ui.Modifier",
+                            "kotlin.jvm.functions.Function3"),50,content("SaltVideoCoverLayoutContent")));
 
             // Replacing this call moves the native styler's remember group. Enabling or
             // updating the plugin in an existing window would install a second WndProc
             // whose predecessor can be collected. Observe after the original call instead.
             hooks.add(registrar.afterComposable(WINDOW_FRAME,"WindowsSaltWindowFrame",WINDOW_FRAME_CALLER,
                     WINDOW_FRAME_PARAMETERS,50,content("SaltVideoWindowFrameContent")));
-            replace(registrar,CONDITIONAL,WINDOW_FRAME,CONDITIONAL_PARAMETERS,"SaltVideoWindowCaptionContent");
+            hooks.add(registrar.hookMethod(WINDOW_PROPERTIES,"getCaptionButtonsVisible",List.of(),new MethodHook() {
+                @Override public void before(MethodHookParam param) {
+                    if(param.getThisObject()==captionProperties.getValue()
+                            && !windowControlsVisible(controlsWindow.getValue()))param.setResult(false);
+                }
+            }));
             // Native input must never acquire the video session lock: Windows can call back
             // while MouseInfo waits on its thread. Preserve native returns; this host's method
             // advice skips the original for setResult but loses non-default return values.
@@ -253,8 +277,30 @@ public final class SaltVideoBindings implements AutoCloseable {
         return (ComposableHook)Class.forName("io.github.yghfv.saltneri.plugin.ui."+name,true,getClass().getClassLoader())
                 .getConstructor(SaltVideoBindings.class).newInstance(this);
     }
-    private void replace(HookRegistrar registrar,String owner,String caller,List<String> parameters,String name) throws Exception {
-        hooks.add(registrar.replaceComposable(owner,owner.equals(CONDITIONAL)?"ChangeSaltThemeIsDark":"\u037f",caller,parameters,50,content(name)));
+    private void replaceConditional(HookRegistrar registrar,String caller,int priority,String name) throws Exception {
+        hooks.add(registrar.replaceComposable(CONDITIONAL,"ChangeSaltThemeIsDark",caller,CONDITIONAL_PARAMETERS,priority,content(name)));
+    }
+    synchronized void updateVideoCaptions(boolean requested) {
+        if(closed || !requested) {
+            videoCaptionHooks.forEach(HookHandle::close);
+            videoCaptionHooks.clear();
+            return;
+        }
+        if(!videoCaptionHooks.isEmpty())return;
+        // Workshop runs only the highest-priority replacement. Install these overrides for
+        // the MV session so AMLL resumes caption tinting as soon as the user returns to music.
+        try {
+            var theme=content("SaltVideoCaptionThemeContent");
+            for(String caller:List.of(TITLE,WINDOW_FRAME)) {
+                videoCaptionHooks.add(registrar.replaceComposable(CONDITIONAL,"ChangeSaltThemeIsDark",caller,
+                        CONDITIONAL_PARAMETERS,VIDEO_CAPTION_PRIORITY,theme));
+            }
+            videoCaptionHooks.add(registrar.replaceComposable(SALT_ICON,"Icon-ww6aTOc",FULLSCREEN,
+                    FULLSCREEN_ICON_PARAMETERS,VIDEO_CAPTION_PRIORITY,content("SaltVideoFullscreenIconContent")));
+        } catch(Exception | LinkageError unavailable) {
+            updateVideoCaptions(false);
+            System.err.println("Salt Extend Online: MV caption theme unavailable: "+unavailable.getMessage());
+        }
     }
     public void captionProperties(Object value){
         NativeWindowCallbackRetention.capture();
@@ -297,6 +343,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     }
     private Class<?> type(String name) throws ClassNotFoundException {return Class.forName(name,false,host);}
     public View view() {return view.getValue();}
+    public boolean rebuiltPlayerActive() {return rebuiltPlayer.getValue();}
     public boolean controlsVisible() {return controlsVisible.getValue();}
     public long activity() {return activity.getValue();}
     public void showControls() {controlsVisible.setValue(true);}
@@ -402,6 +449,11 @@ public final class SaltVideoBindings implements AutoCloseable {
         Modifier modifier=call.getArgument(3) instanceof Modifier supplied?supplied:Modifier.Companion;
         titleBar(call,modifier,composer);
     }
+    public void originalCoverLayout(UiHookCall call,Composer composer) {
+        // Forward the host's ComposableLambdaImpl with its original JVM signature.
+        try{coverLayout.invoke(null,call.getArgument(0),call.getArgument(1),composer,0,0);}
+        catch(ReflectiveOperationException failure){throw new IllegalStateException("Native floating cover layout unavailable",failure);}
+    }
     @SuppressWarnings("unchecked")
     public ProvidedValue<?>[] darkThemeValues(Composer composer) {
         try {
@@ -412,23 +464,21 @@ public final class SaltVideoBindings implements AutoCloseable {
             return new ProvidedValue<?>[]{local.provides(dark)};
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native video theme unavailable",failure);}
     }
-    public void originalFloatCover(UiHookCall call,Composer composer) {
-        try{floatCover.invoke(null,call.getArgument(0),call.getArgument(1),call.getArgument(2),call.getArgument(3),call.getArgument(4),composer,0,0);}
-        catch(ReflectiveOperationException failure){throw new IllegalStateException("Native floating cover unavailable",failure);}
-    }
     public synchronized SaltVideoSurface surface(Object renderer,java.awt.Window window,Runnable redraw) {
         if(closed || player!=renderer)return null;
         long ticket=generation;
         try {
-            surfaceRetirements.removeIf(CompletableFuture::isDone);
-            var ready=CompletableFuture.allOf(surfaceRetirements.toArray(CompletableFuture[]::new));
-            var surface=new SaltVideoSurface(renderer,window,redraw,error->surfaceFailed(renderer,ticket),ready);
-            surfaces.add(surface);return surface;
+            // Compose can remember the new page's surface before disposing the old page.
+            disposeSurface(surface);
+            surface=new SaltVideoSurface(renderer,window,redraw,error->surfaceFailed(renderer,ticket),surfaceRetirement);
+            return surface;
         } catch(Exception | LinkageError failure) {surfaceFailed(renderer,ticket);return null;}
     }
     public synchronized void disposeSurface(SaltVideoSurface surface) {
-        if(surface==null || !surfaces.remove(surface))return;
-        surface.close();surfaceRetirements.add(surface.released());
+        if(surface==null || this.surface!=surface)return;
+        this.surface=null;
+        surface.close();
+        surfaceRetirement=surface.released();
     }
     private void surfaceFailed(Object renderer,long ticket) {
         // Defer state changes and native teardown until the current Compose draw pass has finished.
@@ -547,6 +597,11 @@ public final class SaltVideoBindings implements AutoCloseable {
     private void tick() {
         Object selectedPlayer,selectedHandle;long ticket;
         try {
+            boolean rebuilt=AmllPlaybackSource.rebuiltPlayerActive();
+            if(rebuilt!=lastRebuiltPlayer) {
+                lastRebuiltPlayer=rebuilt;
+                SaltPageContentBinding.onUiThread(()->{if(!closed)rebuiltPlayer.setValue(rebuilt);});
+            }
             pollPointer();
             synchronized(this) {
                 updateSelection();
@@ -661,7 +716,12 @@ public final class SaltVideoBindings implements AutoCloseable {
         View next=new View(selection,source!=null || hasNativeVideo(videoState.getValue()),requested,loading,message,player);
         long ticket=generation;
         SaltPageContentBinding.onUiThread(()->{
-            synchronized(SaltVideoBindings.this) {if(!closed && generation==ticket)view.setValue(next);}
+            synchronized(SaltVideoBindings.this) {
+                if(!closed && generation==ticket) {
+                    if(view.getValue().requested()!=next.requested())updateVideoCaptions(next.requested());
+                    view.setValue(next);
+                }
+            }
         });
     }
     private void cancelRequest() {var request=pending;pending=null;if(request!=null)request.close();}
@@ -703,12 +763,11 @@ public final class SaltVideoBindings implements AutoCloseable {
     public void cacheLimit(long bytes) {transport.cacheLimit(bytes);precache.cancel();}
     public void clearCache() {transport.clearCache();precache.cancel();}
     private void releasePlayer() {
-        var barriers=new ArrayList<>(surfaceRetirements);surfaceRetirements.clear();
-        for(var surface:surfaces) {surface.close();barriers.add(surface.released());}
-        surfaces.clear();
+        disposeSurface(surface);
         Object retired=player;player=null;handle=null;
         stream=null;
-        retirePlayer(retired,CompletableFuture.allOf(barriers.toArray(CompletableFuture[]::new)));
+        retirePlayer(retired,surfaceRetirement);
+        surfaceRetirement=CompletableFuture.completedFuture(null);
     }
     private void retirePlayer(Object retired,CompletableFuture<Void> released) {
         if(retired instanceof AutoCloseable closeable)
@@ -719,6 +778,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     @Override public synchronized void close() {
         NativeWindowCallbackRetention.capture();
         if(closed)return;closed=true;generation++;cancelRequest();releasePlayer();
+        updateVideoCaptions(false);
         precache.close();
         discoveries.close();
         SaltPageContentBinding.onUiThread(this::restoreNativeTransport);

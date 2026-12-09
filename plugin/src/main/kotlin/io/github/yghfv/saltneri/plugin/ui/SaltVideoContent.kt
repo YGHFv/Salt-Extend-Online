@@ -1,5 +1,6 @@
 @file:OptIn(androidx.compose.runtime.InternalComposeApi::class,
     androidx.compose.ui.ExperimentalComposeUiApi::class,
+    com.moriafly.salt.ui.UnstableSaltUiApi::class,
     com.xuncorp.spw.workshop.api.UnstableSpwWorkshopApi::class)
 
 package io.github.yghfv.saltneri.plugin.ui
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.skiaCanvas
@@ -29,6 +31,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.moriafly.salt.ui.BottomSheetState
+import com.moriafly.salt.ui.Icon
 import com.xuncorp.spw.workshop.api.hook.ComposableHook
 import com.xuncorp.spw.workshop.api.hook.UiHookCall
 import kotlinx.coroutines.delay
@@ -37,13 +42,15 @@ import kotlinx.coroutines.delay
 class SaltVideoTransportContent(private val video: SaltVideoBindings) : ComposableHook() {
     @Composable
     override fun Content(call: UiHookCall) {
-        if (!video.isExpanded(currentComposer) || !video.view().requested()) {
-            video.originalConditional(call, currentComposer)
-        }
-        else if (video.controlsVisible()) {
-            CompositionLocalProvider(*video.darkThemeValues(currentComposer)) {
-                video.originalConditional(call, currentComposer)
+        val expanded = video.isExpanded(currentComposer)
+        if (expanded && video.view().requested()) {
+            if (video.controlsVisible()) {
+                CompositionLocalProvider(*video.darkThemeValues(currentComposer)) {
+                    video.originalConditional(call, currentComposer)
+                }
             }
+        } else if (!expanded || !video.rebuiltPlayerActive()) {
+            video.originalConditional(call, currentComposer)
         }
     }
 }
@@ -62,36 +69,59 @@ class SaltVideoScreenContent(private val video: SaltVideoBindings) : ComposableH
     @Composable
     override fun Content(call: UiHookCall) {
         val state = video.view()
-        if (!state.requested()) video.originalConditional(call, currentComposer)
+        if (!state.requested() || video.rebuiltPlayerActive()) video.originalConditional(call, currentComposer)
         else {
-            val expanded = video.isExpanded(currentComposer)
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = video.screenOpacity() }.background(Color.Black)
-                .then(if (expanded) Modifier.videoActivity(video).pointerInput(video) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        if (currentEvent.buttons.isPrimaryPressed) {
-                            var cancelled = false
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                cancelled = cancelled || change.isConsumed || event.buttons.isSecondaryPressed ||
-                                    (change.position - down.position).getDistance() >= viewConfiguration.touchSlop
-                                if (!change.pressed) {
-                                    if (!cancelled) {
-                                        change.consume()
-                                        video.togglePlayback()
-                                    }
-                                    break
-                                }
+            VideoPage(video, state, Modifier.graphicsLayer { alpha = video.screenOpacity() },
+                video.isExpanded(currentComposer))
+        }
+    }
+}
+
+/** The rebuilt page is a sibling of the sheet, above the native PlayerScreen. */
+class SaltVideoRebuiltScreenContent(private val video: SaltVideoBindings) : ComposableHook() {
+    @Composable
+    override fun Content(call: UiHookCall) {
+        val state = video.view()
+        if (!state.requested() || !video.rebuiltPlayerActive()) return
+        val sheet = call.getArgument(2) as BottomSheetState
+        val expanded = video.isExpanded(currentComposer)
+        if (!expanded && sheet.isFullyCollapsed) return
+        VideoPage(video, state, Modifier.zIndex(1f).graphicsLayer {
+            val progress = sheet.progress().takeIf { it.isFinite() }?.coerceIn(0f, 1f)
+                ?: if (expanded) 1f else 0f
+            alpha = (10 * progress).coerceAtMost(1f)
+            translationY = size.height * (1f - progress)
+        }, expanded)
+    }
+}
+
+@Composable
+private fun VideoPage(video: SaltVideoBindings, state: SaltVideoBindings.View, modifier: Modifier, interactive: Boolean) {
+    Box(modifier.fillMaxSize().background(Color.Black)
+        .then(if (interactive) Modifier.videoActivity(video).pointerInput(video) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                if (currentEvent.buttons.isPrimaryPressed) {
+                    var cancelled = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        cancelled = cancelled || change.isConsumed || event.buttons.isSecondaryPressed ||
+                            (change.position - down.position).getDistance() >= viewConfiguration.touchSlop
+                        if (!change.pressed) {
+                            if (!cancelled) {
+                                change.consume()
+                                video.togglePlayback()
                             }
+                            break
                         }
                     }
-                } else Modifier).testTag("SaltPlaybackVideo"), contentAlignment = Alignment.Center) {
-                state.player()?.let { VideoSurface(video, it) }
-                if (state.loading()) BasicText("正在加载视频",
-                    style = androidx.compose.ui.text.TextStyle(color = Color.White))
+                }
             }
-        }
+        } else Modifier).testTag("SaltPlaybackVideo"), contentAlignment = Alignment.Center) {
+        state.player()?.let { VideoSurface(video, it) }
+        if (state.loading()) BasicText("正在加载视频",
+            style = androidx.compose.ui.text.TextStyle(color = Color.White))
     }
 }
 
@@ -104,13 +134,11 @@ class SaltVideoScreenStateContent(private val video: SaltVideoBindings) : Compos
     }
 }
 
-class SaltVideoFloatCoverContent(private val video: SaltVideoBindings) : ComposableHook() {
+class SaltVideoCoverLayoutContent(private val video: SaltVideoBindings) : ComposableHook() {
     @Composable
     override fun Content(call: UiHookCall) {
-        // Alpha alone leaves this independent cover above the video in hit testing.
-        // Its layout is separate from the MiniPlayer; remove it only in expanded video.
-        if (!video.isExpanded(currentComposer) || !video.view().requested())
-            video.originalFloatCover(call, currentComposer)
+        if (video.view().requested() && video.isExpanded(currentComposer)) return
+        video.originalCoverLayout(call, currentComposer)
     }
 }
 
@@ -125,14 +153,25 @@ class SaltVideoWindowFrameContent(private val video: SaltVideoBindings) : Compos
     }
 }
 
-class SaltVideoWindowCaptionContent(private val video: SaltVideoBindings) : ComposableHook() {
+class SaltVideoCaptionThemeContent(private val video: SaltVideoBindings) : ComposableHook() {
     @Composable
     override fun Content(call: UiHookCall) {
         val window = LocalWindow.current
-        if (video.windowControlsVisible(window)) {
-            if (video.windowVideoActive(window)) video.originalConditional(call, true, currentComposer)
-            else video.originalConditional(call, currentComposer)
-        }
+        if (!video.windowControlsVisible(window)) return
+        val dark = video.windowVideoActive(window) || call.getArgument(0) as Boolean
+        video.originalConditional(call, dark, currentComposer)
+    }
+}
+
+/** Fullscreen supplies a tint independently of the caption theme. */
+class SaltVideoFullscreenIconContent(private val video: SaltVideoBindings) : ComposableHook() {
+    @Composable
+    override fun Content(call: UiHookCall) {
+        val window = LocalWindow.current
+        if (!video.windowControlsVisible(window)) return
+        val original = Color((call.getArgument(3) as Long).toULong())
+        val tint = if (video.windowVideoActive(window)) Color.White.copy(alpha = original.alpha) else original
+        Icon(call.getArgument(0) as Painter, call.getArgument(1) as String?, call.getArgument(2) as Modifier, tint)
     }
 }
 

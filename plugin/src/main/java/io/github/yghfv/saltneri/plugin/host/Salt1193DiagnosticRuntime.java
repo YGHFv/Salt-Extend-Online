@@ -35,8 +35,9 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     public long cacheBytes() { return transport.cacheBytes(); }
     private LazyPlaylistSession playlist;
     private volatile SavedTrackSession savedTracks;
-    private SavedTrackStore savedStore;
+    private volatile SavedTrackStore savedStore;
     private SavedTrackSession.Resolver savedResolver;
+    private volatile AmllPlaybackSource amllPlayback;
     private final DeferredPlaybackRecovery<AutomaticPlaybackRecovery> recovery=new DeferredPlaybackRecovery<>();
     public DeferredPlaybackRecovery.Snapshot recoverySnapshot() {return recovery.snapshot();}
     void startRecovery(DeferredPlaybackRecovery.Factory<AutomaticPlaybackRecovery> factory,
@@ -90,10 +91,21 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
                             return registrar.hookMethod(type,method,parameters,callback);
                         },()->!runtime.closed && authorized.getAsBoolean(),
                         runtime::ownsSavedTrack,text->runtime.errorToast.accept(text)),installedAdapter::recovery);
+            runtime.installAmllPlayback(loader);
             return runtime;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             try { if (adapter != null) adapter.close(); } finally { transport.close(); }
             throw failure;
+        }
+    }
+
+    private synchronized void installAmllPlayback(ClassLoader loader) {
+        if (closed || !permitted()) return;
+        try {
+            amllPlayback = AmllPlaybackSource.nativeSource(loader, media,
+                    () -> !closed && permitted() ? savedStore : null, transport, watchdog);
+        } catch (ReflectiveOperationException | javax.management.JMException | RuntimeException | LinkageError unavailable) {
+            // The native adapter also runs in hosts without the AMLL bridge.
         }
     }
 
@@ -120,7 +132,15 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
             thread.setDaemon(true); return thread;
         });
         watchdog.scheduleWithFixedDelay(() -> {
-            if (!permitted() || engine.isClosed()) { try { close(); } catch (RuntimeException ignored) { } }
+            if (!permitted() || engine.isClosed()) {
+                try { close(); } catch (RuntimeException ignored) { }
+                return;
+            }
+            var source = amllPlayback;
+            if (source != null) {
+                try { source.refresh(); }
+                catch (RuntimeException | LinkageError unavailable) { /* Keep permission monitoring alive. */ }
+            }
         }, 250, 250, TimeUnit.MILLISECONDS);
     }
 
@@ -230,6 +250,7 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     @Override public synchronized void close() {
         if (closed) return;
         closed = true;
+        if (amllPlayback != null) { amllPlayback.close(); amllPlayback = null; }
         recovery.close();
         queue.close();
         if(savedTracks!=null) {savedTracks.close();savedTracks=null;}

@@ -10,17 +10,22 @@ import com.xuncorp.spw.workshop.api.hook.*;
 import io.github.yghfv.saltneri.plugin.auth.AccountPlatform;
 import io.github.yghfv.saltneri.plugin.host.*;
 import io.github.yghfv.saltneri.plugin.library.*;
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
+import javax.management.ObjectName;
+import javax.management.StandardMBean;
 import kotlin.Unit;
 import kotlin.jvm.functions.*;
 import kotlinx.coroutines.Dispatchers;
 
 /** Real native caption rendering, exact hook-site resolution and owned-track switching. */
 public final class PlaybackVideoRenderTest {
+    private static final int COVER_X=290, COVER_Y=385;
     private static int checks;
     private static final androidx.lifecycle.ViewModelStore modelStore=new androidx.lifecycle.ViewModelStore();
     private static void check(boolean condition){checks++;if(!condition)throw new AssertionError("Playback video check "+checks);}
@@ -150,30 +155,46 @@ public final class PlaybackVideoRenderTest {
         } catch(Exception error) {throw new AssertionError("Native Salt window fixture",error);}
     }
     private static final class Hooks extends HookRegistrar {
-        ComposableHook content;int removed;
+        ComposableHook content;int installed,removed;
         final Map<String,ComposableHook> entries=new HashMap<>();
         final Map<String,MethodHook> methods=new HashMap<>();
         final Map<String,List<String>> signatures=new HashMap<>();
         final List<PlaybackVideoHostFixture.Site> sites=new ArrayList<>();
+        final Map<String,MutableState<ComposableHook>> callbacks=new HashMap<>();
         public HookHandle afterComposable(String owner,String name,String caller,List<String> parameters,int priority,ComposableHook content) {
-            return install(owner,name,caller,parameters,content,true);
+            return install(owner,name,caller,parameters,priority,content,true);
         }
         public HookHandle hookMethod(String c,String m,List<String> p,MethodHook h){
             try{PlaybackVideoHostFixture.resolve(c,m,null,p);}catch(Exception error){throw new AssertionError("Rejected production method hook "+c,error);}
             methods.put(c+"#"+m,h);signatures.put(c+"#"+m,p);
+            installed++;
             return new HookHandle(){public void close(){removed++;}public void unhook(){close();}};
         }
         public HookHandle replaceComposable(String c,String m,String i,List<String> p,int n,ComposableHook h){
-            return install(c,m,i,p,h,false);
+            return install(c,m,i,p,n,h,false);
         }
-        private HookHandle install(String c,String m,String i,List<String> p,ComposableHook h,boolean after) {
-            var site=new PlaybackVideoHostFixture.Site(100+sites.size(),c,m,i,p,h,after);
-            try{PlaybackVideoHostFixture.site(site);}catch(Exception error){throw new AssertionError("Rejected production UI hook "+site,error);}
-            sites.add(site);entries.put(c+"@"+i,h);entries.put(c,h);
+        private HookHandle install(String c,String m,String i,List<String> p,int priority,ComposableHook h,boolean after) {
+            String key=c+"#"+m+"@"+i+p+"/"+priority+"/"+after;
+            var callback=callbacks.computeIfAbsent(key,unused->{
+                MutableState<ComposableHook> active=SnapshotStateKt.mutableStateOf(null,SnapshotStateKt.referentialEqualityPolicy());
+                var dispatch=new ComposableHook() {
+                    @Override public void Content(UiHookCall call,Composer composer,int flags) {
+                        active.getValue().Content(call,composer,flags);
+                    }
+                };
+                var site=new PlaybackVideoHostFixture.Site(100+sites.size(),c,m,i,p,priority,dispatch,after,()->active.getValue()!=null);
+                try{PlaybackVideoHostFixture.site(site);}catch(Exception error){throw new AssertionError("Rejected production UI hook "+site,error);}
+                sites.add(site);
+                return active;
+            });
+            if(callback.getValue()!=null)throw new AssertionError("Duplicate UI hook "+key);
+            callback.setValue(h);
+            installed++;
+            entries.put(c+"@"+i,h);entries.put(c,h);
             if(c.equals(SaltVideoBindings.TITLE)) {
                 check(i.equals(SaltVideoBindings.WINDOW) && p.equals(SaltVideoBindings.TITLE_PARAMETERS));content=h;
             }
-            return new HookHandle(){public void close(){removed++;}public void unhook(){close();}};
+            return new HookHandle(){public void close(){callback.setValue(null);removed++;}public void unhook(){close();}};
         }
         public <S> HookHandle appendContent(String c,String m,String i,String a,Class<S> s,List<String> p,int n,ContentHook<S> h){throw new AssertionError();}
     }
@@ -189,6 +210,171 @@ public final class PlaybackVideoRenderTest {
             var content=hooks.entries.get(owner);
             content.getClass().getMethod("Content",UiHookCall.class,Composer.class,int.class).invoke(content,call,composer,0);
         } catch(Exception failure){throw new AssertionError(owner,failure);}
+    }
+    private static int coverBrightness(ImageComposeScene scene) throws Exception {
+        HeaderSearchRenderTest.render(scene);
+        try (var image=scene.render(System.nanoTime()); var bitmap=org.jetbrains.skia.Bitmap.Companion.makeFromImage(image)) {
+            return bitmap.getColor(COVER_X,COVER_Y)&0xff;
+        }
+    }
+    private static void verifyFloatingCover(Hooks hooks, SaltVideoBindings video, MutableState<SaltVideoBindings.View> viewState,
+            Function3<PlaybackVideoHostFixture,Composer,Integer,Unit> renderPlayer) throws Exception {
+        String cover="androidx.compose.ui.\u0aa7", floatCover="androidx.compose.ui.\u0e87";
+        var parameters=List.of("kotlin.jvm.functions.Function0","boolean","boolean","boolean","androidx.compose.ui.Modifier");
+        if (hooks.sites.stream().anyMatch(site -> !site.after() && site.owner().equals(cover) && site.caller().equals(floatCover)))
+            throw new AssertionError("Salt's MV hook competes with AMLL's floating cover replacement");
+
+        // Model AMLL's Chrome hook: suppress the cover in the rebuilt page and restore the original otherwise.
+        var rebuilt=SnapshotStateKt.mutableStateOf(false,SnapshotStateKt.structuralEqualityPolicy());
+        Method original=Class.forName(cover).getMethod("\u037f",Function0.class,boolean.class,boolean.class,boolean.class,
+                Modifier.class,Composer.class,int.class,int.class);
+        var amll=new PlaybackVideoHostFixture.Site(99,cover,"\u037f",floatCover,parameters,50,new ComposableHook() {
+            @Override public void Content(UiHookCall call, Composer composer, int flags) {
+                if (rebuilt.getValue()) return;
+                try {
+                    original.invoke(null,call.getArgument(0),call.getArgument(1),call.getArgument(2),call.getArgument(3),
+                            call.getArgument(4),composer,0,0);
+                } catch (ReflectiveOperationException failure) {
+                    throw new AssertionError("Could not restore the original floating cover",failure);
+                }
+            }
+        },false);
+        var ordinary=video.view();
+        var videoLoading=new SaltVideoBindings.View(ordinary.id(),ordinary.available(),true,true,"",null);
+        var config=com.xuncorp.voxzen.util.AppConfig.INSTANCE;
+        boolean originalLyrics=config.getPlaybackScreenLyricsVisible();
+
+        for (boolean amllFirst : List.of(true,false)) {
+            var sites=new ArrayList<>(hooks.sites);
+            sites.add(amllFirst ? 0 : sites.size(),amll);
+            try (var fixture=new PlaybackVideoHostFixture(sites,hooks.methods,hooks.signatures)) {
+                var videoClicks=new AtomicInteger();
+                fixture.audioAction(videoClicks::incrementAndGet);
+                SwingUtilities.invokeAndWait(()->{
+                    config.updatePlaybackScreenLyricsVisible(true);
+                    var scene=new ImageComposeScene(1160,770,DensityKt.Density(1f,1f),LayoutDirection.Ltr,
+                            Dispatchers.getUnconfined(),(composer,flags)->renderPlayer.invoke(fixture,composer,flags));
+                    try {
+                        int artwork=coverBrightness(scene);
+                        check(artwork>100);
+                        NativePageRenderTest.tap(scene,COVER_X,COVER_Y,System.currentTimeMillis());
+                        check(!config.getPlaybackScreenLyricsVisible());
+                        config.updatePlaybackScreenLyricsVisible(true);
+
+                        rebuilt.setValue(true);
+                        check(coverBrightness(scene)<artwork-60);
+                        NativePageRenderTest.tap(scene,COVER_X,COVER_Y,System.currentTimeMillis());
+                        check(config.getPlaybackScreenLyricsVisible());
+                        rebuilt.setValue(false);
+                        check(Math.abs(coverBrightness(scene)-artwork)<16);
+
+                        viewState.setValue(videoLoading);
+                        check(coverBrightness(scene)<8);
+                        NativePageRenderTest.tap(scene,COVER_X,COVER_Y,System.currentTimeMillis());
+                        check(videoClicks.get()==1 && config.getPlaybackScreenLyricsVisible());
+                        viewState.setValue(ordinary);
+                        check(Math.abs(coverBrightness(scene)-artwork)<16);
+                        NativePageRenderTest.tap(scene,COVER_X,COVER_Y,System.currentTimeMillis());
+                        check(videoClicks.get()==1 && !config.getPlaybackScreenLyricsVisible());
+                    } catch (Exception | AssertionError failure) {
+                        throw new AssertionError("Floating cover regression with AMLL registered "+(amllFirst ? "first" : "last"),failure);
+                    } finally {
+                        scene.close();
+                        viewState.setValue(ordinary);
+                        rebuilt.setValue(false);
+                        config.updatePlaybackScreenLyricsVisible(originalLyrics);
+                    }
+                });
+            }
+        }
+    }
+    public interface RebuiltPlayerMBean { boolean isActive(); }
+
+    private static androidx.compose.ui.geometry.Rect transportBounds(ImageComposeScene scene) {
+        for (var owner : scene.getSemanticsOwners()) {
+            var bounds = transportBounds(owner.getUnmergedRootSemanticsNode(), 1160, 770, 1);
+            if (bounds != null) return bounds;
+        }
+        return null;
+    }
+
+    private static void verifyRebuiltPlayer(Hooks hooks, SaltVideoBindings video, MutableState<SaltVideoBindings.View> viewState,
+            Function3<PlaybackVideoHostFixture,Composer,Integer,Unit> renderPlayer) throws Exception {
+        var server = ManagementFactory.getPlatformMBeanServer();
+        var endpoint = new ObjectName("io.github.gaboron.amllspw:type=RebuiltPlayer,version=2");
+        var active = new AtomicReference<>(true);
+        var placeholder = new ComposableHook() {
+            @Override public void Content(UiHookCall call, Composer composer, int flags) {
+                BoxKt.Box(SizeKt.fillMaxSize(Modifier.Companion, 1f), composer, 0);
+            }
+        };
+        // AMLL suppresses the original sheet and MiniPlayer and mounts its own sibling.
+        var amll = List.of(
+                new PlaybackVideoHostFixture.Site(91, SaltVideoBindings.SCREEN, "\u037f", SaltVideoBindings.TRANSPORT_CALLER,
+                        SaltVideoBindings.SCREEN_PARAMETERS, 50, placeholder, false),
+                new PlaybackVideoHostFixture.Site(92, SaltVideoBindings.CONDITIONAL, "ChangeSaltThemeIsDark", SaltVideoBindings.TRANSPORT,
+                        SaltVideoBindings.CONDITIONAL_PARAMETERS, 50, new ComposableHook() {
+                            @Override public void Content(UiHookCall call, Composer composer, int flags) { }
+                        }, false),
+                new PlaybackVideoHostFixture.Site(93, "androidx.compose.ui.\u0aa7", "\u037f", "androidx.compose.ui.\u0e87",
+                        List.of("kotlin.jvm.functions.Function0","boolean","boolean","boolean","androidx.compose.ui.Modifier"), 50,
+                        new ComposableHook() {
+                            @Override public void Content(UiHookCall call, Composer composer, int flags) { }
+                        }, false),
+                new PlaybackVideoHostFixture.Site(94, SaltVideoBindings.SHEET_SCAFFOLD, SaltVideoBindings.SHEET_SCAFFOLD_METHOD,
+                        SaltVideoBindings.TRANSPORT_CALLER, SaltVideoBindings.SHEET_SCAFFOLD_PARAMETERS, 50, new ComposableHook() {
+                            @Override public void Content(UiHookCall call, Composer composer, int flags) {
+                                var surface = androidx.compose.ui.draw.DrawModifierKt.drawBehind(SizeKt.fillMaxSize(Modifier.Companion, 1f), draw -> {
+                                    var canvas = androidx.compose.ui.graphics.SkiaBackedCanvas_skikoKt.getSkiaCanvas(draw.getDrawContext().getCanvas());
+                                    try (var paint = new org.jetbrains.skia.Paint()) {
+                                        paint.setColor(0xff164b93);
+                                        canvas.drawPaint(paint);
+                                    }
+                                    return Unit.INSTANCE;
+                                });
+                                BoxKt.Box(surface, composer, 0);
+                            }
+                        }, true));
+        var ordinary = video.view();
+        var loading = new SaltVideoBindings.View(ordinary.id(), ordinary.available(), true, true, "", null);
+        server.registerMBean(new StandardMBean((RebuiltPlayerMBean) active::get, RebuiltPlayerMBean.class), endpoint);
+        try {
+            await(video::rebuiltPlayerActive);
+            for (boolean amllFirst : List.of(true, false)) {
+                var sites = new ArrayList<>(hooks.sites);
+                sites.addAll(amllFirst ? 0 : sites.size(), amll);
+                try (var fixture = new PlaybackVideoHostFixture(sites, hooks.methods, hooks.signatures)) {
+                    var videoClicks = new AtomicInteger();
+                    fixture.audioAction(videoClicks::incrementAndGet);
+                    SwingUtilities.invokeAndWait(() -> {
+                        var scene = new ImageComposeScene(1160, 770, DensityKt.Density(1f,1f), LayoutDirection.Ltr,
+                                Dispatchers.getUnconfined(), (composer,flags) -> renderPlayer.invoke(fixture,composer,flags));
+                        try {
+                            check(coverBrightness(scene) == 0x93 && transportBounds(scene) == null);
+                            viewState.setValue(loading);
+                            check(coverBrightness(scene) < 8 && transportBounds(scene) != null);
+                            check(HeaderSearchRenderTest.find(scene, "正在加载视频", null) != null);
+                            NativePageRenderTest.tap(scene, COVER_X, COVER_Y, System.currentTimeMillis());
+                            check(videoClicks.get() == 1);
+                            video.hideControls();
+                            check(coverBrightness(scene) < 8 && transportBounds(scene) == null);
+                            viewState.setValue(ordinary);
+                            check(coverBrightness(scene) == 0x93 && transportBounds(scene) == null);
+                        } catch (Exception | AssertionError failure) {
+                            throw new AssertionError("Rebuilt player with AMLL registered "+(amllFirst ? "first" : "last"),failure);
+                        } finally {
+                            scene.close();
+                            viewState.setValue(ordinary);
+                            video.showControls();
+                        }
+                    });
+                }
+            }
+            active.set(false);
+            await(() -> !video.rebuiltPlayerActive());
+        } finally {
+            server.unregisterMBean(endpoint);
+        }
     }
     @SuppressWarnings("unchecked")
     private static void videoWindow(Hooks hooks,UiHookCall title,SaltVideoBindings video,PlaybackVideoHostFixture nativeSurface,androidx.compose.ui.window.FrameWindowScope windowScope,Composer composer) {
@@ -206,6 +392,91 @@ public final class PlaybackVideoRenderTest {
                 },c2);return Unit.INSTANCE;
             },composer,0,0);
         }catch(Exception error){throw new AssertionError(error);}
+    }
+    private static void verifyCaptionColors(Hooks hooks,SaltVideoBindings video,MutableState<SaltVideoBindings.View> view,
+            Function3<PlaybackVideoHostFixture,Composer,Integer,Unit> render) throws Exception {
+        var sites=new ArrayList<>(hooks.sites);
+        // A bright AMLL cover applies a light title theme and a black fullscreen tint.
+        var lightTheme=new ComposableHook() {
+                    @Override public void Content(UiHookCall call,Composer composer,int flags){
+                        video.originalConditional(call,false,composer);
+                    }
+                };
+        sites.add(new PlaybackVideoHostFixture.Site(500,SaltVideoBindings.CONDITIONAL,"ChangeSaltThemeIsDark",
+                SaltVideoBindings.TITLE,SaltVideoBindings.CONDITIONAL_PARAMETERS,50,lightTheme,false));
+        sites.add(new PlaybackVideoHostFixture.Site(502,SaltVideoBindings.CONDITIONAL,"ChangeSaltThemeIsDark",
+                SaltVideoBindings.WINDOW_FRAME,SaltVideoBindings.CONDITIONAL_PARAMETERS,50,lightTheme,false));
+        Class<?> painter=androidx.compose.ui.graphics.painter.Painter.class;
+        Method icon=Class.forName(SaltVideoBindings.SALT_ICON).getMethod("Icon-ww6aTOc",
+                painter,String.class,Modifier.class,long.class,Composer.class,int.class,int.class);
+        long black=(long)androidx.compose.ui.graphics.Color.Companion.getClass().getMethod("getBlack-0d7_KjU")
+                .invoke(androidx.compose.ui.graphics.Color.Companion);
+        sites.add(new PlaybackVideoHostFixture.Site(501,SaltVideoBindings.SALT_ICON,"Icon-ww6aTOc",SaltVideoBindings.FULLSCREEN,
+                SaltVideoBindings.FULLSCREEN_ICON_PARAMETERS,50,new ComposableHook() {
+                    @Override public void Content(UiHookCall call,Composer composer,int flags){
+                        try {icon.invoke(null,call.getArgument(0),call.getArgument(1),call.getArgument(2),black,composer,0,0);}
+                        catch(ReflectiveOperationException error){throw new AssertionError(error);}
+                    }
+                },false));
+        try(var fixture=new PlaybackVideoHostFixture(sites,hooks.methods,hooks.signatures)) {
+            SwingUtilities.invokeAndWait(()->{
+                var music=view.getValue();
+                var mv=new SaltVideoBindings.View(music.id(),true,true,true,"",null);
+                var window=new androidx.compose.ui.platform.WindowInfoImpl();
+                window.setWindowFocused(true);
+                var info=androidx.compose.ui.platform.CompositionLocalsKt.getLocalWindowInfo().provides(window);
+                var scene=new ImageComposeScene(1160,770,DensityKt.Density(1f,1f),LayoutDirection.Ltr,
+                        Dispatchers.getUnconfined(),(composer,flags)->{
+                            CompositionLocalKt.CompositionLocalProvider(info,(c,f)->render.invoke(fixture,c,f),composer,0);
+                            return Unit.INSTANCE;
+                        });
+                try {
+                    assertCaptionColors(scene,false);
+                    video.updateVideoCaptions(true);
+                    view.setValue(mv);
+                    video.showControls();
+                    try {assertCaptionColors(scene,true);}
+                    catch(AssertionError error){throw new AssertionError(fixture.calls+" rendered "+fixture.renderedSites,error);}
+                    video.hideControls();
+                    try(var image=scene.render(System.nanoTime());var pixels=org.jetbrains.skia.Bitmap.Companion.makeFromImage(image)){
+                        check(captionSamples(pixels,true).stream().allMatch(count->count==0));
+                    }
+                    fixture.renderedSites.clear();
+                    video.updateVideoCaptions(false);
+                    view.setValue(music);
+                    assertCaptionColors(scene,false);
+                    check(fixture.renderedSites.containsAll(List.of(500,501,502)));
+                } catch(Exception failure){throw new AssertionError("Offscreen MV caption colors",failure);}
+                finally{scene.close();video.updateVideoCaptions(false);view.setValue(music);video.showControls();}
+            });
+        }
+    }
+    private static void assertCaptionColors(ImageComposeScene scene,boolean light) throws Exception {
+        HeaderSearchRenderTest.render(scene);
+        try(var image=scene.render(System.nanoTime());var pixels=org.jetbrains.skia.Bitmap.Companion.makeFromImage(image)){
+            var samples=captionSamples(pixels,light);
+            if(samples.stream().anyMatch(count->count<3)) {
+                try(var png=image.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG,100,0)){
+                    Files.write(Path.of(System.getProperty("java.io.tmpdir"),"caption-failure.png"),png.getBytes());
+                }
+                throw new AssertionError("Missing "+(light?"light":"dark")+" caption pixels "+samples);
+            }
+            check(true);
+        }
+    }
+    private static List<Integer> captionSamples(org.jetbrains.skia.Bitmap pixels,boolean light) {
+        int[] centers={25,992,1043,1090,1137};
+        var samples=new ArrayList<Integer>();
+        for(int center:centers) {
+            int count=0;
+            for(int x=center-12;x<=center+12;x++)for(int y=6;y<=34;y++) {
+                int argb=pixels.getColor(x,y),red=argb>>16&255,green=argb>>8&255,blue=argb&255;
+                if((argb>>>24)>=128 && (light?Math.min(red,Math.min(green,blue))>160:Math.max(red,Math.max(green,blue))<70))
+                    count++;
+            }
+            samples.add(count);
+        }
+        return samples;
     }
     public static void main(String[] args) throws Exception {
         // The real MiniPlayer initializes the controller; supply the installed native paths.
@@ -240,8 +511,8 @@ public final class PlaybackVideoRenderTest {
         var playing=(kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u0529").invoke(null);
         Object originalPlaying=playing.getValue();
         Method setPlaying=monitor.getMethod("\u037f",boolean.class);
-        var playbackToggles=new java.util.concurrent.atomic.AtomicInteger();
-        var canvasToggles=new java.util.concurrent.atomic.AtomicInteger();
+        var playbackToggles=new AtomicInteger();
+        var canvasToggles=new AtomicInteger();
         try(var store=new SavedTrackStore(output.resolve("tracks"));
             var video=new SaltVideoBindings(host,hooks,()->true,store::find,p->null,toasts::add)) {
             var row=new Catalog.Item(Catalog.Kind.TRACK,"BV17x411w7KC","Video fixture","Artist",120000,true);
@@ -271,6 +542,48 @@ public final class PlaybackVideoRenderTest {
             stack.add((androidx.navigation3.runtime.NavKey)route);
             Object navigator=Class.forName("com.xuncorp.voxzen.ui.navigation.Navigator").getConstructors()[0]
                     .newInstance(route,Set.of(route),stack,playerSheet);
+            var hitTestLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.moriafly.salt.ui.window.CaptionBarKt").getMethod("getLocalCaptionBarHitTestRegistration").invoke(null);
+            Class<?> hitTestScope=Class.forName("com.moriafly.salt.ui.window.CaptionBarHitTestRegistration");
+            Object hitTest=hitTestScope.getConstructor().newInstance();
+            Method captionActive=hitTestScope.getMethod("isRegistered");
+            Object titleMode=Class.forName(SaltVideoBindings.TITLE_PARAMETERS.getFirst()).getField("\u0529").get(null);
+            Object titleState=Class.forName(SaltVideoBindings.TITLE_PARAMETERS.get(1)).getConstructor().newInstance();
+            var windowValues=new ProvidedValue<?>[]{local.provides(playerSheet),captionLocal.provides(caption),
+                    hitTestLocal.provides(hitTest),navigatorLocal.provides(navigator)};
+            Function3<PlaybackVideoHostFixture,Composer,Integer,Unit> renderPlayer=(fixture,composer,flags)->{
+                CompositionLocalKt.CompositionLocalProvider(windowLocals(composer,windowValues),(c,f)->{
+                    fixture.render(titleState,video.originalVideoState(),c);return Unit.INSTANCE;
+                },composer,0);
+                return Unit.INSTANCE;
+            };
+            var titleCall=call(titleMode,titleState,video.originalVideoState(),Modifier.Companion);
+            Function3<PlaybackVideoHostFixture,Composer,Integer,Unit> renderCaptions=(fixture,composer,flags)->{
+                CompositionLocalKt.CompositionLocalProvider(windowLocals(composer,windowValues),(c,f)->{
+                    var size=SizeKt.fillMaxSize(Modifier.Companion,1f);
+                    BoxKt.Box(size,Alignment.Companion.getTopStart(),false,(box,c2,f2)->{
+                        hooks.content.Content(titleCall,c2,0);
+                        try {
+                            Modifier fullscreen=(Modifier)OffsetKt.class.getMethod("offset-VpY3zN4",Modifier.class,float.class,float.class)
+                                    .invoke(null,box.align(Modifier.Companion,Alignment.Companion.getTopEnd()),-144f,0f);
+                            fixture.fullscreen(fullscreen,c2);
+                            fixture.offscreenCaptionButtons(box,c2);
+                        } catch(ReflectiveOperationException error){throw new AssertionError(error);}
+                        return Unit.INSTANCE;
+                    },c,0,0);
+                    return Unit.INSTANCE;
+                },composer,0);
+                return Unit.INSTANCE;
+            };
+            Field viewField=SaltVideoBindings.class.getDeclaredField("view");viewField.setAccessible(true);
+            var viewState=(MutableState<SaltVideoBindings.View>)viewField.get(video);
+            // Reserve call sites for callbacks that are enabled only during MV playback.
+            int installed=hooks.installed;
+            video.updateVideoCaptions(true);
+            check(hooks.installed==installed+3);
+            video.updateVideoCaptions(false);
+            verifyFloatingCover(hooks,video,viewState,renderPlayer);
+            verifyRebuiltPlayer(hooks,video,viewState,renderPlayer);
+            verifyCaptionColors(hooks,video,viewState,renderCaptions);
             var nativeSurface=new PlaybackVideoHostFixture(hooks.sites,hooks.methods,hooks.signatures);
             nativeSurface.audioAction(()->{
                 playbackToggles.incrementAndGet();
@@ -279,12 +592,6 @@ public final class PlaybackVideoRenderTest {
                     canvasToggles.incrementAndGet();
                 try{setPlaying.invoke(null,!Boolean.TRUE.equals(playing.getValue()));}catch(Exception failure){throw new AssertionError(failure);}
             });
-            var hitTestLocal=(ProvidableCompositionLocal<Object>)Class.forName("com.moriafly.salt.ui.window.CaptionBarKt").getMethod("getLocalCaptionBarHitTestRegistration").invoke(null);
-            Class<?> hitTestScope=Class.forName("com.moriafly.salt.ui.window.CaptionBarHitTestRegistration");
-            Object hitTest=hitTestScope.getConstructor().newInstance();
-            Method captionActive=hitTestScope.getMethod("isRegistered");
-            Object titleMode=Class.forName(SaltVideoBindings.TITLE_PARAMETERS.getFirst()).getField("\u0529").get(null);
-            Object titleState=Class.forName(SaltVideoBindings.TITLE_PARAMETERS.get(1)).getConstructor().newInstance();
             UiHookCall call=new UiHookCall(){
                 public Object getThisObject(){return null;}
                 public List<Object> getArguments(){return Arrays.asList(titleMode,titleState,video.originalVideoState(),null);}
@@ -315,12 +622,8 @@ public final class PlaybackVideoRenderTest {
             var baselineBounds=new AtomicReference<androidx.compose.ui.geometry.Rect>();
             // Render the actual transformed MainSurface, including its layout and sheet.
             SwingUtilities.invokeAndWait(()->{
-                var scene=new ImageComposeScene(1160,770,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(composer,flags)->{
-                    CompositionLocalKt.CompositionLocalProvider(windowLocals(composer,local.provides(playerSheet),captionLocal.provides(caption),
-                            hitTestLocal.provides(hitTest),navigatorLocal.provides(navigator)),(c,f)->{
-                        nativeSurface.render(titleState,video.originalVideoState(),c);return Unit.INSTANCE;
-                    },composer,0);return Unit.INSTANCE;
-                });
+                var scene=new ImageComposeScene(1160,770,DensityKt.Density(1f,1f),LayoutDirection.Ltr,
+                        Dispatchers.getUnconfined(),(composer,flags)->renderPlayer.invoke(nativeSurface,composer,flags));
                 try {
                     HeaderSearchRenderTest.render(scene);check(uncaught.get()==null);
                     try(var image=scene.render(System.nanoTime());var data=image.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG,100,0)) {
@@ -421,8 +724,6 @@ public final class PlaybackVideoRenderTest {
                     } catch(java.awt.IllegalComponentStateException pending){return false;}
                 });
                 check(actual.getRenderApi()==org.jetbrains.skiko.GraphicsApi.DIRECT3D && toasts.isEmpty());
-                Field viewField=SaltVideoBindings.class.getDeclaredField("view");viewField.setAccessible(true);
-                var viewState=(MutableState<SaltVideoBindings.View>)viewField.get(video);
                 var requested=viewState.getValue();
                 SwingUtilities.invokeAndWait(()->viewState.setValue(new SaltVideoBindings.View(requested.id(),requested.available(),false,
                         false,"",requested.player())));
@@ -460,7 +761,8 @@ public final class PlaybackVideoRenderTest {
                     var root=actual.getSemanticsOwners().iterator().next().getUnmergedRootSemanticsNode().getBoundsInRoot();
                     var bounds=button.getBoundsInRoot();float scale=root.getWidth()/actual.getWidth();
                     check(bounds.getTop()<10*scale && bounds.getRight()<root.getRight()-190*scale);
-                    check(nativeSurface.renderedSites.containsAll(hooks.sites.stream().map(PlaybackVideoHostFixture.Site::id).toList()));
+                    check(nativeSurface.renderedSites.containsAll(hooks.sites.stream().filter(site->site.active().getAsBoolean())
+                            .map(PlaybackVideoHostFixture.Site::id).toList()));
                     check(nativeSurface.calls.keySet().containsAll(hooks.methods.keySet()));
                 });
                 var videoBounds=new AtomicReference<androidx.compose.ui.geometry.Rect>();
@@ -619,7 +921,7 @@ public final class PlaybackVideoRenderTest {
             }finally {stream.close();nativeSurface.close();}
         }finally{current.invoke(null,original);updateProgress.invoke(null,originalProgress);setPlaying.invoke(null,originalPlaying);}
         SwingUtilities.invokeAndWait(()->{});
-        check(hooks.removed==11 && uncaught.get()==null);
+        check(hooks.removed==hooks.installed && uncaught.get()==null);
         System.out.println("PASS: "+checks+" playback video hook, native bottom controls, pointer recovery, caption render, selection and disposal checks; "+output);
     }
 }

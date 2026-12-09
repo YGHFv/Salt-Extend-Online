@@ -164,10 +164,13 @@ public final class LoopbackRangeServer implements AutoCloseable {
         final MediaLease lease;
         final byte[] fixture;
         final Instant fixtureExpiry;
+        final boolean artwork;
         final AtomicBoolean revoked = new AtomicBoolean();
         final Map<ByteRange,RangeDownload> downloads = new ConcurrentHashMap<>();
-        Entry(MediaLease lease) { this.lease = lease; fixture = null; fixtureExpiry = null; }
-        Entry(byte[] fixture, Instant expiresAt) { lease = null; this.fixture = fixture; fixtureExpiry = expiresAt; }
+        Entry(MediaLease lease) { this.lease = lease; fixture = null; fixtureExpiry = null; artwork = false; }
+        Entry(byte[] fixture, Instant expiresAt, boolean artwork) {
+            lease = null; this.fixture = fixture; fixtureExpiry = expiresAt; this.artwork = artwork;
+        }
         long length() { return lease == null ? fixture.length : lease.length(); }
         Instant expiresAt() { return lease == null ? fixtureExpiry : lease.expiresAt(); }
     }
@@ -300,11 +303,23 @@ public final class LoopbackRangeServer implements AutoCloseable {
 
     /** Explicit diagnostic only. This does not weaken the remote MediaLease platform allowlist. */
     public synchronized URI registerDiagnosticTone() {
+        return registerLocal(DiagnosticTone.wave(), Duration.ofSeconds(60), false);
+    }
+
+    /** Serve one existing playback cover to a local extension using an opaque URL. */
+    public synchronized URI registerArtwork(byte[] png) {
+        if (png.length < 24 || png.length > 5 * 1024 * 1024
+                || !java.util.Arrays.equals(png, 0, 8, new byte[]{(byte)137,80,78,71,13,10,26,10}, 0, 8))
+            throw new IllegalArgumentException("Invalid artwork");
+        return registerLocal(png.clone(), Duration.ofMinutes(15), true);
+    }
+
+    private URI registerLocal(byte[] data, Duration lifetime, boolean artwork) {
         if (closed.get()) throw new IllegalStateException("Transport stopped");
         if (!permitted()) throw new SecurityException("Transport permission revoked");
         expire();
         if (leases.size() >= 64) throw new IllegalStateException("Too many active media leases");
-        return registerEntry(new Entry(DiagnosticTone.wave(), clock.instant().plusSeconds(60)));
+        return registerEntry(new Entry(data, clock.instant().plus(lifetime), artwork));
     }
 
     private URI registerEntry(Entry entry) {
@@ -401,12 +416,16 @@ public final class LoopbackRangeServer implements AutoCloseable {
 
     private void revoke(String token, Entry entry) {
         if (!entry.revoked.compareAndSet(false, true)) return;
-        try { onRevoke.accept(URI.create("http://127.0.0.1:" + listener.getLocalPort() + "/media/" + token)); }
+        try {
+            if (!entry.artwork) onRevoke.accept(URI.create("http://127.0.0.1:" + listener.getLocalPort() + "/media/" + token));
+        }
         finally {
             leases.remove(token, entry);
-            clearHotAudio(entry);
             requests.forEach(request -> { if (request.entry == entry) request.close(); });
-            if(!deferCacheIo(()->cache.revoke(entry)))cache.revoke(entry);
+            if (!entry.artwork) {
+                clearHotAudio(entry);
+                if(!deferCacheIo(()->cache.revoke(entry)))cache.revoke(entry);
+            }
             if(entry.lease!=null)entry.lease.release();
         }
     }
@@ -473,6 +492,14 @@ public final class LoopbackRangeServer implements AutoCloseable {
             if (entry == null || !valid(entry)) { reply(request, 404, Map.of()); return; }
             // Only the registered lease supplies upstream credentials; never local HTTP headers.
             long total = entry.length();
+            if (entry.artwork) {
+                reply(request, 200, Map.of("Content-Length", Long.toString(total), "Content-Type", "image/png"));
+                if (start[0].equals("GET")) {
+                    ensureValid(entry);
+                    request.socket.getOutputStream().write(entry.fixture);
+                }
+                return;
+            }
             if (start[0].equals("HEAD")) {
                 reply(request, 200, Map.of("Content-Length", Long.toString(total), "Accept-Ranges", "bytes")); return;
             }
@@ -771,7 +798,8 @@ public final class LoopbackRangeServer implements AutoCloseable {
             case 200 -> "OK"; case 206 -> "Partial Content"; case 400 -> "Bad Request";
             case 403 -> "Forbidden"; case 404 -> "Not Found"; case 405 -> "Method Not Allowed";
             case 416 -> "Range Not Satisfiable"; default -> "Bad Gateway";
-        } + "\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Type: application/octet-stream\r\n");
+        } + "\r\nConnection: close\r\nCache-Control: no-store\r\n");
+        if (!headers.containsKey("Content-Type")) text.append("Content-Type: application/octet-stream\r\n");
         headers.forEach((key, value) -> text.append(key).append(": ").append(value).append("\r\n"));
         if (!headers.containsKey("Content-Length")) text.append("Content-Length: 0\r\n");
         request.replied = true;

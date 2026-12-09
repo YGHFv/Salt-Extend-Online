@@ -65,12 +65,11 @@ public final class PlaybackVideoPacingTest {
             });
             try {
                 var actual=window.get();var robot=new java.awt.Robot();
-                Field surfaces=SaltVideoBindings.class.getDeclaredField("surfaces");surfaces.setAccessible(true);
+                Field activeSurface=SaltVideoBindings.class.getDeclaredField("surface");activeSurface.setAccessible(true);
                 AtomicReference<SaltVideoSurface> surface=new AtomicReference<>();
                 await(()->{
                     synchronized(video) {
-                        var all=(Set<SaltVideoSurface>)get(surfaces,video);
-                        if(!all.isEmpty())surface.set(all.iterator().next());
+                        surface.set((SaltVideoSurface)get(activeSurface,video));
                     }
                     return surface.get()!=null && surface.get().publishedFrames()>0;
                 });

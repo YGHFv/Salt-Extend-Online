@@ -25,6 +25,13 @@ public final class OnlineLyrics {
         Binding binding=ITEMS.get(id);
         return binding==null ? null : binding.load(path);
     }
+    static String cached(String id,String path) {
+        Binding binding=ITEMS.get(id);
+        if(binding==null || !binding.matches(path) || !binding.valid())return null;
+        Result result;
+        synchronized(CACHE) {result=CACHE.get(binding);}
+        return result!=null && binding.valid()?result.text():null;
+    }
     public static final class Binding implements AutoCloseable {
         private final String id,originalPath;
         private final BooleanSupplier active;
@@ -41,8 +48,9 @@ public final class OnlineLyrics {
             try { return !closed && ITEMS.get(id)==this && active.getAsBoolean(); }
             catch(RuntimeException error) { return false; }
         }
+        private boolean matches(String path) {return path.equals(originalPath) || path.equals(currentPath);}
         private String load(String path) {
-            if(!path.equals(originalPath) && !path.equals(currentPath)) return null;
+            if(!matches(path)) return null;
             synchronized(loadLock) {
                 if(!valid()) { close(); return null; }
                 Result hit; synchronized(CACHE) { hit=CACHE.get(this); }

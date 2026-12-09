@@ -11,9 +11,11 @@ import java.lang.instrument.*;
 import java.lang.reflect.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.jar.*;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
+import kotlin.jvm.functions.Function2;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.implementation.MethodDelegation;
 import net.bytebuddy.matcher.ElementMatchers;
@@ -21,7 +23,13 @@ import net.bytebuddy.matcher.ElementMatchers;
 /** Shipped resolver, mask analysis and transforms in an isolated test JVM.
  * Plugin lookup and the audio action are synthetic; Compose and state getters are real. */
 public final class PlaybackVideoHostFixture implements AutoCloseable {
-    record Site(int id,String owner,String name,String caller,List<String> parameters,ComposableHook content,boolean after) { }
+    record Site(int id,String owner,String name,String caller,List<String> parameters,int priority,ComposableHook content,
+                boolean after,BooleanSupplier active) {
+        Site(int id,String owner,String name,String caller,List<String> parameters,int priority,ComposableHook content,boolean after) {
+            this(id,owner,name,caller,parameters,priority,content,after,()->true);
+        }
+    }
+    private record CallSite(String owner,String name,String caller,List<String> parameters) { }
     static class RegistrationOnlyHooks extends HookRegistrar {
         private static HookHandle handle(){return new HookHandle(){public void close(){}public void unhook(){}};}
         public HookHandle hookMethod(String owner,String name,List<String> parameters,MethodHook hook) {
@@ -29,7 +37,7 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
             return handle();
         }
         private HookHandle ui(String owner,String name,String caller,List<String> parameters,ComposableHook hook,boolean after) {
-            try{site(new Site(1,owner,name,caller,parameters,hook,after));}catch(Exception error){throw new AssertionError("Host rejected UI hook",error);}
+            try{site(new Site(1,owner,name,caller,parameters,50,hook,after));}catch(Exception error){throw new AssertionError("Host rejected UI hook",error);}
             return handle();
         }
         public HookHandle afterComposable(String owner,String name,String caller,List<String> parameters,int priority,ComposableHook hook){return ui(owner,name,caller,parameters,hook,true);}
@@ -37,7 +45,7 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
         public <S> HookHandle appendContent(String c,String m,String i,String a,Class<S> s,List<String> p,int n,ContentHook<S> h){throw new AssertionError();}
     }
     private final Map<Class<?>,byte[]> originals=new LinkedHashMap<>();
-    private final Method surface,fullscreen,frame,mainWindow;
+    private final Method surface,fullscreen,frame,mainWindow,captionButtons;
     private Object properties;
     final Map<String,Integer> calls=Bridge.calls;
     final Set<Integer> renderedSites=Bridge.renderedSites;
@@ -68,7 +76,10 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
     }
     PlaybackVideoHostFixture(List<Site> sites,Map<String,MethodHook> hooks,Map<String,List<String>> signatures) throws Exception {
         attach();Bridge.sites.clear();Bridge.hooks.clear();Bridge.calls.clear();Bridge.renderedSites.clear();
-        for(Site spec:sites)Bridge.sites.put(spec.id,spec);Bridge.hooks.putAll(hooks);
+        Map<CallSite,List<Site>> grouped=new LinkedHashMap<>();
+        for(Site spec:sites)grouped.computeIfAbsent(new CallSite(spec.owner,spec.name,spec.caller,spec.parameters),
+                key->new ArrayList<>()).add(spec);
+        Bridge.hooks.putAll(hooks);
         Class<?> bridge=Class.forName("com.xuncorp.voxzen.workshop.hooks.WorkshopHookBridge");originals.put(bridge,bytes(bridge));
         byte[] bridgeCode=new ByteBuddy().redefine(bridge).method(ElementMatchers.namedOneOf("hasReplacement","RenderReplacement","RenderAfter","enter","exit"))
                 .intercept(MethodDelegation.to(Bridge.class)).make().getBytes();
@@ -77,7 +88,10 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
         Agent.instrumentation.redefineClasses(new ClassDefinition(controller,new ByteBuddy().redefine(controller)
                 .method(ElementMatchers.namedOneOf("playOrPause","play","pause")).intercept(MethodDelegation.to(AudioAction.class)).make().getBytes()));
         Map<Class<?>,byte[]> transformed=new LinkedHashMap<>();
-        for(Site spec:sites) {
+        for(List<Site> callbacks:grouped.values()) {
+            callbacks.sort(Comparator.comparingInt(Site::priority).reversed());
+            Site spec=callbacks.stream().filter(site->!site.after()).findFirst().orElse(callbacks.getFirst());
+            Bridge.sites.put(spec.id,callbacks);
             Object target=site(spec);Class<?> transformer=Class.forName("com.xuncorp.voxzen.workshop.hooks.\u052d");
             Object transform=transformer.getConstructor(target.getClass()).newInstance(target);
             Class<?> caller=Class.forName(spec.caller);originals.putIfAbsent(caller,bytes(caller));
@@ -96,6 +110,10 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
         Agent.instrumentation.redefineClasses(transformed.entrySet().stream().map(e->new ClassDefinition(e.getKey(),e.getValue())).toArray(ClassDefinition[]::new));
         surface=Class.forName(SaltVideoBindings.TRANSPORT_CALLER).getMethod("\u037f",Class.forName("androidx.compose.ui.\u0177"),boolean.class,Class.forName("androidx.compose.ui.\u05d4"),Composer.class,int.class);
         fullscreen=Class.forName(SaltVideoBindings.FULLSCREEN).getMethod("\u037f",Function0.class,boolean.class,Modifier.class,boolean.class,Composer.class,int.class,int.class);
+        captionButtons=Class.forName(SaltVideoBindings.WINDOW_FRAME).getDeclaredMethod("WindowsSaltWindowFrame$lambda$3$18$1",
+                Class.forName(SaltVideoBindings.WINDOW_PROPERTIES),BoxScope.class,androidx.compose.ui.window.WindowState.class,
+                boolean.class,FrameWindowScope.class,MutableState.class,MutableState.class,MutableState.class,Composer.class,int.class);
+        captionButtons.setAccessible(true);
         frame=Class.forName(SaltVideoBindings.WINDOW_FRAME_CALLER).getDeclaredMethod("SaltWindow$lambda$6$1$1$3",FrameWindowScope.class,boolean.class,Class.forName(SaltVideoBindings.WINDOW_PROPERTIES),
                 kotlin.jvm.functions.Function2.class,kotlin.jvm.functions.Function3.class,androidx.compose.ui.window.WindowDecoration.class,BoxScope.class,Composer.class,int.class);frame.setAccessible(true);
         mainWindow=Class.forName(SaltVideoBindings.WINDOW).getDeclaredMethod("\u037f",BoxScope.class,Composer.class,int.class);mainWindow.setAccessible(true);
@@ -108,6 +126,38 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
     }
     boolean captionEnabled() {
         try{return (boolean)properties.getClass().getMethod("getCaptionButtonsVisible").invoke(properties);}catch(Exception failure){throw new AssertionError(failure);}
+    }
+    void offscreenCaptionButtons(BoxScope box,Composer composer) {
+        // Run the frame's real caption lambda without creating a WindowsSaltWindowStyler.
+        Function2<Composer,Integer,Unit> caption=(c,f)->{
+            drawCaptionButtons(box,c);
+            return Unit.INSTANCE;
+        };
+        for(var candidates:Bridge.sites.values()) {
+            var site=candidates.getFirst();
+            if(site.caller.equals(SaltVideoBindings.WINDOW_FRAME) && site.owner.equals(SaltVideoBindings.CONDITIONAL)) {
+                if(Bridge.hasReplacement(site.id)) {
+                    Bridge.RenderReplacement(site.id,null,new Object[]{false,caption},composer,0);
+                    return;
+                }
+                break;
+            }
+        }
+        com.moriafly.salt.ui.SaltThemeKt.ChangeSaltThemeIsDark(false,caption,composer,0);
+    }
+    private void drawCaptionButtons(BoxScope box,Composer composer) {
+        try {
+            var props=(CompositionLocal<?>)Class.forName("com.moriafly.salt.ui.window.SaltWindowPropertiesKt")
+                    .getMethod("getLocalSaltWindowProperties").invoke(null);
+            var state=(CompositionLocal<?>)Class.forName(SaltVideoBindings.WINDOW_FRAME_CALLER)
+                    .getMethod("getLocalWindowState").invoke(null);
+            FrameWindowScope window=()->{throw new AssertionError("Unexpected desktop window access");};
+            captionButtons.invoke(null,composer.consume(props),box,composer.consume(state),true,window,
+                    captionRegion(),captionRegion(),captionRegion(),composer,0);
+        } catch(ReflectiveOperationException error){throw new AssertionError("Native caption buttons",error);}
+    }
+    private static MutableState<Rect> captionRegion() {
+        return SnapshotStateKt.mutableStateOf(Rect.Companion.getZero(),SnapshotStateKt.structuralEqualityPolicy());
     }
     Object hitTest() throws Exception {
         Object[] args=Bridge.hitTestArguments;
@@ -169,17 +219,29 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
     public static final class Bridge {
         static volatile boolean enabled=true;
         static volatile Object[] hitTestArguments;
-        static final Map<Integer,Site> sites=new HashMap<>();static final Map<String,MethodHook> hooks=new HashMap<>();static final Map<String,Integer> calls=new HashMap<>();
+        static final Map<Integer,List<Site>> sites=new HashMap<>();static final Map<String,MethodHook> hooks=new HashMap<>();static final Map<String,Integer> calls=new HashMap<>();
         static final Set<Integer> renderedSites=new HashSet<>();
-        public static boolean hasReplacement(int id){return enabled && !sites.get(id).after;}
-        public static void RenderReplacement(int id,Object receiver,Object[] args,Composer composer,int flags){if(enabled)draw(id,receiver,args,composer);}
-        public static void RenderAfter(int id,Object receiver,Object[] args,Composer composer,int flags){if(enabled && sites.get(id).after)draw(id,receiver,args,composer);}
-        private static void draw(int id,Object receiver,Object[] args,Composer composer) {
-            Site spec=sites.get(id);calls.merge(spec.owner+"@"+spec.caller,1,Integer::sum);renderedSites.add(id);
+        public static boolean hasReplacement(int id){return enabled && sites.get(id).stream().anyMatch(spec->!spec.after && spec.active.getAsBoolean());}
+        public static void RenderReplacement(int id,Object receiver,Object[] args,Composer composer,int flags){
+            if(enabled)for(var spec:sites.get(id))if(!spec.after && spec.active.getAsBoolean()) {
+                composer.startReplaceGroup(spec.id);
+                draw(spec,receiver,args,composer);
+                composer.endReplaceGroup();
+                return;
+            }
+        }
+        public static void RenderAfter(int id,Object receiver,Object[] args,Composer composer,int flags) {
+            if(!enabled)return;
+            for(Site spec:sites.get(id))if(spec.after && spec.active.getAsBoolean()) {
+                composer.startReplaceGroup(spec.id);
+                draw(spec,receiver,args,composer);
+                composer.endReplaceGroup();
+            }
+        }
+        private static void draw(Site spec,Object receiver,Object[] args,Composer composer) {
+            calls.merge(spec.owner+"@"+spec.caller,1,Integer::sum);renderedSites.add(spec.id);
             UiHookCall call=new UiHookCall(){public Object getThisObject(){return receiver;}public List<Object> getArguments(){return Arrays.asList(args);}public Object getArgument(String name){return null;}};
-            try{spec.content.getClass().getMethod("Content",UiHookCall.class,Composer.class,int.class).invoke(spec.content,call,composer,0);}
-            catch(InvocationTargetException failure){if(failure.getCause() instanceof Error error)throw error;throw new IllegalStateException(failure.getCause());}
-            catch(Exception failure){throw new AssertionError(failure);}
+            spec.content.Content(call,composer,0);
         }
         public static WorkshopMethodFrame enter(Class<?> owner,String name,String descriptor,Object receiver,Object[] args) throws Exception {
             String key=owner.getName()+"#"+name;MethodHook hook=hooks.get(key);if(hook==null)return null;calls.merge(key,1,Integer::sum);
