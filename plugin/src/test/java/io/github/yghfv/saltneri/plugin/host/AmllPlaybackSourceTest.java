@@ -1,6 +1,8 @@
 package io.github.yghfv.saltneri.plugin.host;
 
 import com.xuncorp.spw.workshop.api.WorkshopApi;
+import com.xuncorp.voxzen.data.entity.ReplayGain;
+import com.xuncorp.voxzen.data.entity.Track;
 import io.github.yghfv.saltneri.plugin.auth.AccountPlatform;
 import io.github.yghfv.saltneri.plugin.library.Catalog;
 import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.Target;
@@ -15,10 +17,22 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.management.ObjectName;
 import javax.management.StandardMBean;
 import javax.management.openmbean.CompositeData;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
+import kotlin.jvm.functions.Function0;
+import kotlin.jvm.functions.Function2;
+import org.pf4j.DefaultPluginDescriptor;
+import org.pf4j.DefaultPluginManager;
+import org.pf4j.PluginWrapper;
 
 /** Drives the Steam host's actual playback monitor with an isolated saved-track fixture. */
 public final class AmllPlaybackSourceTest {
@@ -55,8 +69,36 @@ public final class AmllPlaybackSourceTest {
             commands.add(values == null ? method.getName() : method.getName() + " " + values[0]);
             return null;
         });
-        var api = Proxy.newProxyInstance(host, new Class<?>[]{WorkshopApi.class}, (p, method, values) ->
-                method.getName().equals("getPlayback") ? playback : null);
+        var allowed = new AtomicBoolean(true);
+        var libraryType = Class.forName("androidx.compose.ui.\u0240");
+        var root = Files.createTempDirectory("salt-amll-playback-");
+        var caller = new PluginWrapper(new DefaultPluginManager(root), new DefaultPluginDescriptor(), root, host);
+        var library = (WorkshopApi.Library) libraryType.getConstructors()[0].newInstance(
+                (Function0<PluginWrapper>) () -> caller,
+                (Function2<Object, Object, Unit>) (permission, plugin) -> {
+                    if (!allowed.get()) throw new SecurityException("Denied in fixture");
+                    return Unit.INSTANCE;
+                });
+        var lookup = libraryType.getDeclaredField("\u052b");
+        lookup.setAccessible(true);
+        var storedRow = new AtomicReference<Track>();
+        var suspend = new AtomicBoolean();
+        var reads = new LinkedBlockingQueue<Continuation<? super Track>>();
+        Function2<String, Continuation<? super Track>, Object> read = (id, continuation) -> {
+            if (!suspend.get()) return storedRow.get();
+            reads.add(continuation);
+            return IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        };
+        lookup.set(library, read);
+        var currentItem = libraryType.getMethod("\u037f");
+        var libraryCalls = new AtomicInteger();
+        var availableLibrary = new AtomicReference<>((WorkshopApi.Library) Proxy.newProxyInstance(host,
+                new Class<?>[]{WorkshopApi.Library.class}, (p, m, v) -> null));
+        var api = Proxy.newProxyInstance(host, new Class<?>[]{WorkshopApi.class}, (p, method, values) -> switch (method.getName()) {
+            case "getPlayback" -> playback;
+            case "getLibrary" -> { libraryCalls.incrementAndGet(); yield availableLibrary.get(); }
+            default -> null;
+        });
         var instance = WorkshopApi.Companion.getClass().getDeclaredField("instance");
         instance.setAccessible(true);
         Object previousApi = instance.get(null);
@@ -64,21 +106,28 @@ public final class AmllPlaybackSourceTest {
         var server = ManagementFactory.getPlatformMBeanServer();
         var source = new ObjectName(SOURCE);
         var rebuiltPlayer = new ObjectName("io.github.gaboron.amllspw:type=RebuiltPlayer,version=2");
-        var root = Files.createTempDirectory("salt-amll-playback-");
+        instance.set(null, api);
         try (var store = new SavedTrackStore(root); var transport = new LoopbackRangeServer(() -> true);
              var bridge = AmllPlaybackSource.nativeSource(host, profile.mediaFactory(), () -> store, transport, pending::add)) {
-            instance.set(null, api);
             var track = store.save(new Target(AccountPlatform.NETEASE, "123"), new Catalog.Item(
                     Catalog.Kind.TRACK, "123", "Saved copy", "Saved artist", 72000, true));
             var owned = profile.mediaFactory().create(
                     track.trackId(), "在线歌曲", "Fixture artist", "Fixture album", "Fixture artist", track.path());
             var foreign = profile.mediaFactory().create(
                     track.trackId(), "Other file", "", "", "", root.resolve("other.flac").toString());
+            var bili = store.save(new Target(AccountPlatform.BILIBILI, "https://www.bilibili.com/video/BV17x411w7KC?p=2"),
+                    new Catalog.Item(Catalog.Kind.TRACK, "part-2", "Saved part", "Uploader", 45000, true));
+            var part = profile.mediaFactory().create(bili.trackId(), "B站分P", "Uploader", "合集", "UP主", bili.path());
+            select.invoke(null, part);
+            bridge.refresh();
+            check(libraryCalls.get() == 0 && lookup.get(library) == read && currentItem.invoke(library) == null
+                    && snapshot("Snapshot") == null, "Standalone Bilibili playback leaves the normal Workshop reader installed");
+            var panel = new ObjectName("io.github.gaboron.amllspw:type=PlayerPanel,version=1,provider=io.github.yghfv.saltneri.online");
             select.invoke(null, owned);
             setPlaying.invoke(null, false);
             setProgress.invoke(null, progress.newInstance(1200L, 0L));
             bridge.refresh();
-            check(snapshot("Snapshot") == null, "Source stays idle without AMLL");
+            check(snapshot("Snapshot") == null && !server.isRegistered(panel), "Source stays idle without AMLL");
 
             server.registerMBean(new StandardMBean((RebuiltPlayerMBean) () -> true, RebuiltPlayerMBean.class), rebuiltPlayer);
             var lyricFetches = new AtomicInteger();
@@ -140,17 +189,69 @@ public final class AmllPlaybackSourceTest {
                 check(!control(updated, "next", 0L) && control(resumed, "pause", 0L), "Reactivated track gets a fresh identity");
                 pending.remove().run();
                 check(commands.equals(List.of("seekTo 65000", "pause")), "Current transport reaches Salt");
+
+                availableLibrary.set(library);
+                bridge.refresh();
+                check(snapshot("Snapshot") == null && !server.isRegistered(panel)
+                                && library.getTrackById(track.trackId()).toCompletableFuture().join().getTitle().equals("在线歌曲"),
+                        "A host-queued online item uses the same native queue before switching to Bilibili");
+                select.invoke(null, part);
+                setProgress.invoke(null, progress.newInstance(1000L, 0L));
+                bridge.refresh();
+                check(snapshot("Snapshot") == null && status(lastCover) == 404,
+                        "Bilibili hands playback back to AMLL's built-in host queue");
+                var nativeItem = (com.xuncorp.spw.workshop.api.PlaybackExtensionPoint.MediaItem) currentItem.invoke(library);
+                check(nativeItem.getId().equals(bili.trackId()) && nativeItem.getTitle().equals("B站分P")
+                        && nativeItem.getAlbum().equals("合集") && nativeItem.getAlbumArtist().equals("UP主")
+                        && nativeItem.getDuration() == 45000L, "Workshop reads the selected part and saved duration");
+                bili.cover().replace(png);
+                check(Arrays.equals(png, library.getCoverById(bili.trackId()).toCompletableFuture().join()),
+                        "Workshop resolves Bilibili artwork through Salt's tag reader");
+                setProgress.invoke(null, progress.newInstance(2200L, 44000L));
+                check(library.getTrackById(bili.trackId()).toCompletableFuture().join().getDuration() == 44000L,
+                        "Workshop reports the native stream duration");
+                storedRow.set(new Track(bili.trackId(), "User title", "", "", "", "", 0, 0, false, 0, 0,
+                        bili.path(), true, 0, 0, 0, 0, 32000, 0, 0, 0f, ReplayGain.Companion.getEmpty(), ""));
+                check(library.getTrackById(bili.trackId()).toCompletableFuture().join().getTitle().equals("User title"),
+                        "Existing library metadata takes precedence");
+                storedRow.set(null);
+                suspend.set(true);
+                var delayed = library.getTrackById(bili.trackId()).toCompletableFuture();
+                reads.poll(2, TimeUnit.SECONDS).resumeWith(null);
+                check(delayed.get(2, TimeUnit.SECONDS).getTitle().equals("B站分P"), "Suspended native lookup resolves the part");
+                var stale = library.getTrackById(bili.trackId()).toCompletableFuture();
+                var completion = reads.poll(2, TimeUnit.SECONDS);
+                select.invoke(null, profile.mediaFactory().create(bili.trackId(), "Other file", "", "", "",
+                        root.resolve("other.flac").toString()));
+                completion.resumeWith(null);
+                check(stale.get(2, TimeUnit.SECONDS) == null, "A late lookup cannot publish a foreign path or old selection");
+                suspend.set(false);
+                select.invoke(null, part);
+                allowed.set(false);
+                try {
+                    library.getCoverById(bili.trackId()).toCompletableFuture().join();
+                    throw new AssertionError("Workshop permission check missing");
+                } catch (java.util.concurrent.CompletionException denied) {
+                    check(denied.getCause() instanceof SecurityException, "Workshop enforces library permission");
+                } finally { allowed.set(true); }
                 server.unregisterMBean(rebuiltPlayer);
-                check(snapshot("Snapshot") == null, "Queue ownership is withdrawn immediately when AMLL exits");
+                check(snapshot("Snapshot") == null && currentItem.invoke(library) == null,
+                        "Compatibility retires immediately when AMLL exits");
                 bridge.refresh();
                 check(snapshot("Snapshot") == null && !control(resumed, "next", 0L) && status(lastCover) == 404,
                         "AMLL removal retires the selection and artwork");
+                check(lookup.get(library) == read, "Unloading AMLL restores the original Workshop lookup");
+                server.registerMBean(new StandardMBean((RebuiltPlayerMBean) () -> true, RebuiltPlayerMBean.class), rebuiltPlayer);
+                bridge.refresh();
+                check(currentItem.invoke(library) != null && snapshot("Snapshot") == null && !server.isRegistered(panel),
+                        "AMLL can be loaded again while the Bilibili part stays selected");
             }
         } finally {
             if (server.isRegistered(rebuiltPlayer)) server.unregisterMBean(rebuiltPlayer);
             instance.set(null, previousApi);
         }
         check(!server.isRegistered(source), "Source unregisters on close");
+        check(lookup.get(library) == read, "Plugin stop restores the previous native lookup");
         System.out.println("PASS: " + checks + " AMLL source checks against the native Steam playback monitor");
     }
 

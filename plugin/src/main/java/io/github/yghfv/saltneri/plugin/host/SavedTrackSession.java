@@ -13,6 +13,8 @@ import java.util.concurrent.*;
 
 /** Saved native playlists survive page changes/restarts; only leases are account-scoped. */
 public final class SavedTrackSession implements AutoCloseable {
+    private static final long COVER_FILE_CHECK_NANOS=TimeUnit.SECONDS.toNanos(5);
+
     public interface Resolver {
         Audio resolve(SavedTrackStore.Entry entry, RequestScope request) throws Exception;
         Object revision(AccountPlatform platform);
@@ -37,6 +39,7 @@ public final class SavedTrackSession implements AutoCloseable {
     }
     private record Cached(URI uri, java.time.Instant expiry, Object revision) { }
     private final Map<String,Binding> bindings=new HashMap<>();
+    private final Map<String,Binding> bindingsById=new HashMap<>();
     private final LinkedHashMap<Binding,Cached> cache=new LinkedHashMap<>(16,0.75f,true);
     private final StreamBinding adapter;
     private final LoopbackRangeServer transport;
@@ -50,6 +53,7 @@ public final class SavedTrackSession implements AutoCloseable {
     private final ThreadPoolExecutor coverWorker;
     private Object notifiedCover;
     private PlaybackCoverRefresh.Selection selectedCover;
+    private long nextCoverFileCheck;
     private int coverPending;
     public synchronized boolean contains(String id,String path) {
         Binding binding=bindings.get(path);return binding!=null && binding.entry.trackId().equals(id);
@@ -62,7 +66,7 @@ public final class SavedTrackSession implements AutoCloseable {
         },new PlaylistPrefetch.Source() {
             private Binding binding(String id) {
                 synchronized(SavedTrackSession.this) {
-                    return bindings.values().stream().filter(b->b.entry.trackId().equals(id)).findFirst().orElse(null);
+                    return bindingsById.get(id);
                 }
             }
             public boolean contains(String id) {
@@ -92,20 +96,28 @@ public final class SavedTrackSession implements AutoCloseable {
             synchronized(this) {if(closed || !active.getAsBoolean() || queue==null)return;sink=queue;}
             var selection=sink.coverSelection();
             Binding observed;
-            synchronized(this) {observed=selection==null?null:bindings.get(selection.path());}
-            boolean picture=observed!=null && observed.entry.cover().hasPicture();
+            boolean checkFile;
+            synchronized(this) {
+                observed=selection==null?null:bindings.get(selection.path());
+                if(observed==null || !observed.entry.trackId().equals(selection.id())) {notifiedCover=null;return;}
+                long now=System.nanoTime();
+                checkFile=notifiedCover==null || !selection.equals(selectedCover) || now-nextCoverFileCheck>=0;
+                if(checkFile)nextCoverFileCheck=now+COVER_FILE_CHECK_NANOS;
+            }
+            // A plugin write updates knownPicture immediately. Recheck disk on selection and
+            // periodically for a cover restored, removed or edited outside this process.
+            var cover=observed.entry.cover();
+            if(checkFile)cover.hasPicture();
             synchronized(this) {
                 if(closed || !active.getAsBoolean())return;
-                Binding binding=selection==null?null:bindings.get(selection.path());
-                if(binding==null || binding!=observed || !binding.entry.trackId().equals(selection.id())) {notifiedCover=null;return;}
                 if(!selection.equals(selectedCover)) {
                     boolean revisit=selectedCover!=null;
                     selectedCover=selection;
-                    if(revisit && !binding.coverPending) {binding.coverAttempts=0;binding.coverRetryAt=0;}
+                    if(revisit && !observed.coverPending) {observed.coverAttempts=0;observed.coverRetryAt=0;}
                 }
-                scheduleCover(binding);
-                Object key=List.of(selection,binding.generation,picture);
-                if(!key.equals(notifiedCover)) {notifiedCover=key;notifyCover(binding);}
+                scheduleCover(observed);
+                Object key=List.of(selection,observed.generation,cover.knownPicture());
+                if(!key.equals(notifiedCover)) {notifiedCover=key;notifyCover(observed);}
             }
         } catch(ReflectiveOperationException | RuntimeException | LinkageError ignored) { }
     }
@@ -152,6 +164,7 @@ public final class SavedTrackSession implements AutoCloseable {
         });
         bindLyrics(binding);
         bindings.put(entry.path(),binding);
+        bindingsById.putIfAbsent(entry.trackId(),binding);
     }
     private void bindLyrics(Binding binding) {
         OnlineLyrics.Source lyrics=resolver.lyrics(binding.entry);
@@ -250,6 +263,6 @@ public final class SavedTrackSession implements AutoCloseable {
             if(binding.coverRequest!=null)binding.coverRequest.close();
             if(binding.lyrics!=null) binding.lyrics.close(); adapter.unregister(binding.entry.path());
         }
-        cache.values().forEach(this::retire); cache.clear(); bindings.clear();
+        cache.values().forEach(this::retire); cache.clear(); bindings.clear(); bindingsById.clear();
     }
 }

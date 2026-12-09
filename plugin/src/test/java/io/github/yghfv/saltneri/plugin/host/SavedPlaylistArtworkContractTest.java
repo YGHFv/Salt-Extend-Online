@@ -147,9 +147,35 @@ public final class SavedPlaylistArtworkContractTest {
                 restored(entry,profile,png);
             }
         }
+        externalCoverEdit(png);
         cancellation(profile,png);
         retryBounds();
         System.out.println("PASS: "+checks+" persistent original queue artwork, initial failure/retry, audio isolation, fast switch, cached previous, restart, identity and cancellation checks; synthetic only");
+    }
+    private static void externalCoverEdit(byte[] png) throws Exception {
+        var root=Files.createTempDirectory("salt-cover-edit-fixture-");
+        var queue=new Queue();
+        try(var store=new SavedTrackStore(root);var server=new LoopbackRangeServer(()->true);
+            var session=new SavedTrackSession(new Adapter(),server,()->true,new SavedTrackSession.Resolver() {
+                public Object revision(AccountPlatform platform) {return 1;}
+                public Audio resolve(SavedTrackStore.Entry entry,RequestScope request) {
+                    throw new AssertionError("A cover edit must not resolve audio");
+                }
+            })) {
+            var entry=store.save(new Target(AccountPlatform.BILIBILI,"BV17x411w7KC"),
+                    new Catalog.Item(Catalog.Kind.TRACK,"BV17x411w7KC","Fixture","Artist",1000,true));
+            entry.cover().replace(png);
+            session.register(entry);
+            queue.select(entry);
+            session.prefetch(queue);
+            await(()->!queue.ui.isEmpty());
+            queue.drain();
+            check(queue.refreshes.size()==1 && entry.cover().knownPicture(),"Initial selected cover missing");
+            Files.delete(Path.of(entry.path()));
+            await(()->!entry.cover().knownPicture() && !queue.ui.isEmpty());
+            queue.drain();
+            check(queue.refreshes.size()==2,"Selected cover removed on disk must refresh Salt");
+        }
     }
     private static void cancellation(Salt1193Probe.Result profile,byte[] png) throws Exception {
         for(boolean revoke:new boolean[]{false,true}) {

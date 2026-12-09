@@ -34,8 +34,9 @@ final class PlaylistPrefetch implements AutoCloseable {
     void tick() {
         try {
             if(!permitted()) return;
-            var plan=order.get();Object revision=source.revision();
+            var plan=order.get();
             if(!source.contains(plan.current())) return;
+            Object revision=source.revision();
             long cacheRevision=transport.cacheRevision();
             Object key=Arrays.asList(plan,revision,cacheRevision);
             if(!key.equals(lastPlan)) {lastPlan=key;attempts.clear();}

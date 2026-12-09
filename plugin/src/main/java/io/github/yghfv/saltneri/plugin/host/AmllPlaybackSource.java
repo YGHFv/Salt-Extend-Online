@@ -1,6 +1,7 @@
 package io.github.yghfv.saltneri.plugin.host;
 
 import com.xuncorp.spw.workshop.api.WorkshopApi;
+import com.xuncorp.voxzen.data.entity.ReplayGain;
 import io.github.yghfv.saltneri.plugin.transport.LoopbackRangeServer;
 import java.lang.management.ManagementFactory;
 import java.net.URI;
@@ -24,12 +25,11 @@ import javax.management.openmbean.OpenType;
 import javax.management.openmbean.SimpleType;
 import kotlinx.coroutines.flow.StateFlow;
 
-/** Exposes the current virtual track to AMLL's ExternalPlayback v1 client. */
+/** Lets AMLL read Salt's selected virtual track and use its native queue. */
 public final class AmllPlaybackSource implements AutoCloseable {
     private static final String PROVIDER = "io.github.yghfv.saltneri.online";
     private static final ObjectName SOURCE = objectName(
             "dev.gaboron.spw:type=ExternalPlayback,version=1,provider=" + ObjectName.quote(PROVIDER));
-    private static final ObjectName SOURCES = objectName("dev.gaboron.spw:type=ExternalPlayback,version=1,*");
     private static final ObjectName PLAYER = objectName("io.github.gaboron.amllspw:type=RebuiltPlayer,version=2");
     private static final Set<String> COMMANDS = Set.of("play", "pause", "previous", "next", "seek", "volume");
     private static final long LEASE_NANOS = TimeUnit.SECONDS.toNanos(15);
@@ -50,7 +50,8 @@ public final class AmllPlaybackSource implements AutoCloseable {
         boolean control(String sessionId, long trackRevision, String uri, String command, long value);
     }
 
-    private record Track(String id, String path, String title, String artist, String album, PlaybackCoverFile cover) { }
+    private record Track(String id, String path, String title, String artist, String album, String albumArtist,
+                         PlaybackCoverFile cover) { }
     private record Sample(Track track, Object selection, long durationMs, long positionMs, boolean playing,
                           int volumePercent, double speed) { }
     private record Published(Track track, Object selection, long trackRevision, long updatedAt,
@@ -63,7 +64,8 @@ public final class AmllPlaybackSource implements AutoCloseable {
     private final Supplier<Sample> current;
     private final Supplier<Object> activeSelection;
     private final BiConsumer<String, Long> command;
-    private AmllQueuePanel queuePanel;
+    private WorkshopApi.Library inspectedLibrary;
+    private WorkshopPlaybackMetadata hostMetadata;
     private volatile Published published;
     private boolean closed;
     private long revision, trackRevision, activatedAt, artworkRevision;
@@ -124,7 +126,7 @@ public final class AmllPlaybackSource implements AutoCloseable {
         var getSpeed = controllerType.getMethod("getPlaybackSpeed");
         var changeVolume = controllerType.getMethod("changeVolume", float.class);
 
-        var source = new AmllPlaybackSource(transport, commands, () -> {
+        return new AmllPlaybackSource(transport, commands, () -> {
             var store = tracks.get();
             Object item = selection.getValue();
             if (store == null || item == null) return null;
@@ -132,7 +134,7 @@ public final class AmllPlaybackSource implements AutoCloseable {
                 var fields = media.read(item);
                 var entry = store.find(fields[0], fields[5]);
                 if (entry == null) return null;
-                var track = new Track(fields[0], fields[5], fields[1], fields[2], fields[3], entry.cover());
+                var track = new Track(fields[0], fields[5], fields[1], fields[2], fields[3], fields[4], entry.cover());
                 Object clock = progress.getValue();
                 long total = (long) duration.invoke(clock);
                 var sample = new Sample(track, item, total > 0 ? total : entry.duration(), (long) position.invoke(clock),
@@ -161,23 +163,48 @@ public final class AmllPlaybackSource implements AutoCloseable {
                 }
             }
         });
-        try {
-            source.queuePanel = new AmllQueuePanel(loader, media, controller, source.server, PROVIDER,
-                    source::publishedSelection, source::queueOwner, commands);
-        } catch (ReflectiveOperationException | JMException | RuntimeException | LinkageError unavailable) {
-            // A player without compatible native queue bindings can still use the playback metadata.
+    }
+
+    private com.xuncorp.voxzen.data.entity.Track currentLibraryTrack(String id) {
+        if (!server.isRegistered(PLAYER)) return null;
+        Sample sample = current.get();
+        if (sample == null || !sample.track().id().equals(id)) return null;
+        Track track = sample.track();
+        return new com.xuncorp.voxzen.data.entity.Track(id, track.title(), track.artist(), track.album(),
+                track.albumArtist(), "", 0, 0, false, 0, 0, track.path(), true, 0, 0, 0,
+                0, Math.max(0, sample.durationMs()), 0, 0, 0f, ReplayGain.Companion.getEmpty(), "");
+    }
+
+    private synchronized boolean needsExternalPlayback() {
+        if (closed) return false;
+        if (!server.isRegistered(PLAYER)) {
+            detachHostMetadata();
+            return false;
         }
-        return source;
+        if (hostMetadata == null) {
+            try {
+                var library = WorkshopApi.library();
+                if (library != null && library != inspectedLibrary) {
+                    inspectedLibrary = library;
+                    hostMetadata = new WorkshopPlaybackMetadata(library, this::currentLibraryTrack);
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+                // Hosts without the verified Workshop lookup can still publish external metadata and lyrics.
+            }
+        }
+        // AMLL disables its own queue as soon as it sees an active external source.
+        return hostMetadata == null;
+    }
+
+    private void detachHostMetadata() {
+        if (hostMetadata != null) hostMetadata.close();
+        hostMetadata = null;
+        inspectedLibrary = null;
     }
 
     // Called by the playback watchdog. Artwork extraction runs outside the publication lock.
     void refresh() {
-        refreshPlayback();
-        if (queuePanel != null) queuePanel.refresh();
-    }
-
-    private void refreshPlayback() {
-        Sample sample = server.isRegistered(PLAYER) ? current.get() : null;
+        Sample sample = needsExternalPlayback() ? current.get() : null;
         if (sample == null) {
             synchronized (this) { clear(); }
             return;
@@ -267,38 +294,6 @@ public final class AmllPlaybackSource implements AutoCloseable {
                 && activeSelection.get() == value.selection() ? value : null;
     }
 
-    private Object publishedSelection() {
-        var value = activePublication();
-        return value == null ? null : value.selection();
-    }
-
-    private Object queueOwner() {
-        var value = activePublication();
-        if (value == null || !rebuiltPlayerActive()) return null;
-        long activated = (long) value.snapshot().get("activatedAtNanos");
-        // AMLL uses the most recently activated source, with the canonical name as its tie-breaker.
-        for (ObjectName other : server.queryNames(SOURCES, null)) {
-            if (SOURCE.equals(other)) continue;
-            try {
-                if (!Integer.valueOf(1).equals(server.getAttribute(other, "ProtocolVersion"))
-                        || !(server.getAttribute(other, "Snapshot") instanceof CompositeData snapshot)
-                        || !Boolean.TRUE.equals(snapshot.get("active"))) continue;
-                long updated = snapshot.get("updatedAtNanos") instanceof Number number ? number.longValue() : 0;
-                long age = System.nanoTime() - updated;
-                if (updated != 0 && (age < 0 || age > LEASE_NANOS)) continue;
-                if (blank(snapshot, "provider") || blank(snapshot, "sessionId") || blank(snapshot, "uri")) continue;
-                long priority = snapshot.get("activatedAtNanos") instanceof Number number ? number.longValue() : 0;
-                if (priority > activated || priority == activated && other.getCanonicalName().compareTo(SOURCE.getCanonicalName()) > 0)
-                    return null;
-            } catch (JMException | RuntimeException unavailable) { /* A retired or invalid source cannot own playback. */ }
-        }
-        return publishedSelection() == value.selection() ? value.selection() : null;
-    }
-
-    private static boolean blank(CompositeData snapshot, String field) {
-        return !(snapshot.get(field) instanceof String text) || text.isBlank();
-    }
-
     private static boolean leaseValid(Published value, long now) {
         return now - value.updatedAt() <= LEASE_NANOS;
     }
@@ -335,7 +330,7 @@ public final class AmllPlaybackSource implements AutoCloseable {
         if (closed) return;
         closed = true;
         clear();
-        if (queuePanel != null) queuePanel.close();
+        detachHostMetadata();
         try { server.unregisterMBean(SOURCE); }
         catch (JMException ignored) { }
     }

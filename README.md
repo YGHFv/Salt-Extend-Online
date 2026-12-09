@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.13 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.18 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -76,6 +76,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.18** 适配原版 AMLL into SPW 1.1.0。播放 B 站曲目或分 P 时，可从封面下方原有的播放列表切歌。单独使用 Salt Extend 时沿用 Salt 的播放控件。大队列预加载改为按曲目 ID 直接查找，连续播放同一首时减少了封面文件读取。
 
 **1.0.13** 修复与 Steam 丰富状态扩展同时启用时切歌信息不更新；修复自动恢复钩子安装失败、未知错误后停住的问题，补充流创建后的原生错误检测。音频增加有限内存窗口、后台缓存写入，并为慢速音频预读保留更合理的时限。详见 [Steam 状态、音频缓冲与错误恢复](docs/STEAM_AUDIO_RECOVERY_1.0.13.md)。
 
