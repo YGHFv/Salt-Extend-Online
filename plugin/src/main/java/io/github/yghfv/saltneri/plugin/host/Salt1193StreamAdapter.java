@@ -63,7 +63,9 @@ public final class Salt1193StreamAdapter implements StreamBinding {
             if (!method.getName().equals("createStream-_2kQ-ls")) throw new UnsupportedOperationException();
             String path = (String)pathGetter.invoke(args[1]);
             if (!path.startsWith("saltneri://") && !((String)idGetter.invoke(args[1])).startsWith("saltneri:")) return null;
-            JobKt.ensureActive(((Continuation<?>)args[5]).getContext());
+            var context = ((Continuation<?>)args[5]).getContext();
+            JobKt.ensureActive(context);
+            BooleanSupplier selected = () -> JobKt.isActive(context);
             String id=(String)idGetter.invoke(args[1]);
             AutomaticPlaybackRecovery recover=recovery;
             long ticket=recover==null?0:recover.started(id);
@@ -73,15 +75,12 @@ public final class Salt1193StreamAdapter implements StreamBinding {
                 URI local = paths.get(path);
                 Deferred source=deferred.get(path);
                 if (local == null && source!=null) {
-                    local = source.resolve();
-                    JobKt.ensureActive(((Continuation<?>)args[5]).getContext());
+                    local = source.resolve(selected);
+                    JobKt.ensureActive(context);
                 }
                 if (local == null) throw new IllegalStateException("Online stream lease unavailable");
                 if ((long)args[2] != 0 || (long)args[3] != 0) throw new IllegalArgumentException("Subfile streams unsupported");
-                raw = factory.create(local, (int)args[4], () -> {
-                    try { JobKt.ensureActive(((Continuation<?>)args[5]).getContext()); return true; }
-                    catch (CancellationException cancelled) { return false; }
-                });
+                raw = factory.create(local, (int)args[4], selected);
                 if (!(raw instanceof Integer handle && handle != 0) && !(raw instanceof kotlin.Result.Failure)) {
                     throw new IllegalStateException("Invalid native stream result");
                 }
@@ -168,7 +167,7 @@ public final class Salt1193StreamAdapter implements StreamBinding {
     }
     public static StreamFactory nativeFactory(ClassLoader loader, java.util.function.Consumer<URI> failed,
                                              io.github.yghfv.saltneri.plugin.transport.LoopbackRangeServer transport) {
-        return new ScopedNativeStreams(loader,null,failed).preparation(transport::prepareForPlayback);
+        return new ScopedNativeStreams(loader,null,failed).transport(transport);
     }
 
     private static Object read(Object owner, Field field) throws IllegalAccessException {

@@ -4,8 +4,7 @@ import com.sun.jna.Library;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
-import com.sun.net.httpserver.HttpServer;
-import java.net.InetSocketAddress;
+import io.github.yghfv.saltneri.plugin.transport.*;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,22 +27,11 @@ public final class NativeDecoderSwitchProbe {
         Bass bass = Native.load(args[0], Bass.class);
         if (!bass.BASS_Init(0, 44100, 0, null, null)) throw new AssertionError("No-sound device unavailable");
         byte[] media = Files.readAllBytes(Path.of(args[1]));
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/media/", exchange -> {
-            try (exchange) {
-                String[] range = exchange.getRequestHeaders().getFirst("Range").substring(6).split("-", -1);
-                int first = Integer.parseInt(range[0]);
-                int last = range[1].isEmpty() ? media.length - 1 : Math.min(media.length - 1, Integer.parseInt(range[1]));
-                exchange.getResponseHeaders().set("Content-Range", "bytes " + first + "-" + last + "/" + media.length);
-                exchange.sendResponseHeaders(206, last - first + 1);
-                exchange.getResponseBody().write(media, first, last - first + 1);
-            }
-        });
-        server.start();
-        try (Memory buffer = new Memory(65536)) {
+        try (var server = TransportContractTest.audioServer(media, range -> {}); Memory buffer = new Memory(65536)) {
+            URI uri = server.register(new MediaLease(MediaLease.Platform.BILIBILI,URI.create("https://test.bilivideo.com/fixture"),
+                    java.util.Map.of(),"fixture",java.time.Instant.now().plusSeconds(300),media.length));
             for (int iteration = 0; iteration < 8; iteration++) {
-                ScopedNativeStreams factory = new ScopedNativeStreams(NativeDecoderSwitchProbe.class.getClassLoader());
-                URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/media/" + "a".repeat(64));
+                ScopedNativeStreams factory = new ScopedNativeStreams(NativeDecoderSwitchProbe.class.getClassLoader()).transport(server);
                 Object raw = factory.create(uri, 0x200000);
                 kotlin.ResultKt.throwOnFailure(raw);
                 int handle = (int)raw;
@@ -88,8 +76,7 @@ public final class NativeDecoderSwitchProbe {
             audio.start();
             try {
                 for (int iteration = 0; iteration < 16; iteration++) {
-                    ScopedNativeStreams factory = new ScopedNativeStreams(NativeDecoderSwitchProbe.class.getClassLoader());
-                    URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/media/" + "a".repeat(64));
+                    ScopedNativeStreams factory = new ScopedNativeStreams(NativeDecoderSwitchProbe.class.getClassLoader()).transport(server);
                     Object raw = factory.create(uri, 0x200000);
                     kotlin.ResultKt.throwOnFailure(raw);
                     int handle = (int)raw;
@@ -109,7 +96,7 @@ public final class NativeDecoderSwitchProbe {
                 bass.BASS_StreamFree(mixer);
             }
             System.out.println("PASS: 16 actual concurrent mixer add/revoke/free switches");
-        } finally { server.stop(0); bass.BASS_Free(); }
+        } finally { bass.BASS_Free(); }
         System.out.println("PASS: actual BASS/MF revoke/seek/full EOF/mid-track free; synthetic AAC, no audio output");
     }
 }

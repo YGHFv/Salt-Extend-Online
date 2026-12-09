@@ -48,7 +48,7 @@ public final class SaltNativeUi implements AutoCloseable {
     private String sidebarSettingsFailure = "none";
     private String sidebarFailure = "none";
     private final List<HookHandle> handles = new ArrayList<>();
-    private final Method routeGetter, pluginIdGetter, nativeRow, text, canvas;
+    private final Method routeGetter, pluginIdGetter, nativeRow, defaultSidebarStyle, text, canvas;
     private final Method colors, styles, shapes, dimens, localNavigator, navigate;
     private final Object theme;
     private final Constructor<?> routeConstructor;
@@ -64,27 +64,13 @@ public final class SaltNativeUi implements AutoCloseable {
     private final MutableState<Object> sidebarStyle = SnapshotStateKt.mutableStateOf(null, SnapshotStateKt.structuralEqualityPolicy());
     private volatile Object navigator;
     private volatile com.xuncorp.spw.workshop.api.config.ConfigManager configManager;
-    private volatile NavigationPreferences navigationPreferences;
     private final MutableState<Integer> settingsRevision=SnapshotStateKt.mutableStateOf(0,SnapshotStateKt.structuralEqualityPolicy());
     private java.util.function.Consumer<com.xuncorp.spw.workshop.api.config.ConfigHelper> settingsChanged=ignored->{};
     public void settingsChanged(java.util.function.Consumer<com.xuncorp.spw.workshop.api.config.ConfigHelper> action) {settingsChanged=Objects.requireNonNull(action);}
     public int settingsRevision() {return settingsRevision.getValue();}
-    private final java.util.concurrent.atomic.AtomicBoolean homeScheduled=new java.util.concurrent.atomic.AtomicBoolean();
-    private volatile boolean homePending;
-    private final java.util.concurrent.ExecutorService homeWorker=java.util.concurrent.Executors.newSingleThreadExecutor(r->{
-        Thread thread=new Thread(r,"salt-extend-home");thread.setDaemon(true);return thread;
-    });
     public static final String SIDEBAR_CONFIG=PLUGIN_ID+"/settings/sidebar";
-    public void configuration(com.xuncorp.spw.workshop.api.config.ConfigManager manager,NavigationPreferences preferences) {
-        boolean first=navigationPreferences==null;
-        configManager=manager;navigationPreferences=preferences;
-        // Background installation can render the sidebar before preferences arrive.
-        // Retry the first home observation even if its LaunchedEffect has already run.
-        if(first) SaltPageContentBinding.onUiThread(()->{
-            Object current=navigator;
-            if(current!=null)observeNavigation(current);
-        });
-    }
+    public void configuration(com.xuncorp.spw.workshop.api.config.ConfigManager manager) { configManager=manager; }
+    void requirePageContent() { pageBinding.requireInstalled(); }
     public boolean settingsPage(Object route) {
         return available() && route!=null && routeConstructor.getDeclaringClass().isInstance(route)
                 && SettingsCatalog.page((String)invoke(pluginIdGetter,route)).isPresent();
@@ -233,6 +219,7 @@ public final class SaltNativeUi implements AutoCloseable {
         nativeRow = Arrays.stream(type(host, "androidx.compose.ui.\u060b").getMethods())
                 .filter(m -> m.getName().equals("\u037f") && m.getParameterCount() == 11).findFirst().orElseThrow();
         styleLocal = (ProvidableCompositionLocal<Object>)type(host, "androidx.compose.ui.\u060b").getMethod("\u037f").invoke(null);
+        defaultSidebarStyle = type(host, "androidx.compose.ui.\u060b").getMethod("\u037f", Composer.class);
         text = type(host, "androidx.compose.foundation.text.BasicTextKt").getMethod("BasicText-4YKlhWE",
                 String.class, Modifier.class, TextStyle.class, Function1.class, int.class, boolean.class,
                 int.class, int.class, Composer.class, int.class, int.class);
@@ -473,71 +460,13 @@ public final class SaltNativeUi implements AutoCloseable {
     public ProvidableCompositionLocal<Object> styleLocal() { return styleLocal; }
     public Object readSidebarStyle(Composer composer) { return composer.consume(styleLocal); }
     public Object sidebarStyle() { return sidebarStyle.getValue(); }
+    public Object defaultSidebarStyle(Composer composer) { return invoke(defaultSidebarStyle, null, composer); }
     public void publishSidebarStyle(Object style) { if (available()) sidebarStyle.setValue(style); }
     public boolean isMusicLibrary(Object item) { return musicLibrary.equals(invoke(routeGetter, item)); }
     @SuppressWarnings("unchecked")
     public Object navigator(Composer composer) {
         Object current = composer.consume((CompositionLocal<Object>)invoke(localNavigator, null));
         if (available()) navigator = current; return current;
-    }
-    public List<?> navigationStack(Object current) {return List.copyOf((List<?>)value(current,"getNavBackStack"));}
-    public void observeNavigation(Object current) {
-        if(!available() || navigationPreferences==null)return;
-        if(homeScheduled.compareAndSet(false,true)) {
-            List<?> initialStack=List.copyOf((List<?>)value(current,"getNavBackStack"));
-            // Enabling/reloading the plugin from settings must not redirect an active page.
-            if(initialStack.size()>1 || !initialStack.isEmpty()
-                    && !Set.of("Track","MusicLibrary").contains(initialStack.getLast().getClass().getSimpleName()))return;
-            String home=navigationPreferences.initial();
-            homePending=true;
-            Runnable schedule=()->{
-                String target=home;
-                if(home.startsWith("playlist:") && nativePlaylistChoices().stream().noneMatch(p->p.id().equals(home.substring(9))))
-                    target=NavigationPreferences.TRACK;
-                String resolved=target;
-                javax.swing.SwingUtilities.invokeLater(()->{
-                    homePending=false;
-                    if(available() && navigator==current && initialStack.equals(value(current,"getNavBackStack")))
-                        openInitialHome(current,resolved);
-                });
-            };
-            if(home.startsWith("playlist:"))homeWorker.submit(schedule);
-            else javax.swing.SwingUtilities.invokeLater(schedule);
-            return;
-        }
-        if(homePending)return;
-        var stack=(List<?>)value(current,"getNavBackStack");
-        if(!stack.isEmpty()) {
-            String id=stablePage(stack.getLast());
-            if(id!=null)javax.swing.SwingUtilities.invokeLater(()->{
-                if(available() && navigator==current && !homePending) {
-                    var latest=(List<?>)value(current,"getNavBackStack");
-                    if(!latest.isEmpty() && id.equals(stablePage(latest.getLast())))navigationPreferences.remember(id);
-                }
-            });
-        }
-    }
-    private String stablePage(Object route) {
-        var platform=platform(route);if(platform!=null)return platform.name();
-        String simple=route.getClass().getSimpleName();
-        if("Track".equals(simple))return "Track";
-        if("PlaylistContent".equals(simple))return "playlist:"+value(route,"getId");
-        return null;
-    }
-    private void openInitialHome(Object current,String home) {
-        try {
-            pageBinding.requireInstalled();
-            if("BILIBILI".equals(home) || "NETEASE".equals(home) || "QQMUSIC".equals(home) || "APPLEMUSIC".equals(home) || "KUGOU".equals(home)) {
-                invoke(navigate,current,routes.get(AccountPlatform.valueOf(home)));return;
-            }
-            Object route;
-            if(home.startsWith("playlist:")) {
-                String id=home.substring(9);
-                route=type(host,"com.xuncorp.voxzen.ui.navigation.ScreenRoute$PlaylistContent").getConstructor(String.class).newInstance(id);
-            } else route=type(host,"com.xuncorp.voxzen.ui.navigation.ScreenRoute$Track").getField("INSTANCE").get(null);
-            var stack=(List<?>)value(current,"getNavBackStack");
-            if(stack.isEmpty() || !route.equals(stack.getLast()))invoke(navigate,current,route);
-        } catch(Exception failure) {this.failure="home/"+failure.getClass().getSimpleName();}
     }
     public AccountPlatform platform(Object route) {
         if (route == null || !routeConstructor.getDeclaringClass().isInstance(route)) return null;
@@ -630,7 +559,6 @@ public final class SaltNativeUi implements AutoCloseable {
     @Override public synchronized void close() {
         NativeWindowCallbackRetention.capture();
         closed = true; navigator = null; sidebarStyle.setValue(null); pendingLogin.set(null); pages.clear();
-        homeWorker.shutdownNow();homePending=false;
         if(playlistMenu!=null)playlistMenu.close();
         covers.close(); avatars.close(); pageMemory.clear();
         if (sidebar != null) { sidebar.close(); sidebar = null; }

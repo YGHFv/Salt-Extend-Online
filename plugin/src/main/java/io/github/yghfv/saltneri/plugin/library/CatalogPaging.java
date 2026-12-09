@@ -19,6 +19,9 @@ public final class CatalogPaging {
     }
     @FunctionalInterface interface Fetch {Page page(Query query) throws Exception;}
     static Window load(Query query,int width,RequestScope request,Fetch fetch) throws Exception {
+        return load(query,width,request,fetch,first->{});
+    }
+    static Window load(Query query,int width,RequestScope request,Fetch fetch,java.util.function.Consumer<Window> firstRows) throws Exception {
         // Radio endpoints return a variable batch, not a positional 20-slot page.
         // Publish it immediately; padding a UI window used to trigger 7-14 serial FM requests.
         if(width==20 || query.view()==View.PERSONAL_RADIO) {
@@ -43,6 +46,8 @@ public final class CatalogPaging {
                 pages=Math.max(1,(offset+part.items().size()+width-1)/width);
                 break;
             }
+            if(index==1 && width>20 && !items.isEmpty())
+                firstRows.accept(new Window(title,items,true,pages,count));
         }
         return new Window(title,items,more,pages,count);
     }

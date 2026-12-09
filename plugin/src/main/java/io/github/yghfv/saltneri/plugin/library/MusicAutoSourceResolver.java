@@ -42,6 +42,6 @@ final class MusicAutoSourceResolver {
                 return OnlinePlaybackController.Audio.from(client.resolve(video,settings.bili(),bili.accountScope(),work));
             }
         });
-        return OnlinePlaybackController.withCover(audio,metadata.get().cover(),request,settings.coverMode());
+        return audio.withCover(metadata.get().cover(),settings.coverMode());
     }
 }

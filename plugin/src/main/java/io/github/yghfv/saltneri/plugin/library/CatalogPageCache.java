@@ -29,6 +29,10 @@ final class CatalogPageCache {
         appleHttp=new io.github.yghfv.saltneri.plugin.applemusic.AppleMusicHttp(io.github.yghfv.saltneri.plugin.net.PinnedHttpsConnection::new,clock);
     }
     synchronized void clear() { revision++; pages.clear(); complete.clear(); account = null; discovery.clear(); sessions.clear(); qqRecommendations.clear(); netRecommendations.clear(); kugouCache.clear(); }
+    synchronized void restoredLogin(AccountCredentials current) {
+        account=current;
+        if(current!=null)sessions.restoredLogin(current,clock.instant());
+    }
     @FunctionalInterface interface FullLoader { CatalogClient.CollectionContents load() throws Exception; }
     CatalogClient.CollectionContents all(AccountCredentials owner,Query query,RequestScope request,FullLoader loader) throws Exception {
         long captured;

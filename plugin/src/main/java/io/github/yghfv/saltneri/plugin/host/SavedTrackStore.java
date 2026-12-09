@@ -96,6 +96,7 @@ public final class SavedTrackStore implements AutoCloseable {
         }
     }
     public List<Entry> entries() { return List.copyOf(published.values()); }
+    public Entry find(Target target) {return closed?null:published.get(id(canonical(target)));}
     public Entry find(String trackId,String path) {
         if(closed || trackId==null || !trackId.startsWith("saltneri:saved:"))return null;
         Entry entry=published.get(trackId.substring("saltneri:saved:".length()));

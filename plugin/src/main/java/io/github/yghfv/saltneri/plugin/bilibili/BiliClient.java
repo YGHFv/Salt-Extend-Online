@@ -255,7 +255,12 @@ public class BiliClient {
     }
     private long now() { return clock.instant().getEpochSecond(); }
     private synchronized String key(RequestScope scope) throws IOException {
+        check(scope);
         Instant now = clock.instant();
+        if(credentials!=null) {
+            var verified=credentials.recentBiliNavigation(now,600);
+            if(verified!=null && verified.mixin()!=null)return verified.mixin();
+        }
         if (mixin != null && !now.isBefore(cachedAt) && now.isBefore(cachedAt.plusSeconds(600))) return mixin;
         Map<String, Object> nav = json(URI.create(API + "/x/web-interface/nav"), scope);
         long code = BoundedJson.integer(nav.get("code"));
@@ -265,7 +270,9 @@ public class BiliClient {
         Map<String, Object> images = BoundedJson.object(BoundedJson.object(nav.get("data")).get("wbi_img"));
         try {
             String fresh = BiliWbi.mixin(BoundedJson.string(images.get("img_url")), BoundedJson.string(images.get("sub_url")));
-            check(scope); mixin = fresh; cachedAt = clock.instant(); return fresh;
+            check(scope); mixin = fresh; cachedAt = clock.instant();
+            if(credentials!=null)credentials.verifiedBiliNavigation(cachedAt,fresh);
+            return fresh;
         } catch (IllegalArgumentException failure) { throw invalid(); }
     }
     private Map<String, Object> json(URI uri, RequestScope scope) throws IOException {

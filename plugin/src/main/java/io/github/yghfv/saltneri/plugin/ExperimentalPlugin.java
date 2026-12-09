@@ -17,6 +17,7 @@ import io.github.yghfv.saltneri.plugin.auth.AccountLoginController;
 import io.github.yghfv.saltneri.plugin.auth.EncryptedAccountStore;
 import io.github.yghfv.saltneri.plugin.ui.NativeDesk;
 import io.github.yghfv.saltneri.plugin.ui.SaltNativeUi;
+import io.github.yghfv.saltneri.plugin.ui.StartupHomeNavigation;
 import io.github.yghfv.saltneri.plugin.host.Salt1193DiagnosticRuntime;
 import io.github.yghfv.saltneri.plugin.host.Salt1193Probe;
 import io.github.yghfv.saltneri.plugin.library.*;
@@ -54,6 +55,8 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private volatile OnlinePlaybackController online;
     private volatile LibraryController library;
     private volatile SaltNativeUi nativeUi;
+    private StartupHomeNavigation startupHome;
+    private volatile AccountPlatform warmingHome;
     private volatile io.github.yghfv.saltneri.plugin.ui.SaltVideoBindings playbackVideo;
     private String playbackVideoFailure = "";
     private NativeDesk desk;
@@ -90,7 +93,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         for(String button:io.github.yghfv.saltneri.plugin.ui.SidebarPolicy.BUTTONS)
             if(!config.get("ui.sidebar."+button,true))hidden.add(button);
         ui.sidebarSettings(config.get("ui.sidebarOptimization",false),config.get("ui.hiddenSidebar",false),config.get("ui.hideSidebarToggle",false),hidden);
-        ui.configuration(configManager,navigationPreferences);
+        ui.configuration(configManager);
         ui.settingsChanged(this::applySettings);
     }
 
@@ -107,6 +110,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         startupReady = false;
         supportReady = false;
         status = "Checking native UI capabilities; no network or queue changes.";
+        installStartupHome(started);
         // Bounded bytecode registrations must precede the host's disk-queue restore.
         // It performs no persistence, network access, native audio work or AWT wait.
         ensureStartupPreparation();
@@ -114,7 +118,25 @@ public final class ExperimentalPlugin extends SpwPlugin {
             if (generation != started || stopped) return;
             initialize(started);
             requestNativeActivation(started);
-        }, failure -> status = "Plugin initialization failed (" + failure.getClass().getSimpleName() + "); restart Salt to retry.");
+        }, failure -> {
+            synchronized (this) {
+                if (generation != started) return;
+                closeStartupHome();
+                status = "Plugin initialization failed (" + failure.getClass().getSimpleName() + "); restart Salt to retry.";
+            }
+        });
+    }
+    private void installStartupHome(Object owner) {
+        if (startupHome != null || !granted()) return;
+        try {
+            startupHome = new StartupHomeNavigation(WorkshopApi.class.getClassLoader(), () -> generation == owner && granted());
+            if (navigationPreferences != null) startupHome.configure(navigationPreferences);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            closeStartupHome();
+        }
+    }
+    private void closeStartupHome() {
+        if (startupHome != null) { startupHome.close(); startupHome = null; }
     }
     private void ensureStartupPreparation() {
         if(startupPreparation!=null || !"1.20.0".equals(getPluginContext().getSpwVersion()) || !granted())return;
@@ -136,6 +158,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
                     if(snapshot.phase()==io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Phase.INSTALLING) {
                         status="正在后台安装模组界面，请稍候。";
                     } else if(snapshot.phase()==io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Phase.WAITING_PERMISSION) {
+                        closeStartupHome();
                         status="请在模组管理中授予 CLASS_TRANSFORM 权限，再重新启用模组。";
                         if(snapshot.attempts()==30)toast(status,WorkshopApi.Ui.ToastType.Warning);
                         if(nativeActivation!=null && nativeActivation.finished())startupReady=true;
@@ -145,6 +168,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
                                 this,()->{},()->initializeSupport(started),
                                 failure->{supportReady=true;status="后台播放准备失败（"+failure.getClass().getSimpleName()+"），请导出诊断日志。";});
                     } else if(snapshot.phase()==io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Phase.FAILED) {
+                        closeStartupHome();
                         startupReady=true;
                         status="模组界面安装失败（"+snapshot.failure().name()+"），请导出诊断日志。";
                         toast(status,WorkshopApi.Ui.ToastType.Error);
@@ -156,6 +180,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         configManager = WorkshopApi.manager().createConfigManager();
         ConfigHelper initialConfig = configManager.getConfig();
         navigationPreferences=new io.github.yghfv.saltneri.plugin.ui.NavigationPreferences(initialConfig);
+        if (startupHome != null) startupHome.configure(navigationPreferences);
         applySettings(initialConfig);
         EncryptedAccountStore accounts = new EncryptedAccountStore(configManager.getConfig().getConfigPath().getParent());
         biliLogin = new AccountLoginController(AccountPlatform.BILIBILI, this::granted, accounts, () -> accountChanged(AccountPlatform.BILIBILI));
@@ -171,6 +196,11 @@ public final class ExperimentalPlugin extends SpwPlugin {
             }
             public void insert(OnlinePlaybackController.Audio audio, java.util.function.BooleanSupplier active, OnlinePlaybackController.QueueAction action) throws Exception {
                 submit(audio, active, action);
+            }
+            public boolean submitCached(OnlinePlaybackController.Target target,AccountCredentials account,java.util.function.BooleanSupplier active,
+                                        OnlinePlaybackController.QueueAction action) throws Exception {
+                Salt1193DiagnosticRuntime current=runtime;
+                return current!=null && current.submitCached(target,account,active,action);
             }
             private void submit(OnlinePlaybackController.Audio audio, java.util.function.BooleanSupplier activeAccount, OnlinePlaybackController.QueueAction action) throws Exception {
             Salt1193DiagnosticRuntime current = runtime;
@@ -301,6 +331,8 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private void accountChanged(AccountPlatform platform) {
         OnlinePlaybackController player = online; if (player != null) player.accountChanged(platform);
         LibraryController browser = library; if (browser != null) browser.accountChanged(platform);
+        if(browser!=null && warmingHome==platform && credentials(platform)!=null)
+            browser.preloadHome(platform,navigationPreferences.platformHome(platform));
         Salt1193DiagnosticRuntime currentRuntime = runtime;
         if (currentRuntime != null) currentRuntime.revokePlatform(MediaLease.Platform.valueOf(platform.name()));
         if (platform == AccountPlatform.BILIBILI) {
@@ -316,6 +348,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private boolean adapterArmed() { Salt1193DiagnosticRuntime current = runtime; return current != null && !current.isClosed(); }
     private synchronized void ensureNativeUi() throws Exception {
         if (stopped || !granted()) throw new SecurityException("Experimental permission required");
+        installStartupHome(generation);
         ensureStartupPreparation();
         if (nativeUi == null || !nativeUi.available()) {
             if(javax.swing.SwingUtilities.isEventDispatchThread()) {
@@ -326,17 +359,22 @@ public final class ExperimentalPlugin extends SpwPlugin {
             }
             if (nativeUi != null) nativeUi.close();
             Object owner = generation;
-            nativeUi = new SaltNativeUi(WorkshopApi.class.getClassLoader(), WorkshopApi.hookRegistrar(), desk,
-                    () -> generation == owner && granted());
+            AccountPlatform home=startupHome==null?null:navigationPreferences.initialPlatform();
+            warmingHome=home;
+            try {
+                if(home!=null) {
+                    login(home).restoreOnStartup(true);
+                    var view=navigationPreferences.platformHome(home);
+                    if(view==Catalog.View.DISCOVER || credentials(home)!=null)library.preloadHome(home,view);
+                }
+                for(var platform:AccountPlatform.values())if(platform!=home)login(platform).restoreOnStartup(true);
+                nativeUi = new SaltNativeUi(WorkshopApi.class.getClassLoader(), WorkshopApi.hookRegistrar(), desk,
+                        () -> generation == owner && granted());
+            } finally {warmingHome=null;}
+            if (startupHome != null) startupHome.pagesReady(nativeUi);
             applySidebarSettings(nativeUi,configManager.getConfig());
         }
         status = "Salt native UI installed; playback support prepares in background.";
-        boolean remember = true;
-        biliLogin.restoreOnStartup(remember);
-        neteaseLogin.restoreOnStartup(remember);
-        qqmusicLogin.restoreOnStartup(remember);
-        appleMusicLogin.restoreOnStartup(remember);
-        kugouLogin.restoreOnStartup(remember);
     }
     private void ensurePlaybackVideo(Object owner) {
         if(playbackVideo==null && savedTracks!=null && generation==owner && granted()) {
@@ -490,6 +528,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         }
     }
     private void cleanup() {
+        closeStartupHome();
         DiagnosticExport exporter=diagnosticExport;
         diagnosticExport=null;
         if(exporter!=null) exporter.close();
@@ -518,7 +557,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
                 if (netease != null) { netease.close(); netease = null; }
                 if (configManager != null && configListener != null) configManager.removeConfigChangeListener(configListener);
             } finally {
-                configManager = null; configListener = null;
+                configManager = null; configListener = null; navigationPreferences = null;
                 if (active == this) active = null;
                 profile = null; status = "Experimental plugin disabled.";
             }

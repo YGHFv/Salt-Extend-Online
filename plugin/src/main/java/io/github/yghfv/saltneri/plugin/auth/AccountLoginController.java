@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 /** QR login and one-shot saved-session restore. All work is bounded and account-revision fenced. */
 public final class AccountLoginController implements AutoCloseable {
-    public enum Phase { IDLE, CREATING, WAITING_SCAN, WAITING_CONFIRMATION, VERIFICATION_REQUIRED, WEB_LOGIN, COOKIE_LOGIN, LOGGED_IN, EXPIRED, ERROR, CLOSED }
+    public enum Phase { IDLE, RESTORING, CREATING, WAITING_SCAN, WAITING_CONFIRMATION, VERIFICATION_REQUIRED, WEB_LOGIN, COOKIE_LOGIN, LOGGED_IN, EXPIRED, ERROR, CLOSED }
     @FunctionalInterface interface WebLogin { AccountCredentials login(RequestScope request) throws java.io.IOException; }
     public record Snapshot(Phase phase, String status, URI qrContent, String userId, AccountCredentials.Profile profile, String revision, byte[] qrImage) {
         public Snapshot(Phase phase,String status,URI qrContent,String userId,AccountCredentials.Profile profile,String revision) {this(phase,status,qrContent,userId,profile,revision,null);}
@@ -152,7 +152,7 @@ public final class AccountLoginController implements AutoCloseable {
         startRestore(operation, true);
     }
     private void startRestore(Operation operation, boolean automatic) {
-        synchronized (this) { if (!valid(operation)) return; status = "Restoring this plugin's encrypted login; verifying account in background."; }
+        synchronized (this) { if (!valid(operation)) return; phase=Phase.RESTORING; status = "正在恢复登录并验证账号。"; }
         changed();
         submit(operation, () -> {
             AccountCredentials saved = null;

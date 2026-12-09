@@ -34,10 +34,11 @@ public final class SavedTrackSession implements AutoCloseable {
         long coverRetryAt;
         long coverRevision;
         boolean coverPending;
+        boolean coverDirty;
         long generation;
         Binding(SavedTrackStore.Entry entry) { this.entry=entry; }
     }
-    private record Cached(URI uri, java.time.Instant expiry, Object revision) { }
+    private record Cached(URI uri, java.time.Instant expiry, Object revision, String scope,Salt1193PlaybackSession.Metadata metadata) { }
     private final Map<String,Binding> bindings=new HashMap<>();
     private final Map<String,Binding> bindingsById=new HashMap<>();
     private final LinkedHashMap<Binding,Cached> cache=new LinkedHashMap<>(16,0.75f,true);
@@ -131,7 +132,8 @@ public final class SavedTrackSession implements AutoCloseable {
     }
     private void scheduleCover(Binding binding) {
         if(closed || binding.coverSource==null || binding.coverPending || coverPending>=10
-                || binding.coverAttempts>=3 || System.nanoTime()<binding.coverRetryAt || binding.entry.cover().knownPicture())return;
+                || binding.coverAttempts>=3 || System.nanoTime()<binding.coverRetryAt
+                || !binding.coverDirty && binding.entry.cover().knownPicture())return;
         URI source=binding.coverSource;CoverMode mode=binding.coverMode;
         long generation=binding.generation,coverRevision=binding.coverRevision;
         Object revision=resolver.revision(binding.entry.target().platform());
@@ -142,7 +144,7 @@ public final class SavedTrackSession implements AutoCloseable {
                 request.check();byte[] png=resolver.cover(source,mode,request);request.check();
                 if(png==null)return;
                 request.check();binding.entry.cover().replace(png,()->active.getAsBoolean() && validCover(binding,generation,revision,coverRevision));
-                synchronized(this) {request.check();notifyCover(binding);}
+                synchronized(this) {request.check();binding.coverDirty=false;notifyCover(binding);}
             } catch(Exception | LinkageError ignored) { /* Independent artwork failure never retries or revokes audio. */ }
             finally {
                 synchronized(this) {
@@ -155,12 +157,12 @@ public final class SavedTrackSession implements AutoCloseable {
     public synchronized void register(SavedTrackStore.Entry entry) {
         check(); if(bindings.containsKey(entry.path())) return;
         Binding binding=new Binding(entry);
-        adapter.registerDeferred(entry.path(),()->{
+        adapter.registerDeferred(entry.path(),selected->{
             synchronized(this) {
                 if(opened!=binding && !binding.coverPending) {binding.coverAttempts=0;binding.coverRetryAt=0;}
                 opened=binding;
             }
-            return resolve(binding,()->true);
+            return resolve(binding,selected);
         });
         bindLyrics(binding);
         bindings.put(entry.path(),binding);
@@ -198,13 +200,15 @@ public final class SavedTrackSession implements AutoCloseable {
     private URI publish(Binding binding,Audio audio,Object revision) {
         URI uri=transport.register(audio.lease());
         if(!Objects.equals(binding.coverSource,audio.coverSource()) || binding.coverMode!=audio.coverMode()) {
+            binding.coverDirty=audio.coverSource()!=null && audio.metadata().coverPng()==null;
             binding.coverRevision++;
             if(binding.coverRequest!=null)binding.coverRequest.close();
             binding.coverAttempts=0;binding.coverRetryAt=0;
         }
         binding.coverSource=audio.coverSource();binding.coverMode=audio.coverMode();
         notifyCover(binding);scheduleCover(binding);
-        cache.put(binding,new Cached(uri,audio.expiresAt().isBefore(audio.lease().expiresAt())?audio.expiresAt():audio.lease().expiresAt(),revision));
+        cache.put(binding,new Cached(uri,audio.expiresAt().isBefore(audio.lease().expiresAt())?audio.expiresAt():audio.lease().expiresAt(),
+                revision,audio.lease().scope(),audio.metadata()));
         while(cache.size()>8) retire(cache.remove(cache.keySet().stream().filter(b->b!=opened).findFirst().orElseThrow()));
         return uri;
     }
@@ -215,26 +219,46 @@ public final class SavedTrackSession implements AutoCloseable {
             else binding.entry.cover().ensureFile();
         } catch(java.io.IOException ignored) { }
     }
+    private Cached reusable(Binding binding,Object revision) {
+        Cached cached=cache.get(binding);
+        return cached!=null && Objects.equals(revision,cached.revision()) && transport.isAvailable(cached.uri())
+                && transport.now().plusSeconds(Math.max(30,binding.entry.duration()/1000+30)).isBefore(cached.expiry()) ? cached : null;
+    }
+    /** The session retains the stream. A catalog submission only needs metadata and the durable native path. */
+    synchronized Salt1193PlaybackSession.Metadata cachedMetadata(SavedTrackStore.Entry entry,io.github.yghfv.saltneri.plugin.auth.AccountCredentials account) {
+        if(closed || !active.getAsBoolean())return null;
+        Binding binding=bindingsById.get(entry.trackId());
+        if(binding==null || binding.entry!=entry)return null;
+        Cached cached=reusable(binding,resolver.revision(entry.target().platform()));
+        if(cached==null || account!=null && (!account.isActive() || !account.accountScope().equals(cached.scope())))return null;
+        return cached.metadata();
+    }
     private URI resolve(Binding binding,BooleanSupplier selectionValid) throws Exception {
         synchronized(binding) {
             long generation; Object revision=resolver.revision(binding.entry.target().platform());
             synchronized(this) {
                 check(); if(!selectionValid.getAsBoolean()) throw new java.util.concurrent.CancellationException(); generation=binding.generation;
-                Cached cached=cache.get(binding);
-                if(cached!=null && Objects.equals(revision,cached.revision()) && transport.isAvailable(cached.uri())
-                        && transport.now().plusSeconds(Math.max(30,binding.entry.duration()/1000+30)).isBefore(cached.expiry())) {
+                Cached cached=reusable(binding,revision);
+                if(cached!=null) {
                     scheduleCover(binding);notifyCover(binding);return cached.uri();
                 }
                 retire(cache.remove(binding));
             }
             try(RequestScope request=new RequestScope(()->active.getAsBoolean() && selectionValid.getAsBoolean() && valid(binding,generation,revision))) {
                 synchronized(this) { check(); binding.request=request; }
-                request.check(); Audio audio=resolver.resolve(binding.entry,request); request.check();
-                validate(binding.entry,audio);
-                materializeCover(binding,audio,generation,revision);
-                synchronized(this) {
-                    check(); request.check();
-                    return publish(binding,audio,revision);
+                request.check();
+                Audio audio=resolver.resolve(binding.entry,request);
+                try {
+                    request.check();
+                    validate(binding.entry,audio);
+                    materializeCover(binding,audio,generation,revision);
+                    synchronized(this) {
+                        check(); request.check();
+                        return publish(binding,audio,revision);
+                    }
+                } catch (Exception | LinkageError failure) {
+                    audio.lease().release();
+                    throw failure;
                 }
             } finally { synchronized(this) {binding.request=null;} }
         }

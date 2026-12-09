@@ -6,7 +6,7 @@ import io.github.yghfv.saltneri.plugin.transport.LoopbackRangeServer;
 import java.net.URI;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 
 /** Queue logical tracks now; resolve expiring signed URLs only as Salt opens each stream. */
@@ -26,6 +26,7 @@ public final class LazyPlaylistSession implements AutoCloseable {
     private final List<Entry> entries = new ArrayList<>();
     private final Map<String,Entry> byId = new HashMap<>();
     private final Set<RequestScope> requests = ConcurrentHashMap.newKeySet();
+    private final ThreadPoolExecutor covers;
     private final LinkedHashMap<Entry, Cached> cache = new LinkedHashMap<>(16,0.75f,true);
     private volatile boolean closed, submitted;
     private PlaylistPrefetch preloader;
@@ -70,6 +71,9 @@ public final class LazyPlaylistSession implements AutoCloseable {
         this.media=profile.mediaFactory(); this.adapter=adapter; this.transport=transport; this.queue=queue;
         this.scope=scope; this.active=active; this.resolver=resolver;
         this.persistent=persistent;
+        covers=persistent==null ? new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(8),task->{
+            Thread thread=new Thread(task,"salt-queue-cover");thread.setDaemon(true);return thread;
+        }) : null;
         try {
             for (Catalog.Item row:items) {
                 if(!row.enabled() || row.kind()!=Catalog.Kind.TRACK) throw new IllegalArgumentException("Unplayable queue item");
@@ -78,7 +82,7 @@ public final class LazyPlaylistSession implements AutoCloseable {
                 if(persistent!=null) {persistent.register(entry.saved);continue;}
                 var source=lyrics.apply(row);
                 if(source!=null) entry.lyrics=OnlineLyrics.bind(entry.id,entry.path,()->!closed && active.getAsBoolean(),source);
-                adapter.registerDeferred(entry.path,()->{ opened=entry; return resolve(entry,()->true); });
+                adapter.registerDeferred(entry.path,selected->{ opened=entry; return resolve(entry,selected); });
             }
         } catch (ReflectiveOperationException | RuntimeException failure) { close(); throw failure; }
     }
@@ -128,11 +132,15 @@ public final class LazyPlaylistSession implements AutoCloseable {
             synchronized(cache) { Cached old=cache.get(entry); if(old!=null && transport.isAvailable(old.uri()) && Objects.equals(old.revision(),resolver.revision()) && transport.now().plusSeconds(runway).isBefore(old.expiry())) return old.uri(); }
             try(RequestScope request=new RequestScope(()->!closed && active.getAsBoolean() && valid.getAsBoolean())) {
                 Object revision=resolver.revision();
-                requests.add(request); request.check(); var audio=resolver.resolve(entry.row,scope,request); request.check(); check();
-                if(!audio.lease().belongsTo(scope) || !audio.transportMatches()
-                        || entry.key!=null && !entry.key.equals(audio.key())) throw new SecurityException("Playlist audio identity mismatch");
-                if(!transport.now().isBefore(audio.expiresAt())) throw new IllegalStateException("Playlist audio already expired");
-                URI local=transport.register(audio.lease());
+                requests.add(request); request.check(); var audio=resolver.resolve(entry.row,scope,request);
+                URI local;
+                try {
+                    request.check(); check();
+                    if(!audio.lease().belongsTo(scope) || !audio.transportMatches()
+                            || entry.key!=null && !entry.key.equals(audio.key())) throw new SecurityException("Playlist audio identity mismatch");
+                    if(!transport.now().isBefore(audio.expiresAt())) throw new IllegalStateException("Playlist audio already expired");
+                    local=transport.register(audio.lease());
+                } catch(Exception failure) {audio.lease().release();throw failure;}
                 try {
                     synchronized(cache) {
                         check();Cached previous=cache.remove(entry);if(previous!=null)retire(previous);
@@ -156,6 +164,8 @@ public final class LazyPlaylistSession implements AutoCloseable {
                         }
                     }
                     if(submitted) { check(); request.check(); queue.update(item); }
+                    if(entry.cover!=null && audio.coverSource()!=null && audio.metadata().coverPng()==null)
+                        loadCover(entry,audio,local,revision);
                     return local;
                 } catch(Exception failure) {
                     synchronized(cache) { Cached current=cache.get(entry); if(current!=null && current.uri().equals(local)) { cache.remove(entry); retire(current); } }
@@ -164,12 +174,30 @@ public final class LazyPlaylistSession implements AutoCloseable {
             } finally { requests.removeIf(r->{ try{r.check();return false;}catch(RuntimeException done){return true;} }); }
         }
     }
+    private void loadCover(Entry entry,OnlinePlaybackController.Audio audio,URI uri,Object revision) {
+        BooleanSupplier current=()->!closed && active.getAsBoolean() && transport.isAvailable(uri)
+                && Objects.equals(revision,resolver.revision());
+        try {
+            covers.execute(()->{
+                try(var request=new RequestScope(current,8000);var loader=new io.github.yghfv.saltneri.plugin.ui.CoverLoader()) {
+                    requests.add(request);
+                    try {
+                        request.check();
+                        byte[] png=loader.loadPlayback(audio.coverSource(),request,audio.coverMode());
+                        entry.cover.replace(png,current);
+                        queue.coverChanged(entry.id,entry.path,current);
+                    } finally {requests.remove(request);}
+                } catch(Exception ignored) { /* Optional artwork can fail after the audio is already playing. */ }
+            });
+        } catch(RejectedExecutionException ignored) { /* Retired session or full artwork queue. */ }
+    }
     private NativePlaylistOrder.Plan plan() {
         try { return queue.upcoming(); } catch(ReflectiveOperationException | RuntimeException ignored) { return NativePlaylistOrder.Plan.EMPTY; }
     }
     private void retire(Cached cached) { transport.revoke(cached.uri()); if(cached.entry().cover!=null) cached.entry().cover.clear(); }
     @Override public void close() {
         closed=true; requests.forEach(RequestScope::close); requests.clear();
+        if(covers!=null)covers.shutdownNow();
         for(Entry entry:entries) { if(entry.lyrics!=null) entry.lyrics.close(); if(persistent==null) adapter.unregister(entry.path); }
         synchronized(cache) {
             if(preloader!=null) preloader.close();

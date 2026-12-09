@@ -162,13 +162,24 @@ public final class InterceptorContractTest {
 
         AtomicInteger resolved=new AtomicInteger();
         try (Salt1193StreamAdapter lazy=new Salt1193StreamAdapter(loader,profile,()->true,(uri,flags)->123)) {
-            lazy.registerDeferred("saltneri://track/test",()->{resolved.incrementAndGet();return LOCAL;});
+            lazy.registerDeferred("saltneri://track/test",selected->{check(selected.getAsBoolean(),"Active job lost");resolved.incrementAndGet();return LOCAL;});
             eq(0,resolved.get());
             eq(123,unbox.invoke(invoke(create,lazy,online,0,0,continuation)));
             eq(1,resolved.get());
             lazy.unregister("saltneri://track/test");
             failure(unbox.invoke(invoke(create,lazy,online,0,0,continuation)),"Retired deferred path reopened");
-            lazy.registerDeferred("saltneri://track/test",()->{throw new IllegalStateException("SECRET");});
+            Job switching=JobKt.Job((Job)null);
+            lazy.registerDeferred("saltneri://track/test",selected->{
+                try(var request=new io.github.yghfv.saltneri.plugin.net.RequestScope(selected)) {
+                    request.check();
+                    switching.cancel(new CancellationException("New selection"));
+                    request.check();
+                    throw new AssertionError("Cancelled native open kept resolving");
+                }
+            });
+            fails(CancellationException.class,()->invoke(create,lazy,online,0,0,continuation(switching)));
+            lazy.unregister("saltneri://track/test");
+            lazy.registerDeferred("saltneri://track/test",selected->{throw new IllegalStateException("SECRET");});
             Object raw=unbox.invoke(invoke(create,lazy,online,0,0,continuation));
             try {ResultKt.throwOnFailure(raw);throw new AssertionError();}
             catch(IllegalStateException safe) {check(!safe.toString().contains("SECRET") && safe.getCause()==null,"Deferred errors leaked");}

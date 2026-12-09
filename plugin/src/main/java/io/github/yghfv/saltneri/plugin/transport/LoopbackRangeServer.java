@@ -120,6 +120,53 @@ public final class LoopbackRangeServer implements AutoCloseable {
         if(deferCacheIo(this::clearCache))return;
         cache.clear(); cancelReadAhead();
     }
+    /** Materialize decoder input directly from the lease cache/CDN, bypassing the host's second HTTP/file cache. */
+    public void copyAudio(URI uri,long length,long first,java.io.OutputStream output,BooleanSupplier selected) throws IOException {
+        if(streamingVideo || !isAvailable(uri))throw new IOException("Audio lease unavailable");
+        Entry entry=leases.get(uri.getRawPath().substring(7));
+        if(entry==null || entry.lease==null || entry.lease.decoded()!=null || entry.length()!=length
+                || first<0 || first>length || first<length && first%HOST_CHUNK_BYTES!=0)
+            throw new IOException("Audio staging source changed");
+        Request request=new Request(null);
+        request.entry=entry;
+        request.active=selected;
+        requests.add(request);
+        ScheduledFuture<?> deadline=null;
+        try {
+            long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(60);
+            deadline=deadlines.scheduleWithFixedDelay(()->{
+                if(System.nanoTime()>=until || !selected.getAsBoolean())request.close();
+            },250,250,TimeUnit.MILLISECONDS);
+            long revision=cache.revision();
+            while(first<length) {
+                request.check();ensureValid(entry);
+                ByteRange block=new ByteRange(first,Math.min(length,first+HOST_CHUNK_BYTES)-1);
+                byte[] data=cachedData(entry,block);
+                if(data==null) {
+                    // Combine cold aligned blocks in one validated upstream request. Stop at any already warm block.
+                    ByteRange range=coldAudioRange(entry,block);
+                    data=download(request,entry,range);
+                    if(cache.limitBytes()>=data.length)
+                        storeData(entry,range,data,revision,()->valid(entry),true);
+                }
+                request.check();ensureValid(entry);
+                output.write(data);
+                first+=data.length;
+            }
+            request.check();ensureValid(entry);
+        } finally {
+            if(deadline!=null)deadline.cancel(false);
+            request.close();requests.remove(request);
+        }
+    }
+    /** Group consecutive missing native blocks within one validated CDN range. */
+    private ByteRange coldAudioRange(Entry entry,ByteRange block) {
+        long end=Math.min(entry.length(),block.first()+ByteRange.MAX_REQUEST_BYTES);
+        long next=block.last()+1;
+        while(next<end && !cache.contains(entry,new ByteRange(next,Math.min(end,next+HOST_CHUNK_BYTES)-1)))
+            next=Math.min(end,next+HOST_CHUNK_BYTES);
+        return new ByteRange(block.first(),next-1);
+    }
     /** Native WAV open probes the tail. Restore a continuous producer before handing it to playback. */
     public void prepareForPlayback(URI uri) throws IOException {
         if(!"http".equals(uri.getScheme()) || uri.getPort()!=listener.getLocalPort() || !"127.0.0.1".equals(uri.getHost())
@@ -217,6 +264,7 @@ public final class LoopbackRangeServer implements AutoCloseable {
         volatile HttpURLConnection upstream;
         volatile ReadAheadPlan speculative;
         volatile ByteRange speculativeRange;
+        BooleanSupplier active;
         boolean replied;
         private boolean closed;
         Request(Socket socket) { this.socket = socket; }
@@ -229,7 +277,10 @@ public final class LoopbackRangeServer implements AutoCloseable {
             synchronized(this) {release=upstream==connection;if(release)upstream=null;}
             if(release)connection.disconnect();
         }
-        synchronized void check() throws IOException { if(closed) throw new IOException("Request cancelled"); }
+        synchronized void check() throws IOException {
+            if(active!=null && !active.getAsBoolean())throw new java.util.concurrent.CancellationException("Stream selection changed");
+            if(closed)throw new IOException("Request cancelled");
+        }
         @Override
         public synchronized void close() {
             if (closed) return;
@@ -347,33 +398,49 @@ public final class LoopbackRangeServer implements AutoCloseable {
         if(entry.length()>cache.limitBytes()) throw new IOException("Track exceeds audio cache budget");
         long revision=cache.revision();
         long chunk=cacheChunkBytes();
-        for(long first=0;first<entry.length();first+=chunk) {
+        for(long first=0;first<entry.length();) {
             request.check(); ensureValid(entry);
             if(revision!=cache.revision()) throw new IOException("Audio cache settings changed");
             ByteRange range=new ByteRange(first,Math.min(entry.length()-1,first+chunk-1));
-            if(cache.get(entry,range)==null) prefetchRange(uri,range,request);
+            if(!cache.contains(entry,range)) {
+                if(!streamingVideo)range=coldAudioRange(entry,range);
+                prefetchRange(uri,range,request);
+            }
+            first=range.last()+1;
         }
         for(long first=0;first<entry.length();first+=chunk)
-            if(cache.get(entry,new ByteRange(first,Math.min(entry.length()-1,first+chunk-1)))==null)
+            if(!cache.contains(entry,new ByteRange(first,Math.min(entry.length()-1,first+chunk-1))))
                 throw new IOException("Full track not retained in audio cache");
+    }
+    /** Salt probes aligned blocks at either end when it opens a new audio file. */
+    public void prefetchAudioStart(URI uri,io.github.yghfv.saltneri.plugin.net.RequestScope request) throws IOException {
+        if(streamingVideo || cache.limitBytes()==0 || !isAvailable(uri))return;
+        Entry entry=leases.get(uri.getRawPath().substring(7));
+        if(entry==null || entry.lease==null || entry.lease.decoded()!=null)return;
+        prefetchEnds(uri,entry,HOST_CHUNK_BYTES,request);
     }
     /** MP4 headers can live at either end. Warm only two bounded blocks before handing off to mpv. */
     public void prefetchVideoStart(URI uri,io.github.yghfv.saltneri.plugin.net.RequestScope request) throws IOException {
         if(!streamingVideo || cache.limitBytes()<VIDEO_CHUNK_BYTES || !isAvailable(uri))return;
         Entry entry=leases.get(uri.getRawPath().substring(7));
         if(entry==null)return;
-        ByteRange prefix=new ByteRange(0,Math.min(entry.length(),VIDEO_CHUNK_BYTES)-1);
+        prefetchEnds(uri,entry,VIDEO_CHUNK_BYTES,request);
+    }
+    private void prefetchEnds(URI uri,Entry entry,long chunk,io.github.yghfv.saltneri.plugin.net.RequestScope request) throws IOException {
+        ByteRange prefix=new ByteRange(0,Math.min(entry.length(),chunk)-1);
+        if(prefix.length()>cache.limitBytes())return;
         if(!cache.contains(entry,prefix))prefetchRange(uri,prefix,request);
-        long first=(entry.length()-1)/VIDEO_CHUNK_BYTES*VIDEO_CHUNK_BYTES;
+        long first=(entry.length()-1)/chunk*chunk;
         ByteRange tail=new ByteRange(first,entry.length()-1);
-        if(!cache.contains(entry,tail))prefetchRange(uri,tail,request);
+        if(first>0 && (streamingVideo || prefix.length()+tail.length()<=cache.limitBytes()) && !cache.contains(entry,tail))
+            prefetchRange(uri,tail,request);
     }
     private void prefetchRange(URI uri,ByteRange range,io.github.yghfv.saltneri.plugin.net.RequestScope request) throws IOException {
         long count=range.length();
         HttpURLConnection connection=(HttpURLConnection)uri.toURL().openConnection(java.net.Proxy.NO_PROXY);
         request.attach(connection);
         try {
-            connection.setConnectTimeout(2000); connection.setReadTimeout(streamingVideo?10000:2000); connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(2000); connection.setReadTimeout(streamingVideo?10000:12000); connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Range",range.requestHeader()); connection.setUseCaches(false);
             connection.setRequestProperty("X-Salt-Prefetch","1");
             if(connection.getResponseCode()!=206 || connection.getContentLengthLong()!=count) throw new IOException("Invalid prefetch range");

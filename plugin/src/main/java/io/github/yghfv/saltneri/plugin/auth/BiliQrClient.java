@@ -66,8 +66,10 @@ public final class BiliQrClient implements QrAuthClient {
         String cookieId = cookies.value(NAV, "DedeUserID");
         if (!cookieId.isEmpty() && !cookieId.equals(Long.toString(mid))) throw new IOException("Bilibili account identity mismatch");
         request.check(); verifiedNav = data;
-        return new AccountCredentials(AccountPlatform.BILIBILI, Long.toString(mid), cookies.snapshot(), clock,
+        var verified=new AccountCredentials(AccountPlatform.BILIBILI, Long.toString(mid), cookies.snapshot(), clock,
                 AccountCredentials.Profile.from(AccountPlatform.BILIBILI, data.get("uname"), data.get("face")));
+        verified.verifiedBiliNavigation(clock.instant(),verifiedWbiMixin());
+        return verified;
     }
     @Override public AccountCredentials verify(AccountCredentials saved, RequestScope request) throws IOException {
         verifiedNav = Map.of();

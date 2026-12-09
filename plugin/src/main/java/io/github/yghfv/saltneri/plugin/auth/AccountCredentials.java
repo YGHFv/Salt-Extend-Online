@@ -3,6 +3,7 @@ package io.github.yghfv.saltneri.plugin.auth;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -25,6 +26,16 @@ public final class AccountCredentials {
     private final String userAgent;
     private final String revision = UUID.randomUUID().toString();
     private final AtomicBoolean active = new AtomicBoolean(true);
+    /** A successful Bilibili /nav identity check on this exact in-memory revision. */
+    public record BiliNavigation(Instant checkedAt,String mixin) {}
+    private volatile BiliNavigation biliNavigation;
+    public void verifiedBiliNavigation(Instant time,String mixin) {
+        if(platform==AccountPlatform.BILIBILI && isActive())biliNavigation=new BiliNavigation(time,mixin);
+    }
+    public BiliNavigation recentBiliNavigation(Instant now,int seconds) {
+        BiliNavigation nav=biliNavigation;
+        return nav!=null && !now.isBefore(nav.checkedAt()) && now.isBefore(nav.checkedAt().plusSeconds(seconds)) && isActive()?nav:null;
+    }
     public AccountCredentials(AccountPlatform platform, String userId, List<ScopedCookies.Entry> entries, Clock clock) throws IOException {
         this(platform, userId, entries, clock, new Profile("", null));
     }

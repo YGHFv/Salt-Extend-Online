@@ -86,7 +86,8 @@ public final class LibraryController implements AutoCloseable {
             // Catalog metadata has no signed audio URL; retain it until explicit refresh/account revocation.
             s.loader = new PlatformResolutionController<>("Catalog", account -> {
                 var resolver = factory.apply(account);
-                return (q,width,scope,r) -> CatalogPaging.load(q,width,r,next->s.cache.load(account,next,"read",scope,r,resolver));
+                return (q,width,scope,r) -> CatalogPaging.load(q,width,r,next->s.cache.load(account,next,"read",scope,r,resolver),
+                        first -> firstRows(s,q,account,r,first));
             }, () -> accounts.apply(p), authorized, clock,
                     page -> Instant.MAX, page -> "", CatalogFailure::diagnostic);
             s.complete = new PlatformResolutionController<>("Playlist", account -> (q,k,scope,r) -> {
@@ -131,6 +132,12 @@ public final class LibraryController implements AutoCloseable {
         if (s.query != null) return false;
         browse(destination,home); return true;
     }
+    /** Overlap the configured home request with native UI installation, without selecting a page. */
+    public synchronized void preloadHome(AccountPlatform destination,View home) {
+        if(!permitted() || states.values().stream().anyMatch(s->s.query!=null))return;
+        if(home!=View.DISCOVER && home!=View.MINE && home!=View.SAVED)throw new IllegalArgumentException("Invalid platform home");
+        startWindow(states.get(destination),new Query(destination,home,0,1));
+    }
     private State stateFor(String token) { for (State s : states.values()) if (s.rows.containsKey(token)) return s; return null; }
     public synchronized void browse(AccountPlatform platform, View view) {
         if (view == View.FOLDER || view == View.COLLECTION || view == View.SEARCH) throw new IllegalArgumentException("Use matching catalog action");
@@ -164,8 +171,19 @@ public final class LibraryController implements AutoCloseable {
         s.chunks=1;s.visibleChunks=1;s.appending=false;s.delivered=null;s.loadToken=UUID.randomUUID().toString();
     }
     private void load(State s, Query next) {
-        navigation.run(); clearRows(s); s.visible = null; s.delivered=null; s.appending=false; s.chunks=1;s.visibleChunks=1;
+        navigation.run();
+        startWindow(s,next);
+    }
+    private void startWindow(State s,Query next) {
+        clearRows(s); s.visible = null; s.delivered=null; s.appending=false; s.chunks=1;s.visibleChunks=1;
         s.loadToken=UUID.randomUUID().toString();s.error = ""; s.query = next; s.account=accounts.apply(s.platform); s.loader.start(next,CatalogPaging.width(pageLimit));
+    }
+    private synchronized void firstRows(State s,Query query,AccountCredentials account,
+                                        io.github.yghfv.saltneri.plugin.net.RequestScope request,Window first) {
+        request.check();
+        if(!query.equals(s.query) || account!=accounts.apply(s.platform) || s.fullMode || s.visible!=null)return;
+        s.title=first.title();
+        publish(s,first.items());
     }
     private static Query at(Query q, int page) { return new Query(q.platform(),q.view(),q.folder(),page,q.owner(),q.keyword(),q.reverse(),q.order(),q.resource()); }
     private static Query allQuery(Query q) {return new Query(q.platform(),q.view(),q.folder(),1,q.owner(),q.keyword(),false,Sort.DEFAULT,q.resource());}
@@ -250,13 +268,16 @@ public final class LibraryController implements AutoCloseable {
             return all;
         }
         Window page = raw.resolved();
+        if(raw.failed() && s.visible==null && !s.rows.isEmpty())clearRows(s);
         if(s.appending && raw.failed())s.appending=false;
         if (page != null && page != s.delivered) {
             if (page != null && page.totalPages() > 0 && s.query.page() > page.totalPages()) {
                 // A refreshed catalog can shrink; fetch its last page rather than publishing 2/1.
                 load(s,at(s.query,page.totalPages())); return s.loader.snapshot();
             }
-            boolean append=s.appending;s.delivered=page;s.appending=false;
+            boolean append=s.appending;
+            boolean retainRows=append || s.visible==null && !s.rows.isEmpty();
+            s.delivered=page;s.appending=false;
             if(append) {
                 var joined=new ArrayList<>(s.visible.items());joined.addAll(page.items());s.chunks++;
                 s.visible=new Window(page.title(),joined,page.hasMore(),page.totalPages(),page.totalCount());
@@ -268,7 +289,7 @@ public final class LibraryController implements AutoCloseable {
                 if (page.totalPages() > 0) s.knownPages = page.totalPages();
                 else if (!page.hasMore()) s.knownPages = s.query.page();
                 if (page.totalCount() >= 0) s.totalCount = page.totalCount();
-                publish(s,s.visible.items(),append);
+                publish(s,s.visible.items(),retainRows);
             }
         }
         return raw;
@@ -393,7 +414,7 @@ public final class LibraryController implements AutoCloseable {
             s.rows.values().forEach(i->unique.putIfAbsent(i.target(),i));
             s.radioPlayback=List.copyOf(unique.values());return;
         }
-        if(!s.fullMode) {s.preserveWindow=true;s.resultPage=s.query.page();}
+        if(!s.fullMode) {s.preserveWindow=s.visible!=null;s.resultPage=s.query.page();}
         complete(s);
     }
     public synchronized void cancelPendingPlayback() { for(State s:states.values()) {s.playPending=false;s.radioPlayback=List.of();} }
@@ -485,7 +506,13 @@ public final class LibraryController implements AutoCloseable {
     }
     public synchronized boolean currentRow(String token) { State s = stateFor(token); if (s == null) return false; refresh(s); return s.rows.containsKey(token); }
     private void invalidate(State s) { s.cache.clear(); s.resolvedCovers.clear(); reset(s); s.history.clear(); s.authorName=""; clearRows(s); s.visible=null; s.query=null; s.loader.invalidate(""); }
-    public synchronized void accountChanged(AccountPlatform changed) { invalidate(states.get(changed)); if(platform==changed) navigation.run(); }
+    public synchronized void accountChanged(AccountPlatform changed) {
+        State s=states.get(changed);
+        invalidate(s);
+        s.account=accounts.apply(changed);
+        s.cache.restoredLogin(s.account);
+        if(platform==changed) navigation.run();
+    }
     public synchronized void invalidate() { states.values().forEach(this::invalidate); navigation.run(); }
     @Override public synchronized void close() { invalidate(); for(State s:states.values()) { s.loader.close(); s.complete.close(); } }
 }

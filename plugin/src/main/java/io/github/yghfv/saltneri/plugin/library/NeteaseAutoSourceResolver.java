@@ -39,7 +39,7 @@ final class NeteaseAutoSourceResolver {
             }
         });
         // Keep original artwork too; a bounded cover failure does not invalidate playable audio.
-        return OnlinePlaybackController.withCover(audio,originalInfo.get().cover(),request,settings.coverMode());
+        return audio.withCover(originalInfo.get().cover(),settings.coverMode());
     }
     static OnlinePlaybackController.Audio resolve(AccountCredentials original,OnlinePlaybackController.Target target,
             String scope,RequestScope request,Function<AccountPlatform,AccountCredentials> accounts,AccountCredentials biliAccount,

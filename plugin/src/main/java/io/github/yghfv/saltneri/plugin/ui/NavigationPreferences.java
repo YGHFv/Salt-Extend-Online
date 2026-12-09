@@ -22,6 +22,11 @@ public final class NavigationPreferences {
         if(!RESTORE.equals(value))return value;
         value=string("ui.lastPage",TRACK);return valid(value) && !RESTORE.equals(value)?value:TRACK;
     }
+    public AccountPlatform initialPlatform() {
+        String page=initial();
+        for(var platform:AccountPlatform.values())if(platform.name().equals(page))return platform;
+        return null;
+    }
     public void remember(String value) {
         if(!valid(value) || RESTORE.equals(value) || value.equals(string("ui.lastPage","")))return;
         String previous=string("ui.lastPage",TRACK);

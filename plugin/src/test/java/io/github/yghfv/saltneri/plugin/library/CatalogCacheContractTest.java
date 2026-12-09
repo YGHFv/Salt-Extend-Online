@@ -75,8 +75,28 @@ public final class CatalogCacheContractTest {
         controller();
         autoDiscover();
         sessions();
+        restoredSubscriptions();
         albumFailure();
         System.out.println("PASS: "+checks+" catalog cache TTL/LRU/account/refresh/failure/cancellation/navigation checks; no network or audio");
+    }
+    private static void restoredSubscriptions() throws Exception {
+        var clock=new Time();
+        var fixture=new CatalogContractTest.Fixture();
+        var cache=new CatalogPageCache(clock);
+        var saved=CatalogContractTest.account(AccountPlatform.BILIBILI);
+        try(var request=new RequestScope(()->true);var auth=new BiliQrClient(clock,new AuthHttp(fixture::open))) {
+            var account=auth.verify(saved,request);
+            try {
+                cache.restoredLogin(account);
+                var client=new CatalogClient(account,clock,fixture,cache.discovery,cache.sessions);
+                var home=new Query(AccountPlatform.BILIBILI,View.SAVED,0,1);
+                check(fixture.requests.size()==1 && account.recentBiliNavigation(clock.instant(),120)!=null);
+                client.load(home,request);
+                check(fixture.requests.size()==2 && fixture.requests.getLast().getURL().getPath().endsWith("/collected/list"));
+                clock.now=clock.now.plusSeconds(120);client.load(home,request);
+                check(fixture.requests.size()==4 && fixture.requests.get(2).getURL().getPath().endsWith("/nav"));
+            } finally {account.retire();}
+        } finally {saved.retire();}
     }
     private static void albumFailure() throws Exception {
         var clock=new Time();

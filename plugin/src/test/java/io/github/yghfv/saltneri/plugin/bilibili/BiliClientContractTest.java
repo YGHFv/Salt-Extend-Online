@@ -193,11 +193,16 @@ public final class BiliClientContractTest {
             check(authorizedResult.lease().belongsTo(logged.accountScope()));
             check(authenticated.requests.subList(0, 3).stream().allMatch(r -> r.getRequestProperty("Cookie").contains("COOKIE_SECRET")));
             check(authenticated.requests.getLast().getRequestProperty("Cookie") == null);
+            int first=authenticated.requests.size();
+            new BiliClient(CLOCK,authenticated,logged).resolve(new BiliTarget(BV,2),BiliAudioSelector.Quality.HIGH,logged.accountScope(),request);
+            check(authenticated.requests.size()==first+3 && authenticated.requests.get(first).getURL().getPath().endsWith("/wbi/view"));
         }
+        var replacement = new io.github.yghfv.saltneri.plugin.auth.AccountCredentials(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, "42", jar.snapshot(), CLOCK);
         Fixture wrongAccount = new Fixture(); wrongAccount.nav = authenticated.nav.replace("\"mid\":42", "\"mid\":43");
-        try (RequestScope request = new RequestScope(logged::isActive)) {
-            fails(() -> new BiliClient(CLOCK, wrongAccount, logged).resolve(new BiliTarget(BV, 2), BiliAudioSelector.Quality.HIGH, logged.accountScope(), request));
-        }
+        try (RequestScope request = new RequestScope(replacement::isActive)) {
+            fails(() -> new BiliClient(CLOCK, wrongAccount, replacement).resolve(new BiliTarget(BV, 2), BiliAudioSelector.Quality.HIGH, replacement.accountScope(), request));
+            check(wrongAccount.requests.size()==1);
+        } finally {replacement.retire();}
         logged.retire();
         try (RequestScope request = new RequestScope(() -> true)) {
             fails(() -> new BiliClient(CLOCK, authenticated, logged).resolve(new BiliTarget(BV, 2), BiliAudioSelector.Quality.HIGH, logged.accountScope(), request));

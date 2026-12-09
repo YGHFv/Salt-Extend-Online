@@ -191,7 +191,7 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
             if (tracks.size() >= (renewer==null?64:10000)) throw new IllegalStateException("Queue item limit reached");
             PreparedTrack track = new PreparedTrack(key, path, local, item, lease.expiresAt(), cover, lyrics, renewer);
             if(renewer==null) adapter.register(path,local);
-            else adapter.registerDeferred(path,()->resolve(track));
+            else adapter.registerDeferred(path,selected->resolve(track,selected));
             tracks.put(path, track);
             if(renewer!=null) { cached.put(track,Boolean.TRUE); trimCache(); }
             return track;
@@ -230,7 +230,7 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
         }
     }
 
-    private URI resolve(PreparedTrack track) throws Exception {
+    private URI resolve(PreparedTrack track, BooleanSupplier selected) throws Exception {
         synchronized(track.resolveLock) {
             synchronized(this) {
                 requireTrack(track);
@@ -241,7 +241,7 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
                 cached.remove(track); releaseLease(track);
             }
             // Never hold the session lock across upstream I/O; logout must cancel immediately.
-            try(RequestScope request=new RequestScope(()->!closed && !track.retired && permitted())) {
+            try(RequestScope request=new RequestScope(()->!closed && !track.retired && permitted() && selected.getAsBoolean())) {
                 Object qualityRevision=track.renewer.revision();
                 track.request=request; request.check(); Audio audio=track.renewer.resolve(request); request.check();
                 if(!audio.key().equals(track.key) || !audio.lease().belongsTo(accountScope)

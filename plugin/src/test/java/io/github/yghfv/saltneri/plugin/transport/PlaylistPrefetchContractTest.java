@@ -87,16 +87,78 @@ public final class PlaylistPrefetchContractTest {
             check(bindings.pending.isEmpty() && server.cacheBytes()==0);
         }
         nativePrefix();
+        fullTrackRanges();
+        switchDuringResolution();
         persistentRetry();
         System.out.println("PASS: "+checks+" indexed play + next-three full-track prefetch, native random order, full host cache hits, repeat-one and cancellation checks; fake CDN, no audio");
+    }
+    private static void switchDuringResolution() throws Exception {
+        var platform=io.github.yghfv.saltneri.plugin.auth.AccountPlatform.NETEASE;
+        var bindings=new Binding();
+        var resolves=new AtomicInteger();
+        var plan=new AtomicReference<>(NativePlaylistOrder.Plan.EMPTY);
+        var started=new CountDownLatch(1);
+        var finish=new CountDownLatch(1);
+        var root=java.nio.file.Files.createTempDirectory("salt-switch-in-progress-").toRealPath();
+        try(var store=new SavedTrackStore(root);
+            var server=new LoopbackRangeServer(Clock.systemUTC(),uri->{throw new AssertionError("No audio reads");});
+            var session=new SavedTrackSession(bindings,server,()->true,new SavedTrackSession.Resolver() {
+                public Object revision(io.github.yghfv.saltneri.plugin.auth.AccountPlatform p){return "same account and quality";}
+                public OnlinePlaybackController.Audio resolve(SavedTrackStore.Entry entry,io.github.yghfv.saltneri.plugin.net.RequestScope request)throws Exception {
+                    resolves.incrementAndGet();started.countDown();finish.await();request.check();
+                    var expiry=Instant.now().plusSeconds(600);
+                    return new OnlinePlaybackController.Audio(TrackKey.netease(entry.target().id()),
+                            new Salt1193PlaybackSession.Metadata(entry.title(),"Artist","",""),
+                            new MediaLease(MediaLease.Platform.NETEASE,URI.create("https://m7.music.126.net/next"),Map.of(),"fixture",expiry,100),expiry,entry.target());
+                }
+            })) {
+            server.cacheLimit(0);
+            for(String id:List.of("1","2"))
+                session.register(store.save(new OnlinePlaybackController.Target(platform,id),new Catalog.Item(Catalog.Kind.TRACK,id,"Track "+id,"Artist",1000,true)));
+            var first=store.entries().getFirst();var next=store.entries().getLast();
+            plan.set(new NativePlaylistOrder.Plan(first.trackId(),"CircleEnd",List.of(next.trackId())));
+            session.prefetch(new Salt1193PlaybackSession.QueueSink() {
+                public void addToPlay(Object item){throw new AssertionError("Speculation enqueued");}
+                public NativePlaylistOrder.Plan upcoming(){return plan.get();}
+            });
+            check(started.await(2,TimeUnit.SECONDS));
+            plan.set(new NativePlaylistOrder.Plan(next.trackId(),"CircleEnd",List.of()));
+            finish.countDown();
+            check(server.isAvailable(bindings.pending.get(next.path()).resolve()) && resolves.get()==1);
+        } finally {
+            finish.countDown();
+            try(var files=java.nio.file.Files.walk(root)) {
+                for(var file:files.sorted(Comparator.reverseOrder()).toList())java.nio.file.Files.deleteIfExists(file);
+            }
+        }
+    }
+    private static void fullTrackRanges() throws Exception {
+        int size=12*1024*1024;
+        var ranges=new CopyOnWriteArrayList<ByteRange>();
+        try(var server=TransportContractTest.audioServer(new byte[size],range->{
+            ranges.add(range);
+            try {Thread.sleep(35);} catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+        });var scope=new io.github.yghfv.saltneri.plugin.net.RequestScope(()->true)) {
+            server.cacheLimit(2L*size);
+            var uri=server.register(TransportContractTest.lease("next-track",Instant.now().plusSeconds(120),size));
+            long start=System.nanoTime();
+            server.prefetchAudioStart(uri,scope);
+            server.prefetch(uri,scope);
+            check(ranges.size()==5 && ranges.getFirst().first()==0 && ranges.get(1).last()==size-1);
+            check(server.isFullyCached(uri));
+            System.out.println("12 MiB next-track prefetch, 35 ms/request: "+ranges.size()+" CDN requests, "+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start)+" ms");
+        }
     }
     private static void persistentRetry() throws Exception {
         Clock clock=Clock.systemUTC();var active=new AtomicBoolean(true);var plan=new AtomicReference<>(NativePlaylistOrder.Plan.EMPTY);
         var calls=new ConcurrentHashMap<String,AtomicInteger>();var bindings=new Binding();
+        var ranges=new CopyOnWriteArrayList<String>();
         var root=java.nio.file.Files.createTempDirectory("salt-prefetch-persistent-").toRealPath();
         int size=1024*1024+123;
         try(var store=new SavedTrackStore(root);
-            var server=new LoopbackRangeServer(clock,uri->new TransportContractTest.FakeConnection(uri,size),active::get)) {
+            var server=new LoopbackRangeServer(clock,uri->new TransportContractTest.FakeConnection(uri,size) {
+                @Override public int getResponseCode(){ranges.add(uri.getPath()+"@"+range().first());return super.getResponseCode();}
+            },active::get)) {
             server.cacheLimit(16L*1024*1024);
             var entries=new ArrayList<SavedTrackStore.Entry>();
             for(int i=1;i<=4;i++) {
@@ -122,6 +184,7 @@ public final class PlaylistPrefetchContractTest {
                 });
                 await(()->server.cacheBytes()==3L*size);
                 check(calls.get(entries.get(1).id()).get()==2);
+                check(ranges.indexOf("/4@1048576")>=0 && ranges.indexOf("/4@1048576")<ranges.indexOf("/3@524288"));
                 for(var entry:entries.subList(1,4)) {
                     URI uri=bindings.pending.get(entry.path()).resolve();
                     check(server.isFullyCached(uri));
@@ -146,14 +209,14 @@ public final class PlaylistPrefetchContractTest {
             var lease=new MediaLease(MediaLease.Platform.NETEASE,URI.create("https://m7.music.126.net/prefix"),Map.of(),"prefix",clock.instant().plusSeconds(60),1024*1024);
             URI local=server.register(lease);
             try(var scope=new io.github.yghfv.saltneri.plugin.net.RequestScope(()->true)) { server.prefetch(local,scope); }
-            await(()->server.cacheBytes()==1024*1024); check(calls.get()==2 && server.isFullyCached(local));
+            await(()->server.cacheBytes()==1024*1024); check(calls.get()==1 && server.isFullyCached(local));
             try(var reader=HostRangeReader.open(local)) {
                 byte[] bytes=new byte[16]; check(reader.read(bytes)==16 && bytes[15]==15);
                 await(()->server.cacheBytes()==1024*1024);
-                check(calls.get()==2);
-                check(reader.seek(512*1024-16) && reader.read(bytes)==16 && bytes[15]==(byte)255 && calls.get()==2);
-                check(reader.seek(512*1024) && reader.read(bytes)==16 && calls.get()==2);
-                check(reader.seek(1024*1024-16) && reader.read(bytes)==16 && calls.get()==2);
+                check(calls.get()==1);
+                check(reader.seek(512*1024-16) && reader.read(bytes)==16 && bytes[15]==(byte)255 && calls.get()==1);
+                check(reader.seek(512*1024) && reader.read(bytes)==16 && calls.get()==1);
+                check(reader.seek(1024*1024-16) && reader.read(bytes)==16 && calls.get()==1);
             }
             server.cacheLimit(0); int before=calls.get();
             try(var scope=new io.github.yghfv.saltneri.plugin.net.RequestScope(()->true)) { server.prefetch(local,scope); }

@@ -29,8 +29,34 @@ public final class CatalogPagingContractTest {
     public static void main(String[] args) throws Exception {
         for(String invalid:Arrays.asList(null,"","-1","200","unlimited","020"," 30"))check(CatalogPaging.parse(invalid)==30);
         for(int option:new int[]{0,20,30,50,60,100})check(CatalogPaging.parse(""+option)==option);
-        windows();navigation();retryAndCancel();failedFullPrefix();snapshotReuse();
+        windows();navigation();retryAndCancel();failedFullPrefix();snapshotReuse();preloadedHome();
         System.out.println("PASS: "+checks+" configurable windows/30-item default/incremental append/stable rows/search/sort/play-all/retry/revocation checks; fixtures only");
+    }
+    private static void preloadedHome() throws Exception {
+        var nextPage=new CountDownLatch(1);
+        var release=new CountDownLatch(1);
+        var requests=new AtomicInteger();
+        var navigations=new AtomicInteger();
+        try(var c=new LibraryController(p->null,()->true,t->{},navigations::incrementAndGet,Clock.systemUTC(),a->(q,k,s,r)->{
+            check(q.platform()==AccountPlatform.BILIBILI && q.view()==View.SAVED);
+            requests.incrementAndGet();
+            if(q.page()==2){nextPage.countDown();release.await();r.check();}
+            return page(q,75,true);
+        })) {
+            c.pageLimit(0);
+            c.preloadHome(AccountPlatform.BILIBILI,View.SAVED);
+            check(nextPage.await(2,TimeUnit.SECONDS));
+            check(navigations.get()==0 && c.snapshot().get("platform").equals("NETEASE"));
+            c.preloadHome(AccountPlatform.QQMUSIC,View.DISCOVER);
+            check(!c.enter(AccountPlatform.BILIBILI,View.SAVED));
+            var state=c.snapshot(AccountPlatform.BILIBILI);
+            var rows=rows(c);
+            check(rows.size()==20 && state.get("loaded").equals(false) && !Boolean.TRUE.equals(state.get("more")));
+            String token=(String)rows.getFirst().get("token");
+            check(c.selection(token).item().target().equals("1"));
+            release.countDown();await(()->rows(c).size()==30);
+            check(c.currentRow(token) && rows(c).getFirst()==rows.getFirst() && requests.get()==2);
+        } finally {release.countDown();}
     }
     private static void windows() throws Exception {
         try(var scope=new RequestScope(()->true)) {

@@ -77,16 +77,29 @@ import kotlinx.coroutines.flow.collect
 class SaltNativeContent(private val ui: SaltNativeUi) : ComposableHook() {
     @Composable
     override fun Content(call: UiHookCall) {
-        val navigator=ui.navigator(currentComposer)
+        ui.navigator(currentComposer)
         val style=ui.readSidebarStyle(currentComposer)
         SideEffect {ui.publishSidebarStyle(style)}
-        LaunchedEffect(ui,navigator,ui.navigationStack(navigator)) {ui.observeNavigation(navigator)}
         if (ui.isMusicLibrary(call.getArgument(0))) {
             // A LazyColumn item can contain multiple vertically placed elements.
             Column { SidebarEntries(ui) }
         }
     }
     companion object {
+        @JvmStatic
+        @Suppress("UNCHECKED_CAST")
+        fun startupProvider(home: StartupHomeNavigation, original: Any): Any {
+            val display = original as @Composable (Any) -> Unit
+            val content: @Composable (Any) -> Unit = { scope ->
+                val navigator = home.navigator(currentComposer)
+                if (home.showContent(navigator, currentComposer)) {
+                    val route = navigator.navBackStack.lastOrNull()
+                    LaunchedEffect(navigator, route) { home.remember(navigator, route) }
+                    display(scope)
+                }
+            }
+            return content
+        }
         @JvmStatic
         @Suppress("UNCHECKED_CAST")
         fun provider(ui: SaltNativeUi, original: Any): Any {
@@ -102,9 +115,8 @@ class SaltNativeContent(private val ui: SaltNativeUi) : ComposableHook() {
         @JvmStatic
         fun entry(ui: SaltNativeUi, platform: AccountPlatform): Any {
             val content: @Composable (Any) -> Unit = {
-                val style = ui.sidebarStyle()
-                if (style == null) NativeText(ui, "\u8bf7\u4ece\u5de6\u4fa7 Bilibili / \u7f51\u6613\u4e91\u91cd\u65b0\u8fdb\u5165\u9875\u9762\u3002")
-                else CompositionLocalProvider(ui.styleLocal().provides(style)) { OnlinePage(ui, platform) }
+                val style = ui.sidebarStyle() ?: ui.defaultSidebarStyle(currentComposer)
+                CompositionLocalProvider(ui.styleLocal().provides(style)) { OnlinePage(ui, platform) }
             }
             return content
         }
@@ -508,10 +520,10 @@ private fun CookieLoginForm(ui: SaltNativeUi,platform: AccountPlatform,close: ()
     }
 }
 
-private class PageMemory(val platform: AccountPlatform, layout: String) {
+private class PageMemory(val platform: AccountPlatform, layout: String, home: Catalog.View) {
     var cookieLogin by mutableStateOf(false)
     var layout by mutableStateOf(ListLayout.valueOf(layout))
-    var view by mutableStateOf(Catalog.View.DISCOVER)
+    var view by mutableStateOf(home)
     var selectedRow by mutableStateOf("")
     var searching by mutableStateOf(false)
     val searchField = TextFieldState()
@@ -676,7 +688,7 @@ private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,
 
 @Composable
 private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
-    val memory=remember(ui,platform) { ui.pageMemory(platform) { PageMemory(platform,ui.desk().layout(platform)) } as PageMemory }
+    val memory=remember(ui,platform) { ui.pageMemory(platform) { PageMemory(platform,ui.desk().layout(platform),ui.desk().platformHome(platform)) } as PageMemory }
     var state by remember(ui, platform) { mutableStateOf<NativeDesk.State?>(if(ui.available()) ui.desk().snapshot(platform) else null) }
     var enabled by remember(ui) { mutableStateOf(ui.available()) }
     var coverMode by remember(ui) {mutableStateOf(ui.desk().coverMode())}
@@ -689,7 +701,10 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
             enabled = ui.available()
             coverMode=ui.desk().coverMode()
             if (enabled) try {
-                if (ui.desk().enter(platform)) { memory.view=ui.desk().platformHome(platform); memory.localSearch=false; memory.localText="" }
+                val home=ui.desk().platformHome(platform)
+                if ((state?.login()?.phase()!=AccountLoginController.Phase.RESTORING || home==Catalog.View.DISCOVER) && ui.desk().enter(platform)) {
+                    memory.view=home; memory.localSearch=false; memory.localText=""
+                }
                 state=ui.desk().snapshot(platform)
             } catch (_: Exception) { /* Retain the last rendered catalog on a transient poll failure. */ }
             else state=null
@@ -771,7 +786,7 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                 }
                 if (login?.phase() != AccountLoginController.Phase.LOGGED_IN) item {
                     Column(Modifier.padding(8.dp)) {
-                        if (login?.phase()?.name in listOf("CREATING", "WAITING_SCAN", "WAITING_CONFIRMATION", "VERIFICATION_REQUIRED", "WEB_LOGIN", "COOKIE_LOGIN", "EXPIRED", "ERROR")) {
+                        if (login?.phase()?.name in listOf("RESTORING", "CREATING", "WAITING_SCAN", "WAITING_CONFIRMATION", "VERIFICATION_REQUIRED", "WEB_LOGIN", "COOKIE_LOGIN", "EXPIRED", "ERROR")) {
                             NativeText(ui, login?.status() ?: "", modifier = Modifier.padding(8.dp))
                         }
                         if(loginNeedsRecovery(login)) NativeButtons(ui,listOf(
@@ -784,7 +799,7 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                             action {ui.desk().action(platform,NativeDesk.Action.CANCEL_LOGIN)}
                             memory.cookieLogin=true
                         })
-                        if (login?.phase() in listOf(AccountLoginController.Phase.CREATING, AccountLoginController.Phase.WEB_LOGIN,AccountLoginController.Phase.COOKIE_LOGIN)) {
+                        if (login?.phase() in listOf(AccountLoginController.Phase.RESTORING, AccountLoginController.Phase.CREATING, AccountLoginController.Phase.WEB_LOGIN,AccountLoginController.Phase.COOKIE_LOGIN)) {
                             val cancelLabel = if (login?.phase() == AccountLoginController.Phase.WEB_LOGIN) "\u53d6\u6d88\u7f51\u9875\u767b\u5f55" else "\u53d6\u6d88\u767b\u5f55"
                             NativeRow(ui, cancelLabel, click = { action { ui.desk().action(platform, NativeDesk.Action.CANCEL_LOGIN) } })
                         }

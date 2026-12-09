@@ -27,7 +27,7 @@ public final class SavedPlaylistArtworkContractTest {
     }
     private static final class Adapter implements StreamBinding {
         final Map<String,Deferred> paths=new ConcurrentHashMap<>();
-        public void register(String path,URI uri) {paths.put(path,()->uri);}
+        public void register(String path,URI uri) {paths.put(path,selected->uri);}
         public void registerDeferred(String path,Deferred source) {paths.put(path,source);}
         public void unregister(String path) {paths.remove(path);}
         public ReversibleInterceptorLists attach(Object engine) {return null;}

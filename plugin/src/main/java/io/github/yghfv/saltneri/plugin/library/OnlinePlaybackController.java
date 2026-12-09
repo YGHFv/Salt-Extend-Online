@@ -35,6 +35,9 @@ public final class OnlinePlaybackController implements AutoCloseable {
         public static Audio from(BiliClient.Resolved r) { return new Audio(r.key(), r.metadata(), r.lease(), r.expiresAt()); }
         public static Audio from(NeteaseClient.Resolved r) { return new Audio(r.key(), r.metadata(), r.lease(), r.expiresAt()); }
         public static Audio from(io.github.yghfv.saltneri.plugin.qqmusic.QqMusicClient.Resolved r) {return new Audio(r.key(),r.metadata(),r.lease(),r.expiresAt());}
+        Audio withCover(java.net.URI source, io.github.yghfv.saltneri.plugin.ui.CoverMode mode) {
+            return new Audio(key, metadata, lease, expiresAt, target, sourceKey, source, mode);
+        }
         public boolean transportMatches() {
             return sourceKey!=null && sourceKey.platform().name().equals(lease.platform().name()) && lease.isActive()
                     && (sourceKey.equals(key) || key.platform()!=TrackKey.Platform.BILIBILI
@@ -47,6 +50,9 @@ public final class OnlinePlaybackController implements AutoCloseable {
     public enum QueueAction { PLAY, AFTER_CURRENT, AFTER_LAST_ADDED, AT_QUEUE_END }
     @FunctionalInterface public interface Player {
         void play(Audio audio, BooleanSupplier active) throws Exception;
+        default boolean submitCached(Target target,AccountCredentials account,BooleanSupplier active,QueueAction action) throws Exception {
+            return false;
+        }
         default void insert(Audio audio, BooleanSupplier active, QueueAction action) throws Exception {
             throw new UnsupportedOperationException("Queue insertion unavailable");
         }
@@ -66,7 +72,7 @@ public final class OnlinePlaybackController implements AutoCloseable {
     private final java.util.Set<MediaLease> transferred=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private record PlayIntent(String token, Runnable setup, long deadline, QueueAction action) { }
     private PlayIntent intent;
-    private final ScheduledExecutorService playbackWorker;
+    private final ExecutorService playbackWorker;
     public OnlinePlaybackController(Function<AccountPlatform, AccountCredentials> accounts, BooleanSupplier authorized, BooleanSupplier armed, Player player) {
         this(accounts, authorized, armed, player, Clock.systemUTC(), null);
     }
@@ -85,13 +91,9 @@ public final class OnlinePlaybackController implements AutoCloseable {
                 audio -> "\u97f3\u8f68\u5df2\u51c6\u5907\uff0c\u5c1a\u672a\u64ad\u653e\u3002",
                 error -> "音轨加载失败 ["+playbackFailureReason(error)+"]");
         resolver.onDiscard(audio->{if(!transferred.remove(audio.lease()))audio.lease().release();});
-        playbackWorker = Executors.newSingleThreadScheduledExecutor(r -> {
+        playbackWorker = Executors.newSingleThreadExecutor(r -> {
             Thread thread = new Thread(r, "salt-neri-doubleclick-play"); thread.setDaemon(true); return thread;
         });
-        playbackWorker.scheduleWithFixedDelay(() -> {
-            try { dispatchPlayIntent(); }
-            catch (RuntimeException | LinkageError error) { synchronized (this) { intent = null; } }
-        }, 100, 100, TimeUnit.MILLISECONDS);
     }
     public static Audio resolveAudio(AccountCredentials account, Target target, String scope, io.github.yghfv.saltneri.plugin.net.RequestScope request) throws Exception {
             return resolveAudio(account,target,scope,request,PlaybackSettings.DEFAULT);
@@ -110,19 +112,19 @@ public final class OnlinePlaybackController implements AutoCloseable {
             } else if(target.platform()==AccountPlatform.KUGOU) {
                 try {
                     var r=new io.github.yghfv.saltneri.plugin.kugou.KugouClient(account).resolve(target.id(),settings.kugou(),scope,request);
-                    audio=withCover(new Audio(r.key(),r.metadata(),r.lease(),r.expiresAt()),r.coverCandidate(),request,settings.coverMode());
+                    audio=new Audio(r.key(),r.metadata(),r.lease(),r.expiresAt()).withCover(r.coverCandidate(),settings.coverMode());
                 } catch(java.io.IOException unavailable) {
                     if(!settings.kugouAutoSourceSwitch() || !MusicAutoSourceResolver.eligible(target.platform(),unavailable))throw unavailable;
                     audio=MusicAutoSourceResolver.resolve(account,target,scope,request,settings,accounts,unavailable);
                 }
             } else if (target.platform() == AccountPlatform.BILIBILI) {
                 var resolved = new BiliClient(account).resolve(BiliTarget.parse(target.id()), settings.bili(), scope, request);
-                audio=withCover(Audio.from(resolved), resolved.coverCandidate(), request,settings.coverMode());
+                audio=Audio.from(resolved).withCover(resolved.coverCandidate(),settings.coverMode());
             } else if(target.platform()==AccountPlatform.QQMUSIC) {
                 try {
                     var resolved=new io.github.yghfv.saltneri.plugin.qqmusic.QqMusicClient(account).resolve(
                             io.github.yghfv.saltneri.plugin.qqmusic.QqMusicTarget.parse(target.id()),settings.qqmusic(),scope,request);
-                    audio=withCover(Audio.from(resolved),resolved.coverCandidate(),request,settings.coverMode());
+                    audio=Audio.from(resolved).withCover(resolved.coverCandidate(),settings.coverMode());
                 } catch(io.github.yghfv.saltneri.plugin.qqmusic.QqMusicClient.TrackUnavailable unavailable) {
                     if(!settings.qqmusicAutoSourceSwitch())throw unavailable;
                     audio=QqMusicAutoSourceResolver.resolve(account,target,scope,request,settings,accounts,unavailable);
@@ -130,7 +132,7 @@ public final class OnlinePlaybackController implements AutoCloseable {
             } else {
                 try {
                     var resolved = new NeteaseClient(account).resolve(NeteaseTarget.parse(target.id()), settings.netease(), scope, request);
-                    audio=withCover(Audio.from(resolved), resolved.coverCandidate(), request,settings.coverMode());
+                    audio=Audio.from(resolved).withCover(resolved.coverCandidate(),settings.coverMode());
                 } catch(NeteaseClient.TrackUnavailable unavailable) {
                     if(!settings.neteaseAutoSourceSwitch())throw unavailable;
                     audio=NeteaseAutoSourceResolver.resolve(account,target,scope,request,settings,accounts,unavailable);
@@ -179,20 +181,13 @@ public final class OnlinePlaybackController implements AutoCloseable {
         if(failure instanceof javax.net.ssl.SSLException)return "NETWORK_TLS";
         return failure.getClass().getSimpleName();
     }
-    static Audio withCover(Audio audio, java.net.URI source, io.github.yghfv.saltneri.plugin.net.RequestScope request, io.github.yghfv.saltneri.plugin.ui.CoverMode mode) {
-        source=CoverSource.original(source);
-        if (source == null) return audio;
-        Audio pending=new Audio(audio.key(),audio.metadata(),audio.lease(),audio.expiresAt(),audio.target(),audio.sourceKey(),source,mode);
-        try (var images = new io.github.yghfv.saltneri.plugin.ui.CoverLoader();
-             var coverRequest = new io.github.yghfv.saltneri.plugin.net.RequestScope(() -> { request.check(); return true; }, 3000)) {
-            byte[] png = images.loadPlayback(source, coverRequest,mode);
-            Metadata old = audio.metadata();
-            return new Audio(audio.key(), new Metadata(old.title(), old.artist(), old.album(), old.albumArtist(), png), audio.lease(), audio.expiresAt(),audio.target(),audio.sourceKey(),source,mode);
-        } catch (java.io.IOException | RuntimeException ignored) { request.check(); return pending; }
-    }
     public synchronized void prepare(Target target) {
+        beginSelection(target);
+        resolver.start(target, "default");
+    }
+    private void beginSelection(Target target) {
         invalidate("Preparing selected track; no queue changes."); platform = target.platform(); selected = accounts.apply(platform);
-        token = UUID.randomUUID().toString(); consumed = false; resolver.start(target, "default");
+        token = UUID.randomUUID().toString();
     }
     public synchronized java.util.Map<String, Object> snapshot() {
         var state = resolver.snapshot(); Audio audio = state.resolved();
@@ -209,14 +204,43 @@ public final class OnlinePlaybackController implements AutoCloseable {
         submitSelected(target, setup, action);
     }
     private void submitSelected(Target target, Runnable setup, QueueAction action) {
-        prepare(target);
-        intent = new PlayIntent(token, java.util.Objects.requireNonNull(setup), System.nanoTime() + TimeUnit.SECONDS.toNanos(30), action);
+        beginSelection(target);
+        PlayIntent pending = new PlayIntent(token, java.util.Objects.requireNonNull(setup), System.nanoTime() + TimeUnit.SECONDS.toNanos(30), action);
+        intent = pending;
+        if(armed.getAsBoolean()) {
+            AccountCredentials account=selected;
+            playbackWorker.execute(()->submitCachedOrResolve(target,account,pending));
+        } else resolveSelection(target,pending);
     }
-    private void dispatchPlayIntent() {
-        PlayIntent pending;
+    private void submitCachedOrResolve(Target target,AccountCredentials account,PlayIntent pending) {
+        BooleanSupplier active=()->token.equals(pending.token()) && System.nanoTime()<pending.deadline() && authorized.getAsBoolean()
+                && accounts.apply(target.platform())==account && (account==null || account.isActive());
+        try {
+            if(!active.getAsBoolean())return;
+            boolean submitted=player.submitCached(target,account,active,pending.action());
+            synchronized(this) {
+                if(intent!=pending || !active.getAsBoolean())return;
+                if(submitted) {
+                    intent=null; consumed=true; status=submittedStatus(pending.action());
+                } else resolveSelection(target,pending);
+            }
+        } catch(Exception | LinkageError failure) {
+            synchronized(this) {
+                if(intent!=pending)return;
+                intent=null; consumed=true; queueFailed(failure);
+            }
+        }
+    }
+    private void resolveSelection(Target target,PlayIntent pending) {
+        resolver.start(target, "default", () -> {
+            synchronized (this) {
+                if (intent == pending) playbackWorker.execute(() -> dispatchPlayIntent(pending));
+            }
+        });
+    }
+    private void dispatchPlayIntent(PlayIntent pending) {
         synchronized (this) {
-            pending = intent;
-            if (pending == null) return;
+            if (intent != pending) return;
             if (!pending.token().equals(token) || accounts.apply(platform) != selected || !authorized.getAsBoolean()
                     || selected != null && !selected.isActive() || System.nanoTime() >= pending.deadline()) { intent = null; return; }
             if (resolver.snapshot().resolved() == null) return;
@@ -306,15 +330,20 @@ public final class OnlinePlaybackController implements AutoCloseable {
             BooleanSupplier active = () -> authorized.getAsBoolean() && (playingAccount == null || playingAccount.isActive()) && accounts.apply(playingPlatform) == playingAccount;
             if (action == QueueAction.PLAY) player.play(audio, active); else player.insert(audio, active, action);
             transferred.add(audio.lease());
-            status = action == QueueAction.PLAY
-                    ? "\u5df2\u5411 Salt \u63d0\u4ea4\u64ad\u653e [SUBMITTED]\uff1b\u8bf7\u68c0\u67e5\u5e95\u90e8\u64ad\u653e\u5668\u548c\u58f0\u97f3\uff0c\u63d0\u4ea4\u4e0d\u4ee3\u8868\u5df2\u53d1\u58f0\u3002"
-                    : "\u5df2\u5411 Salt \u63d0\u4ea4\u63d2\u64ad [SUBMITTED]\uff0c\u4e0d\u6539\u53d8\u5f53\u524d\u64ad\u653e\u72b6\u6001\u3002";
+            status = submittedStatus(action);
         } catch (Exception | LinkageError failure) {
-            audio.lease().release();submissionFailed = true;
-            diagnosticFailure=DiagnosticFailure.QUEUE_SUBMIT;diagnosticFailureDetail=failureDetail(failure);
-            status = "\u64ad\u653e\u63d0\u4ea4\u5931\u8d25 [QUEUE_SUBMIT/" + failure.getClass().getSimpleName() + "]\uff0c\u4e0d\u81ea\u52a8\u91cd\u8bd5\u3002";
+            audio.lease().release();queueFailed(failure);
             throw failure;
         }
+    }
+    private static String submittedStatus(QueueAction action) {
+        return action == QueueAction.PLAY
+                ? "已向 Salt 提交播放 [SUBMITTED]；请检查底部播放器和声音，提交不代表已发声。"
+                : "已向 Salt 提交插播 [SUBMITTED]，不改变当前播放状态。";
+    }
+    private void queueFailed(Throwable failure) {
+        submissionFailed=true; diagnosticFailure=DiagnosticFailure.QUEUE_SUBMIT;diagnosticFailureDetail=failureDetail(failure);
+        status="播放提交失败 [QUEUE_SUBMIT/"+failure.getClass().getSimpleName()+"]，不自动重试。";
     }
     public synchronized void invalidate(String detail) {
         intent = null; token = ""; consumed = false; submissionFailed = false;

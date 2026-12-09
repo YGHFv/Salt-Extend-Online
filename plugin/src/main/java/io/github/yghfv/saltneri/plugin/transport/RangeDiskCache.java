@@ -52,10 +52,13 @@ public final class RangeDiskCache implements AutoCloseable {
                 for(Key candidate:keys) if(candidate.range().last()>=range.last()) { key=candidate; break search; }
             entry=files.get(key); if(entry==null) return null;
         }
-        try(var input=Files.newInputStream(entry.path(),LinkOption.NOFOLLOW_LINKS)) {
-            byte[] bytes=input.readNBytes(entry.bytes()+1);
-            if(bytes.length==entry.bytes()) return key.range().equals(range)?bytes:
-                    Arrays.copyOfRange(bytes,(int)(range.first()-key.range().first()),(int)(range.last()-key.range().first()+1));
+        try(var input=Files.newByteChannel(entry.path(),StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)) {
+            if(input.size()==entry.bytes()) {
+                input.position(range.first()-key.range().first());
+                var bytes=java.nio.ByteBuffer.allocate((int)range.length());
+                while(bytes.hasRemaining() && input.read(bytes)>=0) { }
+                if(!bytes.hasRemaining())return bytes.array();
+            }
         } catch(IOException ignored) { }
         remove(key,entry); return null;
     }

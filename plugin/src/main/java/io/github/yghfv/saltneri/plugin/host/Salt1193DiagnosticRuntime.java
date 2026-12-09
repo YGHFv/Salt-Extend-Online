@@ -4,6 +4,9 @@ import com.xuncorp.spw.workshop.api.hook.HookRegistrar;
 import io.github.yghfv.saltneri.plugin.transport.LoopbackRangeServer;
 import io.github.yghfv.saltneri.plugin.transport.MediaLease;
 import io.github.yghfv.saltneri.core.TrackKey;
+import io.github.yghfv.saltneri.plugin.auth.AccountCredentials;
+import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.QueueAction;
+import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.Target;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Objects;
@@ -50,6 +53,25 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
         store.entries().forEach(savedTracks::register);
         savedTracks.prefetch(queue);
     }
+    public synchronized boolean submitCached(Target target,AccountCredentials account,BooleanSupplier selected,QueueAction action)
+            throws ReflectiveOperationException {
+        if(closed || !permitted() || !selected.getAsBoolean() || savedTracks==null || accounts.apply(target.platform())!=account)return false;
+        var entry=savedStore.find(target);
+        if(entry==null)return false;
+        var metadata=savedTracks.cachedMetadata(entry,account);
+        if(metadata==null)return false;
+        engine.ensureAttached();
+        Object item=nativeItem(entry,metadata);
+        if(!permitted() || !selected.getAsBoolean() || accounts.apply(target.platform())!=account || savedTracks.cachedMetadata(entry,account)!=metadata)return false;
+        enqueue(item,action);
+        return true;
+    }
+    private Object nativeItem(SavedTrackStore.Entry entry,Salt1193PlaybackSession.Metadata metadata) throws ReflectiveOperationException {
+        return media.create(entry.trackId(),metadata.title(),metadata.artist(),metadata.album(),metadata.albumArtist(),entry.path());
+    }
+    private void enqueue(Object item,QueueAction action) throws ReflectiveOperationException {
+        if(action==QueueAction.PLAY)queue.addToPlay(item);else queue.insert(item,action);
+    }
     public void submitOnline(io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.Audio audio,
                                          BooleanSupplier accountActive,io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.QueueAction action) throws Exception {
         SavedTrackStore store;SavedTrackSession tracks;SavedTrackSession.Resolver resolver;
@@ -62,10 +84,10 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
                 io.github.yghfv.saltneri.plugin.library.Catalog.Kind.TRACK,audio.target().id(),audio.metadata().title(),audio.metadata().artist(),0,true));
         if(!accountActive.getAsBoolean()) throw new SecurityException("Account changed");
         tracks.prime(entry,audio,resolver.revision(entry.target().platform()));
-        Object item=media.create(entry.trackId(),audio.metadata().title(),audio.metadata().artist(),audio.metadata().album(),audio.metadata().albumArtist(),entry.path());
+        Object item=nativeItem(entry,audio.metadata());
         synchronized(this) {
         if(closed || !permitted() || savedTracks!=tracks || !accountActive.getAsBoolean()) throw new SecurityException("Account changed");
-        if(action==io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.QueueAction.PLAY) queue.addToPlay(item);else queue.insert(item,action);
+        enqueue(item,action);
         }
     }
     private MediaLease.Platform playlistPlatform;

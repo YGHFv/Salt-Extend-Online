@@ -134,6 +134,7 @@ public final class SavedPlaylistContractTest {
                 new MediaLease(MediaLease.Platform.NETEASE,URI.create("https://m7.music.126.net/fixture"),Map.of(),"fixture",expiry,100),expiry,target);
         for(int launch=0;launch<2;launch++) {
             int pass=launch;
+            var revision=new AtomicInteger();
             var server=new LoopbackRangeServer(Clock.systemUTC(),uri->{throw new AssertionError("No upstream");},()->true);
             var adapter=new Salt1193StreamAdapter(SavedPlaylistContractTest.class.getClassLoader(),profile,()->true,(uri,flags)->321);
             try(var store=new SavedTrackStore(root);var runtime=new Salt1193DiagnosticRuntime(profile,new Binding(adapter),server,
@@ -142,7 +143,7 @@ public final class SavedPlaylistContractTest {
                         public void insert(Object item,QueueAction action) {queue.add(item);actions.add(action);}
                     },()->true)) {
                 runtime.savedTracks(store,new SavedTrackSession.Resolver() {
-                    public Object revision(AccountPlatform platform) {return "fixture";}
+                    public Object revision(AccountPlatform platform) {return revision.get();}
                     public Audio resolve(SavedTrackStore.Entry entry,io.github.yghfv.saltneri.plugin.net.RequestScope request) {resolves.incrementAndGet();return audio;}
                 });
                 if(pass==0) {
@@ -150,9 +151,30 @@ public final class SavedPlaylistContractTest {
                     check(actions.equals(List.of(QueueAction.values())),"Single play/insertion native dispatch changed");
                     check(open(adapter,queue.getFirst()).equals(321) && resolves.get()==0,"Primed playback redundantly resolved");
                     String[] fields=profile.mediaFactory().read(queue.getFirst());check(store.owns(fields[0],fields[5]),"Single play retained temporary path");
+                    var alias=new Target(AccountPlatform.NETEASE,"0987");
+                    var submissions=new AtomicInteger();
+                    try(var player=new OnlinePlaybackController(p->null,()->true,()->true,new OnlinePlaybackController.Player() {
+                        public void play(Audio track,java.util.function.BooleanSupplier active){throw new AssertionError("Warm track resolved again");}
+                        public boolean submitCached(Target t,io.github.yghfv.saltneri.plugin.auth.AccountCredentials account,
+                                                    java.util.function.BooleanSupplier active,QueueAction action)throws Exception {
+                            boolean hit=runtime.submitCached(t,account,active,action);
+                            if(hit)submissions.incrementAndGet();
+                            return hit;
+                        }
+                    },Clock.systemUTC(),a->(t,k,s,r)->{throw new AssertionError("Warm double-click contacted provider");})) {
+                        player.playSelected(alias,()->{throw new AssertionError("Warm adapter rearmed");});
+                        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
+                        while(!player.snapshot().get("status").toString().contains("SUBMITTED") && System.nanoTime()<until)Thread.sleep(5);
+                        check(submissions.get()==1 && actions.size()==5,"Warm double-click missed the native queue");
+                    }
+                    check(Arrays.equals(fields,profile.mediaFactory().read(queue.getLast())) && open(adapter,queue.getLast()).equals(321)
+                            && resolves.get()==0,"Warm selection changed queue metadata or retired playing audio");
+                    check(!runtime.submitCached(target,null,()->false,QueueAction.PLAY),"Superseded selection enqueued");
+                    revision.incrementAndGet();
+                    check(!runtime.submitCached(target,null,()->true,QueueAction.PLAY),"Obsolete quality hit");
                     try {runtime.submitOnline(audio,()->false,QueueAction.PLAY);throw new AssertionError("Revoked submit");}catch(IllegalStateException expected){checks++;}
                 } else {
-                    check(actions.size()==4 && resolves.get()==0,"Startup fetched audio or changed queue");
+                    check(actions.size()==5 && resolves.get()==0,"Startup fetched audio or changed queue");
                     check(open(adapter,queue.getFirst()).equals(321) && resolves.get()==1,"Fresh runtime failed to open restored native queue item");
                 }
             }

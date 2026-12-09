@@ -29,6 +29,13 @@ public final class TransportContractTest {
     }
     private static LoopbackRangeServer videoServer(byte[] bytes,java.util.function.BooleanSupplier active,
             java.util.function.Consumer<ByteRange> observed) throws IOException {
+        return mediaServer(bytes,active,observed,true);
+    }
+    public static LoopbackRangeServer audioServer(byte[] bytes,java.util.function.Consumer<ByteRange> observed) throws IOException {
+        return mediaServer(bytes,()->true,observed,false);
+    }
+    private static LoopbackRangeServer mediaServer(byte[] bytes,java.util.function.BooleanSupplier active,
+            java.util.function.Consumer<ByteRange> observed,boolean video) throws IOException {
         return new LoopbackRangeServer(Clock.systemUTC(),uri->new HttpURLConnection(uri.toURL()) {
             private ByteRange range(){return ByteRange.parse(getRequestProperty("Range"),bytes.length);}
             public void connect(){}
@@ -38,7 +45,7 @@ public final class TransportContractTest {
             public long getContentLengthLong(){return range().length();}
             public String getHeaderField(String name){return name.equals("Content-Range")?range().contentHeader(bytes.length):null;}
             public InputStream getInputStream(){var r=range();return new ByteArrayInputStream(bytes,(int)r.first(),(int)r.length());}
-        },active,true);
+        },active,video);
     }
     private static int checks;
     private static final URI TARGET = URI.create("https://test.bilivideo.com/audio?signature=secret");

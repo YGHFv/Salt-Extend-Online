@@ -5,6 +5,8 @@ import androidx.compose.ui.ImageComposeScene;
 import androidx.compose.ui.semantics.*;
 import androidx.compose.ui.unit.*;
 import com.xuncorp.spw.workshop.api.config.*;
+import com.xuncorp.voxzen.ui.navigation.Navigator;
+import com.xuncorp.voxzen.ui.navigation.ScreenRoute;
 import io.github.yghfv.saltneri.plugin.library.*;
 import java.lang.reflect.*;
 import java.nio.file.Path;
@@ -258,9 +260,72 @@ public final class NavigationUiRenderTest {
         }
     }
     @SuppressWarnings("unchecked")
+    private static void startupHome(SaltNativeUi ui, Config config, Navigator nav, String home,
+                                    boolean playlistExists, boolean navigateWhileWaiting) throws Exception {
+        config.set("ui.home",home);
+        var preferences = new NavigationPreferences(config);
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var rendered = new ArrayList<Object>();
+        var local = com.xuncorp.voxzen.ui.navigation.AppNavigationKt.getLocalNavigator();
+        List<?> stack = nav.getNavBackStack();
+        Class<?> singleton = Class.forName(StartupHomeNavigation.SINGLETON);
+        var slot = (Function3<Object,Composer,Integer,Object>)singleton.getMethod(StartupHomeNavigation.GETTER)
+                .invoke(singleton.getField("INSTANCE").get(null));
+        var block = slot.getClass().getDeclaredField("_block");
+        block.setAccessible(true);
+        Object original = block.get(slot);
+        Method update = slot.getClass().getMethod("update",Object.class);
+        Function3<Object,Composer,Integer,Unit> display = (scope,composer,flags) -> {
+            rendered.add(stack.getLast());
+            return Unit.INSTANCE;
+        };
+        update.invoke(slot,display);
+        var scene = new AtomicReference<ImageComposeScene>();
+        try (var startup = new StartupHomeNavigation(ui.getClass().getClassLoader(), () -> true, id -> {
+            if (SwingUtilities.isEventDispatchThread()) throw new AssertionError("Playlist lookup on EDT");
+            entered.countDown();
+            try { return release.await(5,java.util.concurrent.TimeUnit.SECONDS) && playlistExists; }
+            catch (InterruptedException e) { throw new AssertionError(e); }
+        })) {
+            SwingUtilities.invokeAndWait(()->{
+                scene.set(new ImageComposeScene(64,64,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{
+                    CompositionLocalKt.CompositionLocalProvider(new ProvidedValue[]{local.provides(nav)},(cc,ff)->{
+                        slot.invoke(Unit.INSTANCE,cc,ff);
+                        return Unit.INSTANCE;
+                    },c,0);
+                    return Unit.INSTANCE;
+                }));
+                try(var image=scene.get().render(System.nanoTime())) { check(rendered.isEmpty()); }
+            });
+            startup.configure(preferences);
+            if(home.startsWith("playlist:")) check(entered.await(2,java.util.concurrent.TimeUnit.SECONDS));
+            SwingUtilities.invokeAndWait(()->{
+                try(var image=scene.get().render(System.nanoTime())) { check(rendered.isEmpty()); }
+                if(navigateWhileWaiting)nav.navigate(ScreenRoute.Settings.INSTANCE);
+                startup.pagesReady(ui);
+            });
+            release.countDown();
+            Object expected = navigateWhileWaiting ? ScreenRoute.Settings.INSTANCE :
+                    home.startsWith("playlist:") ? (playlistExists ? new ScreenRoute.PlaylistContent(home.substring(9)) : ScreenRoute.Track.INSTANCE)
+                    : new ScreenRoute.ModConfigContent(SaltNativeUi.PLUGIN_ID + "/native/BILIBILI");
+            SwingUtilities.invokeAndWait(()->{
+                try { render(scene.get()); }
+                catch(Exception e){throw new AssertionError(e);}
+                check(!rendered.isEmpty() && rendered.stream().allMatch(expected::equals));
+                check(stack.getLast().equals(expected) && stack.size()==(navigateWhileWaiting?2:1));
+            });
+            if (expected instanceof ScreenRoute.ModConfigContent) check(config.get("ui.lastPage","").equals("BILIBILI"));
+        } finally {
+            release.countDown();
+            SwingUtilities.invokeAndWait(()->{ if(scene.get()!=null)scene.get().close(); });
+            update.invoke(slot,original);
+        }
+    }
+    @SuppressWarnings("unchecked")
     public static void main(String[] args) throws Exception {
         popupPlacement();
-        var config=new Config();var preferences=new NavigationPreferences(config);
+        var config=new Config();
         var manager=(ConfigManager)Proxy.newProxyInstance(ConfigManager.class.getClassLoader(),new Class<?>[]{ConfigManager.class},(p,m,a)->{
             if(m.getName().equals("getConfig"))return config;
             if(m.getName().contains("ConfigChangeListener"))return null;
@@ -273,12 +338,12 @@ public final class NavigationUiRenderTest {
                     new NativeDesk(library,player,p->null,(p,a)->{},permitted::get),permitted::get)) {
             Object nav=navigator();var stack=(List<Object>)nav.getClass().getMethod("getNavBackStack").invoke(nav);
             var field=SaltNativeUi.class.getDeclaredField("navigator");field.setAccessible(true);field.set(ui,nav);
-            config.set("ui.home","BILIBILI");
-            // The new background installer may publish the navigator before configuration.
-            SwingUtilities.invokeAndWait(()->{ui.observeNavigation(nav);check(stack.size()==1);});
-            ui.configuration(manager,preferences);
-            SwingUtilities.invokeAndWait(()->{});SwingUtilities.invokeAndWait(()->{});
-            SwingUtilities.invokeAndWait(()->{}); // Configuration handoff, home resolution, then navigation.
+            ui.configuration(manager);
+            startupHome(ui,config,(Navigator)nav,"BILIBILI",false,false);
+            startupHome(ui,config,(Navigator)navigator(),"restore",false,false);
+            startupHome(ui,config,(Navigator)navigator(),"playlist:exists",true,false);
+            startupHome(ui,config,(Navigator)navigator(),"playlist:removed",false,false);
+            startupHome(ui,config,(Navigator)navigator(),"playlist:changed",true,true);
             check(ui.platform(stack.getLast())==io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI);
             ui.openSidebarConfiguration();SwingUtilities.invokeAndWait(()->{});
             check(ui.settingsPage(stack.getLast()));
@@ -317,8 +382,6 @@ public final class NavigationUiRenderTest {
             });
             ui.settingsBack();
             secondaryPages(ui,nav,stack,cached,local,config);
-            config.set("ui.home","restore");ui.observeNavigation(nav);SwingUtilities.invokeAndWait(()->{});
-            check(preferences.initial().equals("BILIBILI"));
             permitted.set(false);check(!ui.settingsPage(stack.getLast()));
         }
         System.out.println("PASS: "+checks+" startup/settings/native switch/failed-save/back/light-dark-DPI-native-style/scroll render checks; no installed config");

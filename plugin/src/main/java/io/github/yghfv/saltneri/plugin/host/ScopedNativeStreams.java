@@ -20,6 +20,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import io.github.yghfv.saltneri.plugin.transport.LoopbackRangeServer;
 
 /** Wrap only callbacks created by this factory. The host retains native-handle ownership. */
 final class ScopedNativeStreams implements Salt1193StreamAdapter.StreamFactory {
@@ -34,6 +35,11 @@ final class ScopedNativeStreams implements Salt1193StreamAdapter.StreamFactory {
     @FunctionalInterface interface Preparation {void prepare(URI uri) throws Exception;}
     private Preparation preparation=uri->{};
     ScopedNativeStreams preparation(Preparation value) {preparation=value;return this;}
+    private LoopbackRangeServer transport;
+    ScopedNativeStreams transport(LoopbackRangeServer value) {
+        transport=value;
+        return preparation(value::prepareForPlayback);
+    }
     private final Set<Scope> scopes = new HashSet<>();
     private final ThreadPoolExecutor aborts = new ThreadPoolExecutor(0, 2, 10, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(), runnable -> {
@@ -77,7 +83,8 @@ final class ScopedNativeStreams implements Salt1193StreamAdapter.StreamFactory {
                 scope.bind(abi, procs);
                 if (scope.terminal.get()) return 0;
                 try {
-                    scope.sealed = SealedMediaFile.prepare(procs, () -> !scope.terminal.get() && active.getAsBoolean());
+                    scope.sealed = SealedMediaFile.prepare(procs, () -> !scope.terminal.get() && active.getAsBoolean(),
+                            transport==null ? null : (length,first,output,selected) -> transport.copyAudio(uri,length,first,output,selected));
                     if (scope.sealed != null) {
                         if (scope.terminal.get() || !active.getAsBoolean()) throw new CancellationException("Stream open cancelled");
                         // BASS keeps a complete local file alive until its own handle is freed.

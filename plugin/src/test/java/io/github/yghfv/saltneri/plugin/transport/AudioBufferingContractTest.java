@@ -6,6 +6,7 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
+import io.github.yghfv.saltneri.plugin.net.RequestScope;
 
 /** Slow but usable upstream and stalled disk fixtures, real player-facing HTTP; no accounts/audio. */
 public final class AudioBufferingContractTest {
@@ -77,8 +78,55 @@ public final class AudioBufferingContractTest {
             }
         } finally {release.countDown();}
     }
+    private static void decoderCopy() throws Exception {
+        int length=24*CHUNK+123;
+        var ranges=new CopyOnWriteArrayList<ByteRange>();
+        var selected=new AtomicBoolean(true);
+        var truncated=new AtomicBoolean();
+        try(var server=new LoopbackRangeServer(Clock.systemUTC(),uri->new TransportContractTest.FakeConnection(uri,length) {
+            @Override public InputStream getInputStream() {
+                ranges.add(range());
+                if(truncated.get())return InputStream.nullInputStream();
+                return super.getInputStream();
+            }
+        })) {
+            URI local=server.register(TransportContractTest.lease("staging",Instant.now().plusSeconds(120),length));
+            try(var output=new ByteArrayOutputStream(length)) {
+                server.copyAudio(local,length,0,output,selected::get);
+                check(ranges.size()==4,"Cold staging did not combine contiguous CDN ranges");
+                check(ranges.getFirst().length()==ByteRange.MAX_REQUEST_BYTES,"Unexpected cold staging block");
+                byte[] bytes=output.toByteArray();
+                check(bytes.length==length,"Truncated private file");
+                for(int i=0;i<length;i++)if(bytes[i]!=(byte)i)throw new AssertionError("Staged byte "+i);
+            }
+            ranges.clear();server.cacheLimit(4L*length);
+            try(var request=new RequestScope(()->true)) {server.prefetchAudioStart(local,request);}
+            check(ranges.equals(List.of(new ByteRange(0,CHUNK-1),new ByteRange(24L*CHUNK,length-1))),"Native probe blocks not warmed");
+            ranges.clear();
+            server.copyAudio(local,length,CHUNK,OutputStream.nullOutputStream(),selected::get);
+            check(ranges.size()==3 && ranges.getFirst().first()==CHUNK && ranges.getLast().last()==24L*CHUNK-1,
+                    "Local header or cached tail re-downloaded during staging");
+            ranges.clear();server.cacheLimit(0);
+            server.copyAudio(local,length,length,OutputStream.nullOutputStream(),selected::get);
+            check(ranges.isEmpty(),"Already copied file reached CDN");
+            try {
+                server.copyAudio(local,length,CHUNK,new OutputStream() {
+                    public void write(int value){throw new AssertionError("Single-byte copy");}
+                    public void write(byte[] bytes){selected.set(false);}
+                },selected::get);
+                throw new AssertionError("Switched track finished staging");
+            } catch(CancellationException expected) { check(ranges.size()==1,"Superseded track downloaded further blocks"); }
+            selected.set(true);truncated.set(true);
+            var partial=new ByteArrayOutputStream();
+            try {server.copyAudio(local,length,CHUNK,partial,selected::get);throw new AssertionError("Short range accepted");}
+            catch(IOException expected){check(partial.size()==0,"Partial CDN range reached decoder file");}
+            server.revoke(local);
+            try {server.copyAudio(local,length,0,partial,selected::get);throw new AssertionError("Revoked copy allowed");}
+            catch(IOException expected){check(partial.size()==0,"Revoked source copied data");}
+        }
+    }
     public static void main(String[] args)throws Exception {
-        slowAhead();slowDisk();
+        slowAhead();slowDisk();decoderCopy();
         System.out.println("PASS: "+checks+" slow audio read-ahead, warm memory, nonblocking disk persistence and revoke checks");
     }
 }

@@ -64,7 +64,6 @@ class SaltSidebarContent(private val binding: SaltSidebarBindings, private val u
         if (binding.expanded(state)) return
         DisposableEffect(binding) { onDispose { binding.visibleWidth(0) } }
         val navigator = ui.navigator(currentComposer)
-        LaunchedEffect(ui,navigator,ui.navigationStack(navigator)) {ui.observeNavigation(navigator)}
         val style = binding.style(currentComposer)
         SideEffect { ui.publishSidebarStyle(style) }
         var playlists by remember { mutableStateOf(emptyList<SaltSidebarBindings.Entry>()) }

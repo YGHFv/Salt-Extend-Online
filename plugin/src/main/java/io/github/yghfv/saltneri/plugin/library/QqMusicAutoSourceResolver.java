@@ -30,6 +30,6 @@ final class QqMusicAutoSourceResolver {
                 return OnlinePlaybackController.Audio.from(client.resolve(video,settings.bili(),bili.accountScope(),work));
             }
         });
-        return OnlinePlaybackController.withCover(audio,info.get().cover(),request,settings.coverMode());
+        return audio.withCover(info.get().cover(),settings.coverMode());
     }
 }

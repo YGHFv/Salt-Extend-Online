@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.18 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.20 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -76,6 +76,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.20** 启动时直接打开设置的首页，并在界面初始化期间加载所选平台。Bilibili 订阅复用刚恢复的登录校验，首批条目先显示，后续条目到达后补齐。双击已经预取的歌曲会复用其播放地址和音频缓存。队列后三首优先预取首尾，连续缺失的音频块合并下载，封面独立在后台加载。
 
 **1.0.18** 适配原版 AMLL into SPW 1.1.0。播放 B 站曲目或分 P 时，可从封面下方原有的播放列表切歌。单独使用 Salt Extend 时沿用 Salt 的播放控件。大队列预加载改为按曲目 ID 直接查找，连续播放同一首时减少了封面文件读取。
 

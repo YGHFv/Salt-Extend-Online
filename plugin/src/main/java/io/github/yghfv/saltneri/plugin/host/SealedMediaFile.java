@@ -48,6 +48,12 @@ final class SealedMediaFile implements AutoCloseable {
     }
 
     static SealedMediaFile prepare(BassFileProcs procs, BooleanSupplier active) throws IOException {
+        return prepare(procs,active,null);
+    }
+    @FunctionalInterface interface Copier {
+        void copy(long length, long first, OutputStream output, BooleanSupplier active) throws IOException;
+    }
+    static SealedMediaFile prepare(BassFileProcs procs, BooleanSupplier active, Copier copier) throws IOException {
         check(active);
         long length = procs.length.invoke(null);
         try (Memory buffer = new Memory(64 * 1024)) {
@@ -65,19 +71,13 @@ final class SealedMediaFile implements AutoCloseable {
                 file = new SealedMediaFile(Files.createTempFile("saltneri-sealed-", ".media"), length);
                 long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
                 try (OutputStream output = Files.newOutputStream(file.path)) {
-                    long remaining = length;
-                    while (remaining > 0) {
-                        check(active);
-                        if (System.nanoTime() >= deadline) throw new IOException("Online media staging timed out");
-                        wanted = (int)Math.min(buffer.size(), remaining);
-                        count = procs.read.invoke(buffer, wanted, null);
-                        check(active);
-                        if (count <= 0 || count > wanted) throw new IOException("Incomplete online media");
-                        output.write(buffer.getByteArray(0, count));
-                        remaining -= count;
-                    }
+                    // The header probe has already filled Salt's first 512 KiB cache block, even with plugin caching off.
+                    long prefix = copier == null ? length : Math.min(length, 512 * 1024);
+                    copyCallbacks(procs, active, buffer, output, prefix, deadline);
+                    if (copier != null) copier.copy(length, prefix, output, active);
                 }
                 check(active);
+                if (System.nanoTime() >= deadline) throw new IOException("Online media staging timed out");
                 if (Files.size(file.path) != length) throw new IOException("Online media size mismatch");
                 return file;
             } catch (IOException | RuntimeException | Error failure) {
@@ -87,6 +87,21 @@ final class SealedMediaFile implements AutoCloseable {
         }
     }
 
+    private static void copyCallbacks(BassFileProcs procs, BooleanSupplier active, Memory buffer, OutputStream output,
+                                      long remaining, long deadline) throws IOException {
+        byte[] bytes = new byte[(int)buffer.size()];
+        while (remaining > 0) {
+            check(active);
+            if (System.nanoTime() >= deadline) throw new IOException("Online media staging timed out");
+            int wanted = (int)Math.min(bytes.length, remaining);
+            int count = procs.read.invoke(buffer, wanted, null);
+            check(active);
+            if (count <= 0 || count > wanted) throw new IOException("Incomplete online media");
+            buffer.read(0, bytes, 0, count);
+            output.write(bytes, 0, count);
+            remaining -= count;
+        }
+    }
     private static void check(BooleanSupplier active) {
         if (Thread.currentThread().isInterrupted() || !active.getAsBoolean())
             throw new CancellationException("Online media staging cancelled");

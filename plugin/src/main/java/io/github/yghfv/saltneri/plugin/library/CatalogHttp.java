@@ -38,6 +38,14 @@ public final class CatalogHttp implements AutoCloseable {
         private String mixin;
         private long revision;
         synchronized void clear() { revision++; owner=null; cookies=java.util.List.of(); mixin=null; until=java.time.Instant.MIN; }
+        synchronized void restoredLogin(AccountCredentials account,java.time.Instant now) {
+            var nav=account.recentBiliNavigation(now,120);
+            if(nav==null)return;
+            try {
+                cookies=account.cookieSnapshot();
+                owner=account; mixin=nav.mixin(); until=nav.checkedAt().plusSeconds(120);
+            } catch(IOException expired) {clear();}
+        }
         synchronized boolean restore(CatalogHttp http,RequestScope request) throws IOException {
             http.check(request);
             if(owner!=http.account || !http.clock.instant().isBefore(until)) clear();

@@ -23,8 +23,42 @@ public final class NativeStreamLifecycleTest {
         openingRace();
         blockedRead();
         sealedDecoderInput();
+        compareStagingReads();
         preparation();
         System.out.println("PASS: " + checks + " actual host callback lifecycle checks; no BASS output/account accessed");
+    }
+    private static void compareStagingReads() throws Exception {
+        int chunk=512*1024;
+        byte[] content=new byte[24*chunk+123];
+        new java.util.Random(33).nextBytes(content);
+        System.arraycopy(new byte[]{0,0,0,24,'f','t','y','p'},0,content,0,8);
+        int original=0;
+        for(boolean direct:new boolean[]{false,true}) {
+            var reads=new AtomicInteger();
+            try(var server=io.github.yghfv.saltneri.plugin.transport.TransportContractTest.audioServer(content,range->{
+                reads.incrementAndGet();
+                java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(35));
+            });var runtime=new Native()) {
+                var uri=server.register(new io.github.yghfv.saltneri.plugin.transport.MediaLease(
+                        io.github.yghfv.saltneri.plugin.transport.MediaLease.Platform.BILIBILI,URI.create("https://test.bilivideo.com/fixture"),
+                        Map.of(),"fixture",java.time.Instant.now().plusSeconds(60),content.length));
+                var free=new java.util.concurrent.atomic.AtomicReference<Runnable>();
+                var factory=new ScopedNativeStreams(NativeStreamLifecycleTest.class.getClassLoader(),runtime.runtime,ignored->{},
+                        (path,flags,onFree)->{
+                            check(java.util.Arrays.equals(content,java.nio.file.Files.readAllBytes(path)),"Sealed file differs from source");
+                            free.set(onFree);return 123;
+                        });
+                try {
+                    if(direct)factory.transport(server);
+                    long start=System.nanoTime();
+                    check(handle(factory.create(uri,0))==123,"Staged handle missing");
+                    System.out.printf("12 MiB staging fixture, %s: %d CDN requests, %d ms%n",
+                            direct?"lease reader":"host callbacks",reads.get(),TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
+                    if(direct)check(reads.get()==5 && reads.get()<original,"Unexpected direct staging request count");
+                    else original=reads.get();
+                } finally {factory.close();if(free.get()!=null)free.get().run();}
+            }
+        }
     }
     private static void preparation() throws Exception {
         for(boolean reject:new boolean[]{false,true}) {

@@ -74,6 +74,9 @@ public final class PlatformResolutionController<T, Q, R> implements AutoCloseabl
                 && (operation.account == null || operation.account.isActive()) && accounts.get() == operation.account;
     }
     public synchronized void start(T target, Q quality) {
+        start(target, quality, () -> {});
+    }
+    public synchronized void start(T target, Q quality, Runnable onResolved) {
         if (closed) throw new IllegalStateException(platform + " resolver stopped");
         if (!permitted()) throw new SecurityException("Experimental permission required");
         Objects.requireNonNull(target); Objects.requireNonNull(quality);
@@ -82,10 +85,10 @@ public final class PlatformResolutionController<T, Q, R> implements AutoCloseabl
         String scope = account == null ? anonymous : account.accountScope();
         Operation operation = new Operation(account, this::permitted, deadlineMillis); current = operation;
         status = "Resolving " + platform + " in background (" + (account == null ? "anonymous" : "verified account") + "); no queue changes. Check status after completion.";
-        try { operation.future = worker.submit(() -> run(operation, target, quality, selected, scope)); }
+        try { operation.future = worker.submit(() -> run(operation, target, quality, selected, scope, onResolved)); }
         catch (RuntimeException failure) { operation.cancel(); current = null; failed = true; status = platform + " resolver busy or stopped."; throw failure; }
     }
-    private void run(Operation operation, T target, Q quality, Resolver<T, Q, R> selected, String scope) {
+    private void run(Operation operation, T target, Q quality, Resolver<T, Q, R> selected, String scope, Runnable onResolved) {
         R candidate=null;boolean published=false;
         try (RequestScope request = operation.request) {
             request.check(); R result = Objects.requireNonNull(selected.resolve(target, quality, scope, request));candidate=result; request.check();
@@ -101,6 +104,8 @@ public final class PlatformResolutionController<T, Q, R> implements AutoCloseabl
             failure(operation, denied != null ? denied + "; stopped without bypass or automatic retry."
                     : platform + " resolution failed (" + error.getClass().getSimpleName() + "); nothing played. No signed URL logged.");
         } finally {if(candidate!=null && !published)discard.accept(candidate);}
+        // Callback may acquire the playback controller lock. Publication and request cleanup are complete.
+        if (published) onResolved.run();
     }
     private synchronized void failure(Operation operation, String detail) {
         if (!closed && current == operation && operation.active.get()) { discardResolved(); failed = true; status = detail; }

@@ -19,9 +19,13 @@ public final class SaltPageContentBinding implements AutoCloseable {
     private volatile String failure = "none";
 
     public SaltPageContentBinding(ClassLoader host, Function<Object, Object> factory, BooleanSupplier active) throws Exception {
+        this(host, SINGLETON, GETTER, factory, active);
+    }
+    SaltPageContentBinding(ClassLoader host, String singleton, String getter, Function<Object, Object> factory,
+                           BooleanSupplier active) throws ReflectiveOperationException {
         this.factory = factory; this.active = active;
-        Class<?> owner = Class.forName(SINGLETON, true, host);
-        slot = owner.getMethod(GETTER).invoke(owner.getField("INSTANCE").get(null));
+        Class<?> owner = Class.forName(singleton, true, host);
+        slot = owner.getMethod(getter).invoke(owner.getField("INSTANCE").get(null));
         Class<?> lambda = Class.forName("androidx.compose.runtime.internal.ComposableLambdaImpl", false, host);
         if (!lambda.isInstance(slot)) throw new IllegalStateException("Unsupported page content object");
         block = lambda.getDeclaredField("_block"); block.setAccessible(true);
