@@ -28,6 +28,7 @@ public final class CookieLoginRenderTest {
         var query=new AtomicReference<Catalog.Query>();
         var playlist=new AtomicReference<LibraryController.Playlist>();
         var logged=new AtomicBoolean();
+        var failure=new AtomicReference<Exception>();
         var output=java.nio.file.Path.of(System.getProperty("java.io.tmpdir")).resolve("cookie-ui-render");Files.createDirectories(output);
         try(var player=new OnlinePlaybackController(p->null,()->true,()->false,(a,s)->{throw new AssertionError("No queue");},clock,
                 a->(t,q,s,r)->{throw new AssertionError("No audio");});
@@ -41,7 +42,11 @@ public final class CookieLoginRenderTest {
                 })) {
             var desk=new NativeDesk(library,player,p->new AccountLoginController.Snapshot(logged.get()?AccountLoginController.Phase.LOGGED_IN:AccountLoginController.Phase.IDLE,
                     "",null,logged.get()?"42":""),(p,a)->{},()->true);
-            desk.cookieLogin((p,c)->{check(c.equals("MUSIC_U=SYNTHETIC_SECRET;"));last.set(c);submissions.incrementAndGet();logged.set(true);});
+            desk.cookieLogin((p,c)->{
+                if(failure.get() instanceof java.io.IOException io)throw io;
+                if(failure.get() instanceof RuntimeException runtime)throw runtime;
+                check(c.strip().equals("MUSIC_U=SYNTHETIC_SECRET;"));last.set(c);submissions.incrementAndGet();logged.set(true);
+            });
             desk.playlistPlayer(playlist::set);
             try(var ui=new SaltNativeUi(CookieLoginRenderTest.class.getClassLoader(),new NativePageRenderTest.Hooks(),desk,()->true)) {
                 SwingUtilities.invokeAndWait(()->{});
@@ -78,10 +83,28 @@ public final class CookieLoginRenderTest {
                             HeaderSearchRenderTest.click(scene,"取消");
                             HeaderSearchRenderTest.click(scene,"填写 Cookie 登录（临时方式）");
                             check(HeaderSearchRenderTest.draft(scene).isEmpty());
+                            for(Exception error:List.of(AuthFailure.of(AuthFailure.Stage.NET_COOKIE,AuthFailure.Reason.CREDENTIAL),
+                                    new java.util.concurrent.CancellationException("SECRET"),new java.io.IOException("SECRET"))) {
+                                failure.set(error);
+                                HeaderSearchRenderTest.type(scene,"MUSIC_U=SYNTHETIC_SECRET;");
+                                int attempts=submissions.get();
+                                HeaderSearchRenderTest.click(scene,"验证并登录");
+                                check(submissions.get()==attempts && HeaderSearchRenderTest.draft(scene).isEmpty());
+                                check(HeaderSearchRenderTest.find(scene,CookieLogin.inputDiagnostic(platform,error),null)!=null);
+                                check(HeaderSearchRenderTest.find(scene,"SECRET",null)==null);
+                            }
+                            failure.set(null);
                             HeaderSearchRenderTest.type(scene,"MUSIC_U=SYNTHETIC_SECRET;");
+                            HeaderSearchRenderTest.type(scene,"MUSIC_U=SYNTHETIC_SECRET;\u200b");
+                            check(HeaderSearchRenderTest.draft(scene).isEmpty());
+                            String pasted="\r\n\tMUSIC_U=SYNTHETIC_SECRET;\r\n";
+                            HeaderSearchRenderTest.type(scene,pasted);
+                            // Password semantics expose only bullets; inspect input at the handler boundary.
+                            check(HeaderSearchRenderTest.draft(scene).chars().allMatch(c->c==0x2022));
                             int before=submissions.get();
                             HeaderSearchRenderTest.click(scene,"验证并登录");
-                            check(submissions.get()==before+1 && last.get().equals("MUSIC_U=SYNTHETIC_SECRET;"));
+                            check(submissions.get()==before+1 && last.get().equals(pasted));
+                            check(CookieLogin.parse(AccountPlatform.NETEASE,last.get(),clock).size()==1);
                             check(HeaderSearchRenderTest.find(scene,"Cookie 登录输入",SemanticsActions.INSTANCE.getSetText())==null);
                             HeaderSearchRenderTest.click(scene,"账号菜单");
                             check(HeaderSearchRenderTest.find(scene,"填写 Cookie 登录",SemanticsActions.INSTANCE.getOnClick())!=null);

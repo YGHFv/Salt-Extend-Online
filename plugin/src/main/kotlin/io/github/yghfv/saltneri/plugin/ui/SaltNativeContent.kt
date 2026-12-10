@@ -497,15 +497,15 @@ private fun CookieLoginForm(ui: SaltNativeUi,platform: AccountPlatform,close: ()
         val input=cookie
         cookie=""
         try {ui.desk().loginCookie(platform,input);close()}
-        catch(_: Exception) {message="Cookie 格式无效或操作已取消，请重新填写完整的 Cookie。"}
+        catch(error: Exception) {message=io.github.yghfv.saltneri.plugin.auth.CookieLogin.inputDiagnostic(platform,error)}
     }
     Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         NativeText(ui,"填写 Cookie 登录 · "+platform.label(),heading=true)
         NativeText(ui,if(platform==AccountPlatform.NETEASE) "粘贴网易云已登录页面的 Cookie（包含 MUSIC_U）。"
             else "粘贴 QQ 音乐已登录页面的 Cookie（包含音乐密钥和 uin）。",true)
         BasicTextField(value=cookie,onValueChange={
-            if(it.length<=io.github.yghfv.saltneri.plugin.auth.CookieLogin.MAX_LENGTH && it.all {c->c.code in 32..126}) {cookie=it;message=""}
-            else message="请粘贴 Cookie 请求头，长度最多 8192 字符。"
+            if(io.github.yghfv.saltneri.plugin.auth.CookieLogin.acceptsInput(it)) {cookie=it;message=""}
+            else {cookie="";message="请粘贴 Cookie 请求头，长度最多 8192 字符，不支持非 ASCII 字符。"}
         },modifier=Modifier.fillMaxWidth().heightIn(min=44.dp).border(1.dp,Color(palette.secondary().toULong()).copy(alpha=0.35f),palette.shape())
             .padding(10.dp).focusRequester(focus).semantics {contentDescription="Cookie 登录输入"},
             textStyle=palette.main().copy(color=Color(palette.text().toULong())),singleLine=true,

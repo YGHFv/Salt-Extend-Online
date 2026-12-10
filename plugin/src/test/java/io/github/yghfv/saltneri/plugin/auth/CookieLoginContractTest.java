@@ -75,6 +75,28 @@ public final class CookieLoginContractTest {
         var wx=CookieLogin.parse(AccountPlatform.QQMUSIC,"qqmusic_uin=42; authst=W_XSECRET; loginType=1",CLOCK);
         check(wx.stream().anyMatch(e->e.name().equals("tmeLoginType") && e.value().equals("1")));
         check(CookieLogin.parse(AccountPlatform.QQMUSIC,"uin=42; musickey=MUSIC_SECRET",CLOCK).stream().anyMatch(e->e.name().equals("qqmusic_key")));
+        for(var platform:List.of(AccountPlatform.NETEASE,AccountPlatform.QQMUSIC)) {
+            String header=platform==AccountPlatform.NETEASE?NET:QQ;
+            var expected=CookieLogin.parse(platform,header,CLOCK);
+            for(String copied:List.of("\r\n\t"+header+"\r\n",header.replace(";",";\r\n\t"),
+                    header+"; analytics=1,2; tracker={\"id\":\"UNRELATED_SECRET\"}; tracker=other",
+                    header+(platform==AccountPlatform.NETEASE?"; MUSIC_U=COOKIE_SECRET":"; qm_keyst=MUSIC_SECRET")))
+                check(CookieLogin.parse(platform,copied,CLOCK).equals(expected));
+            fails(()->CookieLogin.parse(platform,header+"; tracker=a\r\nInjected: SECRET",CLOCK));
+            fails(()->CookieLogin.parse(platform,header+"; x=y".repeat(65),CLOCK));
+        }
+        check(!CookieLogin.acceptsInput("MUSIC_U=SECRET\u0000"));
+        check(!CookieLogin.acceptsInput("MUSIC_U=SECRET\u200b"));
+        check(!CookieLogin.acceptsInput("x".repeat(CookieLogin.MAX_LENGTH+1)));
+        for(var reason:List.of(AuthFailure.Reason.COOKIE,AuthFailure.Reason.CREDENTIAL,AuthFailure.Reason.IDENTITY)) {
+            var failure=AuthFailure.of(AuthFailure.Stage.QQ_COOKIE,reason);
+            check(CookieLogin.inputDiagnostic(AccountPlatform.QQMUSIC,failure).contains("QQ_COOKIE/"+reason.name()));
+        }
+        check(CookieLogin.inputDiagnostic(AccountPlatform.NETEASE,AuthFailure.of(AuthFailure.Stage.NET_COOKIE,AuthFailure.Reason.CREDENTIAL)).contains("缺少 MUSIC_U"));
+        for(Exception error:List.of(new IOException("SECRET"),new SecurityException("SECRET"),new CancellationException("SECRET"))) {
+            String diagnostic=CookieLogin.inputDiagnostic(AccountPlatform.NETEASE,error);
+            check(!diagnostic.contains("SECRET") && !diagnostic.contains("格式无效"));
+        }
         for(String invalid:List.of("","MUSIC_U=SECRET\r\nOther: x","MUSIC_U=a; MUSIC_U=b","MUSIC_U=\"SECRET\"",
                 "MUSIC_U=SECRET,other=x","MUSIC_U=SECRET; bad", "MUSIC_U="+"x".repeat(8192)))
             fails(()->CookieLogin.parse(AccountPlatform.NETEASE,invalid,CLOCK));
@@ -117,6 +139,6 @@ public final class CookieLoginContractTest {
                 check(changes.get()>0);
             }
         }
-        System.out.println("PASS: "+checks+" cookie header/aliases/official verification/redaction/cancel/logout/replacement checks; fixtures only");
+        System.out.println("PASS: "+checks+" cookie header/paste/duplicates/diagnostics/aliases/official verification/redaction/cancel/logout/replacement checks; fixtures only");
     }
 }

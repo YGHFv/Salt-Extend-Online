@@ -83,13 +83,7 @@ gradle :core:check :plugin:check -PsaltHostPackage='D:\path\to\Salt\app\host-arc
 
 未设置开关时打包作业明确跳过。设置开关但 runner 离线时会等待 runner；新提交取消同分支旧作业，避免旧的排队构建阻塞当前提交。打包作业只读仓库，独立的 GitHub Linux 发布作业在完整回归通过后发布 `.spmod` 和校验文件，不上传宿主文件。版本与 runner 维护见 [自动打包与发布](SELF_HOSTED_RELEASE.md)。
 
-已注册的本机 runner 可显式安装当前用户的守护计划任务：
-
-```powershell
-./scripts/setup-actions-runner.ps1 -RunnerRoot 'E:\MTool\Actions\salt-extend-runner'
-```
-
-任务在登录时启动，每分钟检查，异常退出后重试；运行窗口隐藏。同一时刻只允许一个守护进程，网络／代理暂时中断时保留官方 runner 的连接重试。此操作由维护者独立执行，构建脚本不安装任务。
+本地打包按需运行。需要接收一个作业时，在专用机器已有的终端中进入已注册的 runner 目录，手动运行 `.\run.cmd --once`。本项目禁止设置 Windows 登录自启、计划任务或自动打开桌面窗口。
 
 ## 手工验收
 

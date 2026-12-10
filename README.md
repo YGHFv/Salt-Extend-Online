@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.20 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.21 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -76,6 +76,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.21** 修复 Cookie 登录误报格式无效：兼容首尾及字段间的换行／制表符，忽略不相关 Cookie 的重复字段与分析数据，相同值的重复登录字段可接受，冲突值仍拒绝。区分格式、缺字段、字段冲突和取消／权限问题；拒绝异常粘贴后清空旧输入，避免误提交。账号仍须通过官方接口验证。验证范围见 [Cookie 登录修复](docs/COOKIE_LOGIN_FIX_1.0.21.md)。
 
 **1.0.20** 启动时直接打开设置的首页，并在界面初始化期间加载所选平台。Bilibili 订阅复用刚恢复的登录校验，首批条目先显示，后续条目到达后补齐。双击已经预取的歌曲会复用其播放地址和音频缓存。队列后三首优先预取首尾，连续缺失的音频块合并下载，封面独立在后台加载。
 
