@@ -61,7 +61,7 @@ final class WindowsEdgeProcess implements AutoCloseable {
     }
     private static Thread daemon(Runnable action,String name) {var t=new Thread(action,name);t.setDaemon(true);return t;}
     static WindowsEdgeProcess open(RequestScope request,boolean headless,String url) throws IOException {
-        return open(request,headless,url,false);
+        return open(request,headless,url,true);
     }
     static WindowsEdgeProcess open(RequestScope request,boolean headless,String url,boolean explicitPipeHandles) throws IOException {
         request.check();
@@ -123,9 +123,40 @@ final class WindowsEdgeProcess implements AutoCloseable {
         }
         return buffer.array();
     }
+    static int executablePointerSize(Path executable) throws IOException {
+        // STARTUPINFO's CRT table is decoded by Edge, whose bitness can differ from the JVM.
+        try(var file=new java.io.RandomAccessFile(executable.toFile(),"r")) {
+            if(file.length()<64 || file.readUnsignedShort()!=0x4d5a)throw failure(AuthFailure.Reason.BROWSER_LAUNCH);
+            file.seek(0x3c);
+            long pe=Integer.toUnsignedLong(Integer.reverseBytes(file.readInt()));
+            if(pe<64 || pe>file.length()-26)throw failure(AuthFailure.Reason.BROWSER_LAUNCH);
+            file.seek(pe);
+            if(file.readInt()!=0x50450000)throw failure(AuthFailure.Reason.BROWSER_LAUNCH);
+            file.seek(pe+20);
+            if(Short.toUnsignedInt(Short.reverseBytes(file.readShort()))<2)throw failure(AuthFailure.Reason.BROWSER_LAUNCH);
+            file.seek(pe+24);
+            return switch(Short.toUnsignedInt(Short.reverseBytes(file.readShort()))) {
+                case 0x10b -> 4; // PE32
+                case 0x20b -> 8; // PE32+ (x64 / ARM64)
+                default -> throw failure(AuthFailure.Reason.BROWSER_LAUNCH);
+            };
+        }
+    }
+    static String browserEnvironment(Map<String,String> environment) {
+        var variables=new TreeMap<String,String>(String.CASE_INSENSITIVE_ORDER);
+        variables.putAll(environment);
+        // An inherited legacy Windows layer can also hang real page renderers after CDP connects.
+        // Remove it for this child only; preserve proxy, locale and all other application settings.
+        if(variables.remove("__COMPAT_LAYER")==null)return null;
+        var block=new StringBuilder();
+        variables.forEach((name,value)->block.append(name).append('=').append(value).append('\0'));
+        if(variables.isEmpty())block.append('\0');
+        return block.append('\0').toString();
+    }
     private void start(Path executable,boolean headless,String url,boolean explicitPipeHandles) throws IOException {
+        int childPointerSize=executablePointerSize(executable);
         HANDLE childInput=null,childOutput=null,nul=null,thread=null;
-        Memory attributes=null,handles=null,descriptors=null;
+        Memory attributes=null,handles=null,descriptors=null,environment=null;
         boolean attributesInitialized=false;
         try {
             var security=new SECURITY_ATTRIBUTES();security.bInheritHandle=true;security.write();
@@ -143,7 +174,7 @@ final class WindowsEdgeProcess implements AutoCloseable {
             startup.startup.dwFlags=0x100;
             startup.startup.hStdInput=nul;startup.startup.hStdOutput=nul;startup.startup.hStdError=nul;
             // Chromium's standard pipe transport expects CRT descriptors 3/4, not just inherited Win32 handles.
-            byte[] descriptorBytes=inheritedDescriptors(Native.POINTER_SIZE,Pointer.nativeValue(nul.getPointer()),
+            byte[] descriptorBytes=inheritedDescriptors(childPointerSize,Pointer.nativeValue(nul.getPointer()),
                 Pointer.nativeValue(childInput.getPointer()),Pointer.nativeValue(childOutput.getPointer()));
             descriptors=new Memory(descriptorBytes.length);descriptors.write(0,descriptorBytes,0,descriptorBytes.length);
             Arrays.fill(descriptorBytes,(byte)0);
@@ -169,9 +200,14 @@ final class WindowsEdgeProcess implements AutoCloseable {
             if(invoke("SetInformationJobObject",job,9,limits.getPointer(),limits.size())==0) throw nativeFailure(AuthFailure.Reason.BROWSER_LAUNCH);
             String command=quote(executable.toString())+" --user-data-dir="+quote(root.resolve("profile").toString())+
                 " --remote-debugging-pipe"+
+                // Supply both transports: Edge launchers need not preserve the CRT descriptor table.
+                // Older Chromium versions can ignore the switch and still use descriptors 3/4.
                 (explicitPipeHandles?" --remote-debugging-io-pipes="+
                     Long.toUnsignedString(Pointer.nativeValue(childInput.getPointer()))+","+
                     Long.toUnsignedString(Pointer.nativeValue(childOutput.getPointer())):"")+
+                // Edge relaunches to remove compatibility layers or elevation, losing inherited CDP pipes.
+                // Keep the process attached to our pipes and job (also used by Playwright on Windows).
+                " --edge-skip-compat-layer-relaunch --do-not-de-elevate"+
                 " --no-first-run --no-default-browser-check --disable-sync --disable-extensions --disable-background-mode"+
                 (io.github.yghfv.saltneri.plugin.net.SourceProxySettings.usesSystemProxy(
                         java.net.URI.create(url==null?"https://music.163.com/":url))?"":" --no-proxy-server")+
@@ -180,10 +216,15 @@ final class WindowsEdgeProcess implements AutoCloseable {
             if(command.length()>30000) throw failure(AuthFailure.Reason.BROWSER_LAUNCH);
             startup.write();
             var information=new PROCESS_INFORMATION();
+            String environmentBlock=browserEnvironment(System.getenv());
+            if(environmentBlock!=null) {
+                environment=new Memory(environmentBlock.length()*2L);
+                environment.write(0,environmentBlock.toCharArray(),0,environmentBlock.length());
+            }
             try(var buffer=new Memory((command.length()+1L)*2)) {
                 buffer.setWideString(0,command);
                 // Suspend before assigning the job; no child can escape lifetime ownership.
-                if(invoke("CreateProcessW",new WString(executable.toString()),buffer,null,null,true,0x80000|4,null,
+                if(invoke("CreateProcessW",new WString(executable.toString()),buffer,null,null,true,0x80000|4|0x400,environment,
                         new WString(root.toString()),startup.getPointer(),information.getPointer())==0)
                     throw nativeFailure(AuthFailure.Reason.BROWSER_LAUNCH);
                 information.read();process=information.hProcess;thread=information.hThread;
@@ -198,6 +239,7 @@ final class WindowsEdgeProcess implements AutoCloseable {
             if(handles!=null) handles.close();
             if(attributes!=null) attributes.close();
             if(descriptors!=null) descriptors.close();
+            if(environment!=null) {environment.clear();environment.close();}
         }
     }
     static String quote(String argument) {

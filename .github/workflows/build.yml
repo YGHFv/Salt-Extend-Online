@@ -90,6 +90,14 @@ jobs:
           $classpath = "$($build.FullName)/test-classes;$($build.FullName)/classes;$hostPackage"
           & (Join-Path $env:SALT_JDK_HOME 'bin/java.exe') --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$($build.FullName)/tmp" -cp $classpath io.github.yghfv.saltneri.plugin.auth.WindowsNativeWebLoginProbe --explicit-headless-fixture
           if ($LASTEXITCODE -ne 0) { throw 'Isolated native Edge compatibility regression failed.' }
+          $previousCompatibility = [Environment]::GetEnvironmentVariable('__COMPAT_LAYER', 'Process')
+          try {
+            $env:__COMPAT_LAYER = 'WIN8RTM'
+            & (Join-Path $env:SALT_JDK_HOME 'bin/java.exe') --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$($build.FullName)/tmp" -cp $classpath io.github.yghfv.saltneri.plugin.auth.WindowsNativeWebLoginProbe --explicit-headless-fixture
+            if ($LASTEXITCODE -ne 0) { throw 'Edge lost its private pipes under Windows compatibility mode.' }
+          } finally {
+            [Environment]::SetEnvironmentVariable('__COMPAT_LAYER', $previousCompatibility, 'Process')
+          }
           $bass = Join-Path $env:SALT_HOME 'app/resources/bass.dll'
           & (Join-Path $env:SALT_JDK_HOME 'bin/java.exe') --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$($build.FullName)/tmp" "-Dsalt.cast.bassLibraryPath=$bass" -cp $classpath io.github.yghfv.saltneri.plugin.auth.WindowsMusicKitPcmProbe --explicit-headless-fixture $bass
           if ($LASTEXITCODE -ne 0) { throw 'Apple browser PCM to native BASS regression failed.' }

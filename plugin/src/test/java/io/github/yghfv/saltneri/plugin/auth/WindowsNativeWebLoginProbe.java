@@ -127,8 +127,8 @@ public final class WindowsNativeWebLoginProbe {
             if(!"DEVICE_CONTEXT".equals(value.get("error")))throw new AssertionError("Lost token state accepted");checks++;
         }
         if(!roots().equals(before)) throw new AssertionError("Native profile leak");checks++;
-        try(var request=new RequestScope(()->true,30000);var browser=WindowsEdgeProcess.open(request,true,null,true)) {
-            if(!browser.inOwnedJob() || !browser.alive())throw new AssertionError("Explicit pipe compatibility failed");checks++;
+        try(var request=new RequestScope(()->true,30000);var browser=WindowsEdgeProcess.open(request,true,null,false)) {
+            if(!browser.inOwnedJob() || !browser.alive())throw new AssertionError("Standard CRT pipe compatibility failed");checks++;
             if(!BoundedJson.array(browser.call("Storage.getCookies",Map.of()).get("cookies")).isEmpty())
                 throw new AssertionError("Compatibility profile imported cookies");checks++;
         }

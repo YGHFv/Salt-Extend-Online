@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.21 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.22 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -76,6 +76,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.22** 修复 Windows 兼容模式下网易云登录的 `BROWSER_EXIT=0`：避免 Edge 自动重启丢失调试管道，仅为隔离浏览器移除继承的兼容层环境，并补强不同浏览器位数下的管道传递。普通环境和兼容模式下的真实隐藏 Edge 检查、网易云官方匿名设备准备均通过；CI 加入兼容模式回归。验证范围见 [Edge 登录修复](docs/EDGE_COMPAT_LOGIN_1.0.22.md)。
 
 **1.0.21** 修复 Cookie 登录误报格式无效：兼容首尾及字段间的换行／制表符，忽略不相关 Cookie 的重复字段与分析数据，相同值的重复登录字段可接受，冲突值仍拒绝。区分格式、缺字段、字段冲突和取消／权限问题；拒绝异常粘贴后清空旧输入，避免误提交。账号仍须通过官方接口验证。验证范围见 [Cookie 登录修复](docs/COOKIE_LOGIN_FIX_1.0.21.md)。
 

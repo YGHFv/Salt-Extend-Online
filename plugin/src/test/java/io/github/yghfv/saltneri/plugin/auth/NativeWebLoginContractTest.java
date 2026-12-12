@@ -27,6 +27,34 @@ public final class NativeWebLoginContractTest {
         check(WindowsEdgeProcess.quote("space path").equals("\"space path\""));
         check(WindowsEdgeProcess.quote("C:\\end\\").equals("\"C:\\end\\\\\""));
         check(WindowsEdgeProcess.quote("a\"b").equals("\"a\\\"b\""));
+        check(WindowsEdgeProcess.browserEnvironment(Map.of("Path","fixture"))==null);
+        check(WindowsEdgeProcess.browserEnvironment(Map.of("__compat_layer","WIN8RTM")).equals("\0\0"));
+        check(WindowsEdgeProcess.browserEnvironment(Map.of("__COMPAT_LAYER","WIN8RTM","Path","fixture",
+            "HTTPS_PROXY","synthetic-proxy","LANG","zh_CN")).equals("HTTPS_PROXY=synthetic-proxy\0LANG=zh_CN\0Path=fixture\0\0"));
+        Path executable=Files.createTempFile("salt-edge-pe-",".exe");
+        try {
+            byte[] image=new byte[128];
+            var pe=java.nio.ByteBuffer.wrap(image).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            pe.putShort(0,(short)0x5a4d);pe.putInt(0x3c,64);pe.putInt(64,0x4550);pe.putShort(84,(short)2);
+            for(int magic:List.of(0x10b,0x20b)) {
+                pe.putShort(88,(short)magic);Files.write(executable,image);
+                check(WindowsEdgeProcess.executablePointerSize(executable)==(magic==0x10b?4:8));
+            }
+            for(int invalid:List.of(0,1,2,3,4)) {
+                byte[] broken=image.clone();
+                var header=java.nio.ByteBuffer.wrap(broken).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                switch(invalid) {
+                    case 0 -> broken[0]=0;
+                    case 1 -> header.putInt(0x3c,-1);
+                    case 2 -> header.putInt(64,0);
+                    case 3 -> header.putShort(84,(short)0);
+                    case 4 -> header.putShort(88,(short)0);
+                }
+                Files.write(executable,broken);
+                try {WindowsEdgeProcess.executablePointerSize(executable);throw new AssertionError("Invalid executable accepted");}
+                catch(AuthFailure safe) {check(safe.getMessage().equals("NET_WEB/BROWSER_LAUNCH"));}
+            }
+        } finally {Files.delete(executable);}
         for(int pointerSize:List.of(4,8)) {
             byte[] bytes=WindowsEdgeProcess.inheritedDescriptors(pointerSize,11,22,33);
             var descriptor=java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
