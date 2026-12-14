@@ -31,7 +31,11 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
             "/weapi/cloudsearch/get/web", "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource",
             "/weapi/v1/radio/get", "/weapi/personalized/newsong", "/weapi/album/sublist");
 
-    @FunctionalInterface interface Resolver { InetAddress[] resolve(String host) throws IOException; }
+    @FunctionalInterface interface Resolver {
+        InetAddress[] resolve(String host) throws IOException;
+        default InetAddress localAddress() { return null; }
+        default void cancel() { }
+    }
     interface Sockets {
         Socket create() throws IOException;
         Socket secure(Socket socket, String host) throws IOException;
@@ -56,7 +60,7 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
         try { io.github.yghfv.saltneri.plugin.transport.MediaLease.requireTarget(
                 io.github.yghfv.saltneri.plugin.transport.MediaLease.Platform.KUGOU, target); }
         catch (IllegalArgumentException | NullPointerException rejected) { throw new IOException("Invalid Kugou media target"); }
-        return new PinnedHttpsConnection(target, InetAddress::getAllByName, plainSockets(), true, SourceProxySettings.proxy(target));
+        return new PinnedHttpsConnection(target, true, SourceProxySettings.mode(target));
     }
 
     /** POST is deliberately unavailable to media pull requests or arbitrary targets. */
@@ -177,7 +181,13 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
     }
 
     public PinnedHttpsConnection(URI target) throws IOException {
-        this(target, InetAddress::getAllByName, tlsSockets(), false, SourceProxySettings.proxy(target));
+        this(target, false, SourceProxySettings.mode(target));
+    }
+
+    private PinnedHttpsConnection(URI target, boolean plainKugou, SourceProxySettings.Mode mode) throws IOException {
+        this(target, mode == SourceProxySettings.Mode.TUN ? new TunDirect() : InetAddress::getAllByName,
+                plainKugou ? plainSockets() : tlsSockets(), plainKugou,
+                mode == SourceProxySettings.Mode.SYSTEM ? SourceProxySettings.systemProxy(target) : Proxy.NO_PROXY);
     }
 
     PinnedHttpsConnection(URI target, Resolver resolver, Sockets sockets) throws IOException {
@@ -232,6 +242,8 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
             try {
                 requireOpen();
                 candidate.setSoTimeout(getReadTimeout());
+                InetAddress local = resolver.localAddress();
+                if (local != null) candidate.bind(new InetSocketAddress(local, 0));
                 // Pass the already-validated InetAddress, never the hostname, to the actual TCP connect.
                 if(proxy.type()==Proxy.Type.DIRECT)candidate.connect(new InetSocketAddress(addresses[index], targetPort), getConnectTimeout());
                 else {
@@ -308,6 +320,7 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
     }
     @Override public void disconnect() {
         cancelled.set(true);
+        resolver.cancel();
         Socket current = socket;
         if (current != null) try { current.close(); } catch (IOException ignored) { }
     }
@@ -372,7 +385,7 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
             sharedTls = context; return context;
         } catch (GeneralSecurityException failure) { throw new IOException("Verified TLS unavailable"); }
     }
-    private static Sockets tlsSockets() throws IOException {
+    static Sockets tlsSockets() throws IOException {
         SSLContext context = tlsContext();
         return new Sockets() {
             @Override public Socket create() { return new Socket(Proxy.NO_PROXY); }

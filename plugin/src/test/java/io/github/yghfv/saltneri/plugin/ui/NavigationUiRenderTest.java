@@ -149,6 +149,9 @@ public final class NavigationUiRenderTest {
                             check(find(scene,setting.title(),SemanticsActions.INSTANCE.getOnClick())!=null);
                         }
                         for(var setting:sources) {
+                            anchoredChoice(scene,setting.title());choiceClick(scene,"TUN 兼容直连");
+                            check(config.get(setting.key(),"").equals("tun"));
+                            for(var other:sources)if(other!=setting)check(ui.settingValue(other).equals("direct"));
                             anchoredChoice(scene,setting.title());choiceClick(scene,"使用系统代理");
                             check(config.get(setting.key(),"").equals("system"));
                             for(var other:sources)if(other!=setting)check(ui.settingValue(other).equals("direct"));
@@ -179,7 +182,7 @@ public final class NavigationUiRenderTest {
                 finally {scene.close();}
             });
         }
-        check(changes.get()==21);
+        check(changes.get()==26);
         ui.homePlaylistChoices(List.of(new io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway.Choice("91","Fixture local playlist",new Object())));
         var home=ui.settingsItems(SettingsCatalog.Page.HOME).getFirst();
         check(home.entries().contains("歌单 · Fixture local playlist") && home.values().contains("playlist:91"));

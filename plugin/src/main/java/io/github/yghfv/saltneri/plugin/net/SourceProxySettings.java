@@ -8,14 +8,19 @@ import java.util.function.Function;
 /** Plugin-local routing; direct requests never consult the JVM or Windows proxy configuration. */
 public final class SourceProxySettings {
     public static final List<String> SOURCES=List.of("bili","netease","qqmusic","kugou","applemusic");
-    private static volatile Set<String> enabled=Set.of();
+    enum Mode { DIRECT, TUN, SYSTEM }
+    private static volatile Map<String,Mode> modes=Map.of();
     private SourceProxySettings() { }
     public static void configure(Function<String,String> config) {
-        var next=new HashSet<String>();
-        for(String source:SOURCES)if("system".equals(config.apply(source+".proxy")))next.add(source);
-        enabled=Set.copyOf(next);
+        var next=new HashMap<String,Mode>();
+        for(String source:SOURCES) {
+            String value=config.apply(source+".proxy");
+            if("system".equals(value))next.put(source,Mode.SYSTEM);
+            if("tun".equals(value))next.put(source,Mode.TUN);
+        }
+        modes=Map.copyOf(next);
     }
-    public static void reset() {enabled=Set.of();}
+    public static void reset() {modes=Map.of();TunDirect.clear();}
     public static String source(URI target) {
         String host=target.getHost();if(host==null)return "";host=host.toLowerCase(Locale.ROOT);
         for(String domain:List.of("bilibili.com","bilivideo.com","bilivideo.cn","hdslb.com","biliimg.com"))
@@ -28,9 +33,12 @@ public final class SourceProxySettings {
         return "";
     }
     private static boolean under(String host,String domain) {return host.equals(domain) || host.endsWith("."+domain);}
-    public static boolean usesSystemProxy(URI target) {return enabled.contains(source(target));}
+    static Mode mode(URI target) {return modes.getOrDefault(source(target),Mode.DIRECT);}
+    public static boolean usesSystemProxy(URI target) {return mode(target)==Mode.SYSTEM;}
     public static Proxy proxy(URI target) throws IOException {
-        if(!usesSystemProxy(target))return Proxy.NO_PROXY;
+        return usesSystemProxy(target)?systemProxy(target):Proxy.NO_PROXY;
+    }
+    static Proxy systemProxy(URI target) throws IOException {
         ProxySelector selector=ProxySelector.getDefault();
         if(selector!=null)try {
             for(Proxy proxy:selector.select(target))if(proxy!=null && proxy.type()!=Proxy.Type.DIRECT)return proxy;

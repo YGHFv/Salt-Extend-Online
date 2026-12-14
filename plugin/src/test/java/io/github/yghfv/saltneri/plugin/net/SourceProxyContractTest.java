@@ -71,6 +71,11 @@ public final class SourceProxyContractTest {
                     "qqmusic",URI.create("https://u.y.qq.com/"),"kugou",URI.create("https://music.api.hoilai.cn/"),"applemusic",URI.create("https://amp-api.music.apple.com/"));
             SourceProxySettings.reset();for(var target:targets.values())check(SourceProxySettings.proxy(target)==Proxy.NO_PROXY);
             for(String selected:SourceProxySettings.SOURCES) {
+                SourceProxySettings.configure(key->key.equals(selected+".proxy")?"tun":"direct");
+                for(var entry:targets.entrySet()) {
+                    check(SourceProxySettings.mode(entry.getValue())==(entry.getKey().equals(selected)?SourceProxySettings.Mode.TUN:SourceProxySettings.Mode.DIRECT));
+                    check(SourceProxySettings.proxy(entry.getValue())==Proxy.NO_PROXY);
+                }
                 SourceProxySettings.configure(key->key.equals(selected+".proxy")?"system":"direct");
                 for(var entry:targets.entrySet())check(SourceProxySettings.proxy(entry.getValue())==(entry.getKey().equals(selected)?fixed:Proxy.NO_PROXY));
             }

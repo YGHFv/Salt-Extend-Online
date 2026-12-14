@@ -28,7 +28,7 @@
         {
           "type": "button",
           "title": "代理设置",
-          "summary": "各源默认直连，可分别选择使用系统代理。",
+          "summary": "各源默认直连，可分别选择 TUN 兼容直连或系统代理。",
           "arrow_type": "arrow",
           "on_click": "io.github.yghfv.saltneri.plugin.ExperimentalPlugin.openProxySettings"
         },
