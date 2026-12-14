@@ -145,18 +145,18 @@ public final class NavigationUiRenderTest {
                         var sources=ui.settingsItems(page).stream().filter(s->s.type().equals("list")).toList();
                         check(sources.size()==5);
                         for(var setting:sources) {
-                            check(ui.settingValue(setting).equals("direct"));
+                            check(ui.settingValue(setting).equals("tun"));
                             check(find(scene,setting.title(),SemanticsActions.INSTANCE.getOnClick())!=null);
                         }
                         for(var setting:sources) {
-                            anchoredChoice(scene,setting.title());choiceClick(scene,"TUN 兼容直连");
-                            check(config.get(setting.key(),"").equals("tun"));
-                            for(var other:sources)if(other!=setting)check(ui.settingValue(other).equals("direct"));
-                            anchoredChoice(scene,setting.title());choiceClick(scene,"使用系统代理");
-                            check(config.get(setting.key(),"").equals("system"));
-                            for(var other:sources)if(other!=setting)check(ui.settingValue(other).equals("direct"));
                             anchoredChoice(scene,setting.title());choiceClick(scene,"直连（绕过代理）");
                             check(config.get(setting.key(),"").equals("direct"));
+                            for(var other:sources)if(other!=setting)check(ui.settingValue(other).equals("tun"));
+                            anchoredChoice(scene,setting.title());choiceClick(scene,"使用系统代理");
+                            check(config.get(setting.key(),"").equals("system"));
+                            for(var other:sources)if(other!=setting)check(ui.settingValue(other).equals("tun"));
+                            anchoredChoice(scene,setting.title());choiceClick(scene,"TUN 兼容直连");
+                            check(config.get(setting.key(),"").equals("tun"));
                         }
                     } else {
                         var setting=page==SettingsCatalog.Page.QUALITY?ui.settingsItems(page).stream()

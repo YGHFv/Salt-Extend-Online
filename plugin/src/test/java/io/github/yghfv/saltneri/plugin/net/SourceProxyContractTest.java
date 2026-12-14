@@ -70,6 +70,16 @@ public final class SourceProxyContractTest {
             var targets=Map.of("bili",URI.create("https://api.bilibili.com/"),"netease",URI.create("https://interface.music.163.com/"),
                     "qqmusic",URI.create("https://u.y.qq.com/"),"kugou",URI.create("https://music.api.hoilai.cn/"),"applemusic",URI.create("https://amp-api.music.apple.com/"));
             SourceProxySettings.reset();for(var target:targets.values())check(SourceProxySettings.proxy(target)==Proxy.NO_PROXY);
+            SourceProxySettings.configure(key->"");
+            for(var target:targets.values()) {
+                check(SourceProxySettings.mode(target)==SourceProxySettings.Mode.TUN);
+                check(SourceProxySettings.proxy(target)==Proxy.NO_PROXY);
+            }
+            check(SourceProxySettings.mode(URI.create("https://example.org/"))==SourceProxySettings.Mode.DIRECT);
+            SourceProxySettings.configure(Map.of("bili.proxy","direct","netease.proxy","system")::get);
+            check(SourceProxySettings.mode(targets.get("bili"))==SourceProxySettings.Mode.DIRECT);
+            check(SourceProxySettings.proxy(targets.get("netease"))==fixed);
+            check(SourceProxySettings.mode(targets.get("qqmusic"))==SourceProxySettings.Mode.TUN);
             for(String selected:SourceProxySettings.SOURCES) {
                 SourceProxySettings.configure(key->key.equals(selected+".proxy")?"tun":"direct");
                 for(var entry:targets.entrySet()) {

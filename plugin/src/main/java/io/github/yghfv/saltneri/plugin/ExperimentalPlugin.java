@@ -72,7 +72,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private volatile boolean neteaseHistory, biliHistory;
     private io.github.yghfv.saltneri.plugin.ui.NavigationPreferences navigationPreferences;
     private void applySettings(ConfigHelper config) {
-        io.github.yghfv.saltneri.plugin.net.SourceProxySettings.configure(key->config.get(key,"direct"));
+        io.github.yghfv.saltneri.plugin.net.SourceProxySettings.configure(key->config.get(key,""));
         PlaybackSettings previous=settings;
         var parsed=PlaybackSettings.parse(config.get("bili.quality","high"),config.get("netease.quality","standard"),config.get("cache.limitMiB","2048"),config.get("cover.mode","fit"));
         settings=new PlaybackSettings(parsed.bili(),parsed.netease(),parsed.cacheBytes(),parsed.coverMode(),config.get("netease.autoSourceSwitch",false),

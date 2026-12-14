@@ -77,8 +77,8 @@ def validate(path, experimental):
             if prefs["video.resolution"]["entry_values"] != ["2160", "1440", "1080", "720", "480", "360"] or prefs["video.resolution"]["default_value"] != "1080":
                 raise ValueError("Wrong preferred video resolution options")
             for key in expected_pages["proxy"]:
-                if prefs[key]["entry_values"] != ["direct", "tun", "system"] or prefs[key]["default_value"] != "direct":
-                    raise ValueError("Source proxy routing must default to direct")
+                if prefs[key]["entry_values"] != ["direct", "tun", "system"] or prefs[key]["default_value"] != "tun":
+                    raise ValueError("Source proxy routing must default to TUN-compatible direct")
             if any(prefs[key]["type"] != "switch" or prefs[key]["default_value"] is not False for key in ("netease.autoSourceSwitch", "qqmusic.autoSourceSwitch", "kugou.autoSourceSwitch", "applemusic.autoSourceSwitch", "ui.hideSidebarToggle", "ui.sidebarOptimization")):
                 raise ValueError("Automatic source switching and toggle hiding must be opt-in")
             if prefs["ui.hiddenSidebar"]["default_value"] is not False:

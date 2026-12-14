@@ -16,7 +16,7 @@ public final class SourceProxySettings {
         for(String source:SOURCES) {
             String value=config.apply(source+".proxy");
             if("system".equals(value))next.put(source,Mode.SYSTEM);
-            if("tun".equals(value))next.put(source,Mode.TUN);
+            if(value==null || value.isBlank() || "tun".equals(value))next.put(source,Mode.TUN);
         }
         modes=Map.copyOf(next);
     }
