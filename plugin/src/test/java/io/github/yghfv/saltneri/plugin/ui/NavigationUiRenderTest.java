@@ -113,7 +113,7 @@ public final class NavigationUiRenderTest {
         provided.add(local.provides(nav));
         var values=provided.toArray(ProvidedValue[]::new);
         var changes=new AtomicInteger();ui.settingsChanged(c->changes.incrementAndGet());
-        for(var page:List.of(SettingsCatalog.Page.AUTO_SOURCE,SettingsCatalog.Page.QUALITY,SettingsCatalog.Page.HOME,SettingsCatalog.Page.PROXY)) {
+        for(var page:List.of(SettingsCatalog.Page.AUTO_SOURCE,SettingsCatalog.Page.QUALITY,SettingsCatalog.Page.HOME,SettingsCatalog.Page.PROXY,SettingsCatalog.Page.PLAY_HISTORY)) {
             ui.openConfiguration(page);SwingUtilities.invokeAndWait(()->{});
             check(ui.settingsPageKind(stack.getLast())==page);
             SwingUtilities.invokeAndWait(()->{
@@ -131,6 +131,16 @@ public final class NavigationUiRenderTest {
                         check(!config.values.containsKey("bili.autoSourceSwitch"));
                         var setting=ui.settingsItems(page).getFirst();config.fail=true;int changed=changes.get();
                         click(scene,setting.title());check(config.get(setting.key(),false) && changes.get()==changed);config.fail=false;
+                    } else if(page==SettingsCatalog.Page.PLAY_HISTORY) {
+                        var switches=ui.settingsItems(page).stream().filter(setting->setting.type().equals("switch")).toList();
+                        check(switches.size()==2);
+                        for(var setting:switches) {
+                            check(Boolean.FALSE.equals(ui.settingValue(setting)));
+                            check(find(scene,setting.title(),SemanticsProperties.INSTANCE.getToggleableState())!=null);
+                            click(scene,setting.title());check(config.get(setting.key(),false));
+                            for(var other:switches)if(other!=setting)check(Boolean.FALSE.equals(ui.settingValue(other)));
+                            click(scene,setting.title());check(!config.get(setting.key(),true));
+                        }
                     } else if(page==SettingsCatalog.Page.PROXY) {
                         var sources=ui.settingsItems(page).stream().filter(s->s.type().equals("list")).toList();
                         check(sources.size()==5);
@@ -169,7 +179,7 @@ public final class NavigationUiRenderTest {
                 finally {scene.close();}
             });
         }
-        check(changes.get()==17);
+        check(changes.get()==21);
         ui.homePlaylistChoices(List.of(new io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway.Choice("91","Fixture local playlist",new Object())));
         var home=ui.settingsItems(SettingsCatalog.Page.HOME).getFirst();
         check(home.entries().contains("歌单 · Fixture local playlist") && home.values().contains("playlist:91"));

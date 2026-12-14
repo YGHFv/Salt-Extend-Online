@@ -37,6 +37,14 @@
 - License: GNU GPL version 3 or later; see `LICENSE`.
 - Copyright: NeriPlayer developers; original notices in upstream source remain authoritative.
 
+Playback history also follows https://github.com/cwuom/NeriPlayer at
+`ea852707ab8d5a3fbfe8e71efcc834e2efff8692` (GPL-3.0). `PlayHistoryReporter.java` adapts
+the timing and eligibility rules of `PlatformPlayReportTracker.kt`, `PlatformPlayHistoryPolicy.kt`
+and `PlatformPlayHistoryReporter.kt`. `BiliClient.java` follows `BiliHistoryApi.kt` for history
+pause checks and progress updates. `NeteaseScrobbleUploader.java` adapts `NeteaseScrobbleRequest.kt`,
+`NeteaseScrobbleUploader.kt` and `NeteaseClientLogCipher.kt`. The encoding was cross-checked with
+`util/ncbl.js` from the api-enhanced revision listed below.
+
 The following Java files are ports or adaptations, not independent claims of authorship:
 
 | Local file | Upstream file relative to NeriPlayer |

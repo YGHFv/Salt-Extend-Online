@@ -290,5 +290,10 @@
       ],
       "default_value": "DISCOVER"
     }
+  ],
+  "play-history": [
+    {"type":"caption","title":"默认关闭","summary":"开启后，仅同步来自对应平台的播放记录。需先登录平台账号。"},
+    {"key":"netease.playHistorySync","type":"switch","title":"同步到网易云音乐","summary":"听满 30 秒，或听过半首并播完后，在切歌或播放结束时上报听歌记录。","default_value":false},
+    {"key":"bili.playHistorySync","type":"switch","title":"同步到哔哩哔哩","summary":"播放 B 站曲目时同步观看进度。账号已暂停历史记录时不会上报。","default_value":false}
   ]
 }

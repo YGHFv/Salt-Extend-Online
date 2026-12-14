@@ -113,7 +113,45 @@ public final class NeteaseClientContractTest {
         Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding"); cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec("e82ckenh8dichen8".getBytes(StandardCharsets.US_ASCII), "AES"));
         return new String(cipher.doFinal(HexFormat.of().parseHex(text.substring(7))), StandardCharsets.UTF_8);
     }
+    private static void history() throws Exception {
+        byte[] key = new byte[32], uuid = new byte[16];
+        for (int index = 0; index < key.length; index++) key[index] = (byte) (0xb0 + index);
+        for (int index = 0; index < uuid.length; index++) uuid[index] = (byte) (0x10 + index);
+        var encoded = NeteaseScrobbleUploader.encode("{\"MUSIC_U\":\"token\",\"os\":\"pc\"}".getBytes(StandardCharsets.UTF_8),
+                "1700000000\u0001_plv\u0001{\"id\":\"186016\"}".getBytes(StandardCharsets.UTF_8), key, uuid, 0x1234);
+        check(HexFormat.of().formatHex(encoded).equals("4e43424c030000006700101112131415161718191a1b1c1d1e1f8238dfd506a64b25dc872decedbb447490dce212e2ef"
+                + "46ebb6c04ee5d3ba1fa634120000341200003100000043431d004368db6703e23931643487b5fb8b956d298eec593ab0"
+                + "8242d0de76b3942b00341200006ee8edbc902a0296698d9f4bbc210ac9dcc279070781ad55a42ff615569d34858a5e00"
+                + "a91e916173adb484"));
+        var data = NeteaseScrobbleUploader.fields(123, 180, 47, false, false);
+        check(data.get("id").equals("123") && data.get("end").equals("interrupt") && data.get("time").equals(47L));
+        check(NeteaseScrobbleUploader.fields(123, 12, 12, true, false).get("end").equals("playend"));
+        var responses = new ArrayList<Response>();
+        var uploader = new NeteaseScrobbleUploader((uri, body, boundary) -> {
+            var pinned = io.github.yghfv.saltneri.plugin.net.PinnedHttpsConnection.neteaseClientLogPost(uri, body, boundary);
+            check(pinned.getRequestMethod().equals("POST") && pinned.getRequestProperty("Content-Type").endsWith(boundary));
+            pinned.disconnect();
+            String wire = new String(body, StandardCharsets.ISO_8859_1);
+            check(wire.contains("\r\n\r\nNCBL") && !wire.contains("COOKIE_SECRET") && wire.endsWith("--" + boundary + "--\r\n"));
+            String name = wire.split("filename=\"", 2)[1].split("\"", 2)[0];
+            if (responses.size() == 2) name = "wrong-file";
+            String receipt = "{\"code\":200,\"data\":{\"successfiles\":[\"" + name + "\"]}}";
+            var response = new Response(uri, 200, Map.of("Content-Type", "application/json"), receipt.getBytes(StandardCharsets.UTF_8));
+            responses.add(response);
+            return response;
+        }, CLOCK);
+        try (var scope = new RequestScope(() -> true)) {
+            fails(() -> uploader.upload(credentials(false), 123, 30, 180, false, scope));
+            check(responses.isEmpty());
+            uploader.upload(credentials(true), 123, 30, 180, false, scope);
+            check(responses.size() == 2 && responses.stream().allMatch(response -> response.disconnected
+                    && response.getRequestProperty("Cookie").contains("MUSIC_U=COOKIE_SECRET")));
+            fails(() -> uploader.upload(credentials(true), 123, 30, 180, false, scope));
+            check(responses.size() == 3);
+        }
+    }
     public static void main(String[] args) throws Exception {
+        history();
         // Test production factory dispatch without connecting, not just fake HTTP protocol responses.
         for (String endpoint : List.of("https://interface.music.163.com" + NeteaseEapi.PATH, "https://music.163.com/weapi/w/nuser/account/get?csrf_token=fixture")) {
             HttpURLConnection connection = NeteaseClient.openPinned(URI.create(endpoint), "params=ABCDEF".getBytes(StandardCharsets.US_ASCII));

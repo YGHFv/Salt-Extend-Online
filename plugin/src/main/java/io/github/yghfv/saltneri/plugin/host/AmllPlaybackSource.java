@@ -23,7 +23,6 @@ import javax.management.openmbean.CompositeType;
 import javax.management.openmbean.OpenDataException;
 import javax.management.openmbean.OpenType;
 import javax.management.openmbean.SimpleType;
-import kotlinx.coroutines.flow.StateFlow;
 
 /** Lets AMLL read Salt's selected virtual track and use its native queue. */
 public final class AmllPlaybackSource implements AutoCloseable {
@@ -107,16 +106,9 @@ public final class AmllPlaybackSource implements AutoCloseable {
         }
     }
 
-    static AmllPlaybackSource nativeSource(ClassLoader loader, Salt1193Probe.MediaFactory media,
+    static AmllPlaybackSource nativeSource(ClassLoader loader, NativePlaybackMonitor monitor,
             Supplier<SavedTrackStore> tracks, LoopbackRangeServer transport, Executor commands)
             throws ReflectiveOperationException, JMException {
-        Class<?> monitor = Class.forName("com.xuncorp.pisces.\u0795", false, loader);
-        var selection = (StateFlow<?>) monitor.getMethod("\u0528").invoke(null);
-        var progress = (StateFlow<?>) monitor.getMethod("\u052a").invoke(null);
-        var playing = (StateFlow<?>) monitor.getMethod("\u0529").invoke(null);
-        Class<?> progressType = Class.forName("com.xuncorp.pisces.\u0794$\u0528", false, loader);
-        var position = progressType.getMethod("\u037f");
-        var duration = progressType.getMethod("\u0528");
         Class<?> configType = Class.forName("com.xuncorp.voxzen.util.AppConfig", false, loader);
         Object config = configType.getField("INSTANCE").get(null);
         var getVolume = configType.getMethod("getVolume");
@@ -128,23 +120,23 @@ public final class AmllPlaybackSource implements AutoCloseable {
 
         return new AmllPlaybackSource(transport, commands, () -> {
             var store = tracks.get();
-            Object item = selection.getValue();
-            if (store == null || item == null) return null;
+            if (store == null) return null;
             try {
-                var fields = media.read(item);
+                var state = monitor.read();
+                if (state == null) return null;
+                var fields = state.fields();
                 var entry = store.find(fields[0], fields[5]);
                 if (entry == null) return null;
                 var track = new Track(fields[0], fields[5], fields[1], fields[2], fields[3], fields[4], entry.cover());
-                Object clock = progress.getValue();
-                long total = (long) duration.invoke(clock);
-                var sample = new Sample(track, item, total > 0 ? total : entry.duration(), (long) position.invoke(clock),
-                        Boolean.TRUE.equals(playing.getValue()), Math.round((float) getVolume.invoke(config) * 100),
+                long total = state.durationMs();
+                var sample = new Sample(track, state.item(), total > 0 ? total : entry.duration(), state.positionMs(),
+                        state.playing(), Math.round((float) getVolume.invoke(config) * 100),
                         ((Number) getSpeed.invoke(controller)).doubleValue());
-                return selection.getValue() == item ? sample : null;
+                return monitor.selected() == state.item() ? sample : null;
             } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
                 return null;
             }
-        }, () -> tracks.get() == null ? null : selection.getValue(), (name, value) -> {
+        }, () -> tracks.get() == null ? null : monitor.selected(), (name, value) -> {
             var playback = WorkshopApi.playback();
             switch (name) {
                 case "play" -> playback.play();

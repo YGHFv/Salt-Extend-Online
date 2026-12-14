@@ -115,11 +115,16 @@ public final class SavedPlaylistArtworkContractTest {
                 originalPath=profile.mediaFactory().read(original)[5];
                 long started=System.nanoTime();URI first=adapter.paths.get(originalPath).resolve();
                 check(System.nanoTime()-started<TimeUnit.SECONDS.toNanos(1),"Artwork blocked audio open");
+                var playing=session.playingTrack(entry.trackId(),originalPath);
+                check(playing!=null && playing.key().remoteId().equals(id) && playing.scope().equals("fixture"),"Playing identity missing");
+                check(session.playingTrack(entry.trackId(),next.path())==null,"Foreign path accepted for history");
                 check(!entry.cover().hasPicture(),"Unexpected initial artwork");
                 await(()->attempts.get()==1);
                 check(adapter.paths.get(originalPath).resolve().equals(first) && resolves.get()==1,"Image retry re-resolved audio");
                 await(()->attempts.get()>=2);
                 queue.select(next);session.warm(next,()->true);await(next.cover()::hasPicture);queue.drain();queue.refreshes.clear();
+                check(session.playingTrack(next.trackId(),next.path())==null && session.playingTrack(entry.trackId(),originalPath)==playing,
+                        "Prefetch replaced active playback history identity");
                 allowLate.set(true);await(entry.cover()::hasPicture);Thread.sleep(300);queue.drain();
                 check(queue.refreshes.stream().noneMatch(s->s.id().equals(entry.trackId())),"Late previous image refreshed wrong track");
                 check(Arrays.equals(read(original,profile),png),"Original queued object did not see late picture");
@@ -139,6 +144,7 @@ public final class SavedPlaylistArtworkContractTest {
                 check(queue.refreshes.isEmpty(),"ID-only artwork match accepted foreign path");
                 queue.select(entry);queue.coverChanged(entry.trackId(),entry.path(),active::get);
                 active.set(false);session.close();queue.drain();
+                check(session.playingTrack(entry.trackId(),originalPath)==null,"Closed playback identity retained");
                 check(queue.refreshes.isEmpty(),"Closed session refreshed stale artwork");
             }
             try(var store=new SavedTrackStore(root)) {

@@ -1,5 +1,6 @@
 package io.github.yghfv.saltneri.plugin.host;
 
+import io.github.yghfv.saltneri.core.TrackKey;
 import io.github.yghfv.saltneri.plugin.auth.AccountPlatform;
 import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.Audio;
 import io.github.yghfv.saltneri.plugin.net.RequestScope;
@@ -38,7 +39,7 @@ public final class SavedTrackSession implements AutoCloseable {
         long generation;
         Binding(SavedTrackStore.Entry entry) { this.entry=entry; }
     }
-    private record Cached(URI uri, java.time.Instant expiry, Object revision, String scope,Salt1193PlaybackSession.Metadata metadata) { }
+    private record Cached(URI uri, java.time.Instant expiry, Object revision, PlaybackIdentity playback,Salt1193PlaybackSession.Metadata metadata) { }
     private final Map<String,Binding> bindings=new HashMap<>();
     private final Map<String,Binding> bindingsById=new HashMap<>();
     private final LinkedHashMap<Binding,Cached> cache=new LinkedHashMap<>(16,0.75f,true);
@@ -48,6 +49,13 @@ public final class SavedTrackSession implements AutoCloseable {
     private final Resolver resolver;
     private volatile boolean closed;
     private Binding opened;
+    private volatile PlaybackIdentity playing;
+    record PlaybackIdentity(SavedTrackStore.Entry entry, TrackKey key, String scope) { }
+    PlaybackIdentity playingTrack(String id, String path) {
+        var current = playing;
+        if (current == null || !current.entry().trackId().equals(id) || !current.entry().path().equals(path)) return null;
+        return current;
+    }
     private PlaylistPrefetch prefetch;
     private Salt1193PlaybackSession.QueueSink queue;
     private final ScheduledExecutorService coverWatch;
@@ -162,7 +170,13 @@ public final class SavedTrackSession implements AutoCloseable {
                 if(opened!=binding && !binding.coverPending) {binding.coverAttempts=0;binding.coverRetryAt=0;}
                 opened=binding;
             }
-            return resolve(binding,selected);
+            URI uri=resolve(binding,selected);
+            synchronized(this) {
+                Cached cached=cache.get(binding);
+                if(opened==binding && cached!=null && cached.uri().equals(uri) && selected.getAsBoolean())
+                    playing=cached.playback();
+            }
+            return uri;
         });
         bindLyrics(binding);
         bindings.put(entry.path(),binding);
@@ -208,7 +222,7 @@ public final class SavedTrackSession implements AutoCloseable {
         binding.coverSource=audio.coverSource();binding.coverMode=audio.coverMode();
         notifyCover(binding);scheduleCover(binding);
         cache.put(binding,new Cached(uri,audio.expiresAt().isBefore(audio.lease().expiresAt())?audio.expiresAt():audio.lease().expiresAt(),
-                revision,audio.lease().scope(),audio.metadata()));
+                revision,new PlaybackIdentity(binding.entry,audio.key(),audio.lease().scope()),audio.metadata()));
         while(cache.size()>8) retire(cache.remove(cache.keySet().stream().filter(b->b!=opened).findFirst().orElseThrow()));
         return uri;
     }
@@ -230,7 +244,7 @@ public final class SavedTrackSession implements AutoCloseable {
         Binding binding=bindingsById.get(entry.trackId());
         if(binding==null || binding.entry!=entry)return null;
         Cached cached=reusable(binding,resolver.revision(entry.target().platform()));
-        if(cached==null || account!=null && (!account.isActive() || !account.accountScope().equals(cached.scope())))return null;
+        if(cached==null || account!=null && (!account.isActive() || !account.accountScope().equals(cached.playback().scope())))return null;
         return cached.metadata();
     }
     private URI resolve(Binding binding,BooleanSupplier selectionValid) throws Exception {
@@ -271,6 +285,7 @@ public final class SavedTrackSession implements AutoCloseable {
     }
     private void retire(Cached cached) { if(cached!=null) transport.revoke(cached.uri()); }
     public synchronized void revoke(AccountPlatform platform) {
+        if(playing!=null && playing.entry().target().platform()==platform)playing=null;
         for(Binding binding:bindings.values()) if(binding.entry.target().platform()==platform) {
             binding.generation++; if(binding.request!=null) binding.request.close(); retire(cache.remove(binding));
             if(binding.coverRequest!=null)binding.coverRequest.close();
@@ -279,7 +294,7 @@ public final class SavedTrackSession implements AutoCloseable {
         }
     }
     @Override public synchronized void close() {
-        if(closed) return; closed=true;
+        if(closed) return; closed=true; playing=null;
         coverWatch.shutdownNow();coverWorker.shutdownNow();
         if(prefetch!=null)prefetch.close();
         for(Binding binding:bindings.values()) {

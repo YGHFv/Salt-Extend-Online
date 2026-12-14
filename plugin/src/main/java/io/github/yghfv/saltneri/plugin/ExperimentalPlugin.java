@@ -69,6 +69,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private io.github.yghfv.saltneri.plugin.host.WindowsMediaIdentity mediaIdentity;
     private volatile String mediaIdentityStatus="not registered";
     private volatile PlaybackSettings settings=PlaybackSettings.DEFAULT;
+    private volatile boolean neteaseHistory, biliHistory;
     private io.github.yghfv.saltneri.plugin.ui.NavigationPreferences navigationPreferences;
     private void applySettings(ConfigHelper config) {
         io.github.yghfv.saltneri.plugin.net.SourceProxySettings.configure(key->config.get(key,"direct"));
@@ -78,7 +79,13 @@ public final class ExperimentalPlugin extends SpwPlugin {
                 io.github.yghfv.saltneri.plugin.qqmusic.QqMusicClient.Quality.fromKey(config.get("qqmusic.quality","standard")),config.get("qqmusic.autoSourceSwitch",false),config.get("kugou.quality","128"),
                 config.get("kugou.autoSourceSwitch",false),config.get("applemusic.autoSourceSwitch",false),
                 io.github.yghfv.saltneri.plugin.video.VideoResolution.parse(config.get("video.resolution","1080")));
-        Salt1193DiagnosticRuntime current=runtime; if(current!=null) current.cacheLimit(settings.cacheBytes());
+        neteaseHistory=config.get("netease.playHistorySync",false);
+        biliHistory=config.get("bili.playHistorySync",false);
+        Salt1193DiagnosticRuntime current=runtime;
+        if(current!=null) {
+            current.playHistory(neteaseHistory,biliHistory);
+            current.cacheLimit(settings.cacheBytes());
+        }
         var video=playbackVideo; if(video!=null)video.cacheLimit(settings.cacheBytes());
         LibraryController catalog=library; if(catalog!=null) catalog.pageLimit(CatalogPaging.parse(config.get("catalog.pageLimit","30")));
         SaltNativeUi ui=nativeUi; if(ui!=null) applySidebarSettings(ui,config);
@@ -406,6 +413,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
     public static void openAutoSourceSettings() {openSettings(io.github.yghfv.saltneri.plugin.ui.SettingsCatalog.Page.AUTO_SOURCE);}
     public static void openQualitySettings() {openSettings(io.github.yghfv.saltneri.plugin.ui.SettingsCatalog.Page.QUALITY);}
     public static void openProxySettings() {openSettings(io.github.yghfv.saltneri.plugin.ui.SettingsCatalog.Page.PROXY);}
+    public static void openPlayHistorySettings() {openSettings(io.github.yghfv.saltneri.plugin.ui.SettingsCatalog.Page.PLAY_HISTORY);}
     public static void openHomeSettings() {openSettings(io.github.yghfv.saltneri.plugin.ui.SettingsCatalog.Page.HOME);}
     private static void openSettings(io.github.yghfv.saltneri.plugin.ui.SettingsCatalog.Page page) {
         ExperimentalPlugin plugin=active;
@@ -462,6 +470,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
                 runtime = Salt1193DiagnosticRuntime.open(WorkshopApi.class.getClassLoader(), profile,
                         WorkshopApi.hookRegistrar(), this::granted);
                 runtime.settings(()->settings); runtime.accounts(this::credentials); runtime.cacheLimit(settings.cacheBytes());
+                runtime.playHistory(neteaseHistory,biliHistory);
                 runtime.errorToast(text->toast(text,WorkshopApi.Ui.ToastType.Error));
             }
         if(savedTracks!=null) runtime.savedTracks(savedTracks,new io.github.yghfv.saltneri.plugin.host.SavedTrackSession.Resolver() {

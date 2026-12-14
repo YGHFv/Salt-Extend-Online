@@ -5,6 +5,7 @@ import io.github.yghfv.saltneri.plugin.transport.LoopbackRangeServer;
 import io.github.yghfv.saltneri.plugin.transport.MediaLease;
 import io.github.yghfv.saltneri.core.TrackKey;
 import io.github.yghfv.saltneri.plugin.auth.AccountCredentials;
+import io.github.yghfv.saltneri.plugin.auth.AccountPlatform;
 import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.QueueAction;
 import io.github.yghfv.saltneri.plugin.library.OnlinePlaybackController.Target;
 import java.io.IOException;
@@ -31,7 +32,10 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     private volatile boolean closed;
     private java.util.function.Supplier<io.github.yghfv.saltneri.plugin.PlaybackSettings> settings=()->io.github.yghfv.saltneri.plugin.PlaybackSettings.DEFAULT;
     public void settings(java.util.function.Supplier<io.github.yghfv.saltneri.plugin.PlaybackSettings> source) { settings=Objects.requireNonNull(source); }
-    private java.util.function.Function<io.github.yghfv.saltneri.plugin.auth.AccountPlatform,io.github.yghfv.saltneri.plugin.auth.AccountCredentials> accounts=p->null;
+    public void playHistory(boolean netease,boolean bilibili) {
+        history.configure(netease,bilibili);
+    }
+    private volatile java.util.function.Function<AccountPlatform,AccountCredentials> accounts=platform->null;
     public void accounts(java.util.function.Function<io.github.yghfv.saltneri.plugin.auth.AccountPlatform,io.github.yghfv.saltneri.plugin.auth.AccountCredentials> source) {accounts=Objects.requireNonNull(source);}
     public void cacheLimit(long bytes) { transport.cacheLimit(bytes); }
     public void clearCache() { transport.clearCache(); }
@@ -41,6 +45,8 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     private volatile SavedTrackStore savedStore;
     private SavedTrackSession.Resolver savedResolver;
     private volatile AmllPlaybackSource amllPlayback;
+    private volatile NativePlaybackMonitor playbackMonitor;
+    private final PlayHistoryReporter history=new PlayHistoryReporter(platform->accounts.apply(platform),()->!closed && permitted());
     private final DeferredPlaybackRecovery<AutomaticPlaybackRecovery> recovery=new DeferredPlaybackRecovery<>();
     public DeferredPlaybackRecovery.Snapshot recoverySnapshot() {return recovery.snapshot();}
     void startRecovery(DeferredPlaybackRecovery.Factory<AutomaticPlaybackRecovery> factory,
@@ -113,7 +119,7 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
                             return registrar.hookMethod(type,method,parameters,callback);
                         },()->!runtime.closed && authorized.getAsBoolean(),
                         runtime::ownsSavedTrack,text->runtime.errorToast.accept(text)),installedAdapter::recovery);
-            runtime.installAmllPlayback(loader);
+            runtime.installPlaybackMonitor(loader);
             return runtime;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             try { if (adapter != null) adapter.close(); } finally { transport.close(); }
@@ -121,10 +127,11 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
         }
     }
 
-    private synchronized void installAmllPlayback(ClassLoader loader) {
+    private synchronized void installPlaybackMonitor(ClassLoader loader) {
         if (closed || !permitted()) return;
         try {
-            amllPlayback = AmllPlaybackSource.nativeSource(loader, media,
+            playbackMonitor = new NativePlaybackMonitor(loader,media);
+            amllPlayback = AmllPlaybackSource.nativeSource(loader, playbackMonitor,
                     () -> !closed && permitted() ? savedStore : null, transport, watchdog);
         } catch (ReflectiveOperationException | javax.management.JMException | RuntimeException | LinkageError unavailable) {
             // The native adapter also runs in hosts without the AMLL bridge.
@@ -157,6 +164,18 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
             if (!permitted() || engine.isClosed()) {
                 try { close(); } catch (RuntimeException ignored) { }
                 return;
+            }
+            var monitor=playbackMonitor;
+            var tracks=savedTracks;
+            if(monitor!=null && tracks!=null && history.enabled()) {
+                try {
+                    var state=monitor.read();
+                    var current=state==null?null:tracks.playingTrack(state.fields()[0],state.fields()[5]);
+                    long now=TimeUnit.NANOSECONDS.toMillis(System.nanoTime());
+                    if(current==null) history.sample(null,null,false,0,0,now);
+                    else history.sample(current.key(),current.scope(),state.playing(),state.positionMs(),
+                            state.durationMs()>0?state.durationMs():current.entry().duration(),now);
+                } catch(ReflectiveOperationException | RuntimeException | LinkageError unavailable) { }
             }
             var source = amllPlayback;
             if (source != null) {
@@ -272,6 +291,8 @@ public final class Salt1193DiagnosticRuntime implements AutoCloseable {
     @Override public synchronized void close() {
         if (closed) return;
         closed = true;
+        history.close();
+        playbackMonitor=null;
         if (amllPlayback != null) { amllPlayback.close(); amllPlayback = null; }
         recovery.close();
         queue.close();

@@ -102,6 +102,40 @@ public class BiliClient {
         check(scope);return List.copyOf(pages);
     }
 
+    public void reportPlayHeartbeat(TrackKey track,long playedSec,RequestScope scope) throws IOException {
+        reportPlayHeartbeat(track,playedSec,scope,PinnedHttpsConnection::biliHistoryPost);
+    }
+    @FunctionalInterface interface HeartbeatPost {HttpURLConnection open(URI endpoint,byte[] body) throws IOException;}
+    void reportPlayHeartbeat(TrackKey track,long playedSec,RequestScope scope,HeartbeatPost post) throws IOException {
+        if(credentials==null || !credentials.isActive())return;
+        if(track.platform()!=TrackKey.Platform.BILIBILI || playedSec < -1)throw new IllegalArgumentException("Invalid Bilibili playback progress");
+        URI history=URI.create(API+"/x/v2/history/shadow");
+        URI endpoint=URI.create(API+"/x/click-interface/web/heartbeat");
+        String cookie=credentials.header(endpoint);
+        String csrf=java.util.Arrays.stream(cookie.split(";\\s*"))
+                .filter(value->value.startsWith("bili_jct=")).map(value->value.substring("bili_jct=".length())).findFirst().orElse("");
+        if(csrf.isBlank() || java.util.Arrays.stream(cookie.split(";\\s*")).noneMatch(value->value.startsWith("SESSDATA=")))return;
+        Map<String,Object> shadow=json(history,scope);
+        long statusCode=BoundedJson.integer(shadow.get("code"));
+        if(statusCode!=0)throw new PlatformRejected(statusCode);
+        if(!Boolean.FALSE.equals(shadow.get("data")))return;
+        check(scope);
+        String payload="bvid="+track.remoteId()+"&cid="+track.cid()+"&type=3&played_time="+playedSec+"&csrf="+encodeForm(csrf);
+        var connection=post.open(endpoint,payload.getBytes(StandardCharsets.US_ASCII));
+        connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(8000);
+        connection.setRequestProperty("User-Agent",HEADERS.get("User-Agent"));
+        connection.setRequestProperty("Referer","https://www.bilibili.com/");connection.setRequestProperty("Cookie",cookie);
+        scope.attach(connection);
+        try {
+            int status=connection.getResponseCode();if(status!=200)throw new PlatformRejected(status);
+            Map<String,Object> response=JsonResponse.read(connection,scope,false);
+            long code=BoundedJson.integer(response.get("code"));if(code!=0)throw new PlatformRejected(code);
+        } finally {scope.release(connection);}
+    }
+    private static String encodeForm(String value) {
+        return java.net.URLEncoder.encode(value,StandardCharsets.UTF_8);
+    }
+
     public Resolved resolve(BiliTarget target, BiliAudioSelector.Quality quality, String accountScope, RequestScope scope) throws IOException {
         var resolved=resolveMedia(target,quality,accountScope,scope,false);
         return new Resolved(resolved.key(),resolved.metadata(),resolved.cover(),resolved.durationMillis(),

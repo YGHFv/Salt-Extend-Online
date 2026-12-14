@@ -69,6 +69,28 @@ public final class PinnedHttpsConnection extends HttpURLConnection {
         return connection;
     }
 
+    public static PinnedHttpsConnection biliHistoryPost(URI target, byte[] form) throws IOException {
+        if (!target.toString().equals("https://api.bilibili.com/x/click-interface/web/heartbeat") || form.length < 1 || form.length > 8192) {
+            throw new IOException("Invalid Bilibili history POST target or body");
+        }
+        var connection = new PinnedHttpsConnection(target);
+        connection.loginForm(form);
+        return connection;
+    }
+
+    public static PinnedHttpsConnection neteaseClientLogPost(URI target, byte[] body, String boundary) throws IOException {
+        if (!target.toString().equals("https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true")
+                || body.length < 1 || body.length > 65536
+                || boundary == null || !boundary.matches("saltneri-[0-9a-f]{32}")) {
+            throw new IOException("Invalid NetEase history upload target or body");
+        }
+        var connection = new PinnedHttpsConnection(target);
+        connection.formBody = body.clone();
+        connection.setRequestMethod("POST");
+        connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+        return connection;
+    }
+
     /** Song resolution has its own fixed EAPI endpoint; this never enables arbitrary POST. */
     public static PinnedHttpsConnection neteaseSongPost(URI target, byte[] form) throws IOException {
         if (!"interface.music.163.com".equals(target.getHost())

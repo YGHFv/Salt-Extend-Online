@@ -49,12 +49,12 @@ def validate(path, experimental):
             raise ValueError("Passive artifact requests permissions")
         configs = json.loads(archive.read("classes/preference_config.json"))
         buttons = [pref["on_click"] for config in configs["configs"] for pref in config["preferences"] if pref["type"] == "button"]
-        expected = ["openSidebarSettings", "openAutoSourceSettings", "openQualitySettings", "openProxySettings", "openHomeSettings", "clearCache", "showStatus", "exportLogs"] if experimental else ["showStatus"]
+        expected = ["openSidebarSettings", "openAutoSourceSettings", "openQualitySettings", "openProxySettings", "openPlayHistorySettings", "openHomeSettings", "clearCache", "showStatus", "exportLogs"] if experimental else ["showStatus"]
         if buttons != ["io.github.yghfv.saltneri.plugin." + entry_class + "." + method for method in expected]:
             raise ValueError("Wrong opt-in action configuration")
         if experimental:
             main = {p.get("key"): p for c in configs["configs"] for p in c["preferences"] if "key" in p}
-            if set(main) != {"cache.limitMiB", "cover.mode", "catalog.pageLimit"} or len(configs["configs"]) != 1 or len(configs["configs"][0]["preferences"]) != 11:
+            if set(main) != {"cache.limitMiB", "cover.mode", "catalog.pageLimit"} or len(configs["configs"]) != 1 or len(configs["configs"][0]["preferences"]) != 12:
                 raise ValueError("Unexpected condensed settings menu")
             pages = json.loads(archive.read("classes/settings-pages.json"))
             expected_pages = {
@@ -63,6 +63,7 @@ def validate(path, experimental):
                 "quality": {"bili.quality", "netease.quality", "qqmusic.quality", "kugou.quality", "video.resolution"},
                 "home": {"ui.home", "bili.home", "netease.home", "qqmusic.home", "applemusic.home", "kugou.home"},
                 "proxy": {"bili.proxy", "netease.proxy", "qqmusic.proxy", "applemusic.proxy", "kugou.proxy"},
+                "play-history": {"netease.playHistorySync", "bili.playHistorySync"},
             }
             if set(pages) != set(expected_pages):
                 raise ValueError("Missing secondary settings pages")
@@ -71,6 +72,8 @@ def validate(path, experimental):
                     raise ValueError("Secondary settings keys mismatch: " + page)
             prefs = dict(main)
             prefs.update({p["key"]: p for items in pages.values() for p in items if "key" in p})
+            if any(prefs[key]["type"] != "switch" or prefs[key]["default_value"] is not False for key in expected_pages["play-history"]):
+                raise ValueError("Playback history reporting must be opt-in")
             if prefs["video.resolution"]["entry_values"] != ["2160", "1440", "1080", "720", "480", "360"] or prefs["video.resolution"]["default_value"] != "1080":
                 raise ValueError("Wrong preferred video resolution options")
             for key in expected_pages["proxy"]:

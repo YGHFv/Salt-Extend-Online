@@ -34,6 +34,13 @@
         },
         {
           "type": "button",
+          "title": "播放记录上报",
+          "summary": "分别设置网易云音乐和 Bilibili 的播放记录上报。",
+          "arrow_type": "arrow",
+          "on_click": "io.github.yghfv.saltneri.plugin.ExperimentalPlugin.openPlayHistorySettings"
+        },
+        {
+          "type": "button",
           "title": "默认栏目",
           "summary": "设置 Salt 启动首页和各平台默认栏目。",
           "arrow_type": "arrow",

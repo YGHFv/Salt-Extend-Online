@@ -58,7 +58,7 @@ public final class BiliClientContractTest {
         @Override public boolean usingProxy() { return false; }
     }
     private static final class Fixture implements BiliClient.Opener {
-        String nav = NAV, view = VIEW, play = PLAY;
+        String nav = NAV, view = VIEW, play = PLAY, shadow = "{\"code\":0,\"data\":false}";
         int apiStatus = 200;
         Map<String, String> apiHeaders = Map.of("Content-Type", "application/json; charset=utf-8");
         final List<Response> requests = new ArrayList<>();
@@ -68,6 +68,7 @@ public final class BiliClientContractTest {
         @Override public HttpURLConnection open(URI uri) throws IOException {
             String json = switch (uri.getPath()) {
                 case "/x/web-interface/nav" -> nav;
+                case "/x/v2/history/shadow" -> shadow;
                 case "/x/web-interface/wbi/view" -> view;
                 case "/x/player/wbi/playurl" -> play;
                 default -> null;
@@ -187,6 +188,32 @@ public final class BiliClientContractTest {
         var jar = new io.github.yghfv.saltneri.plugin.auth.ScopedCookies(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, CLOCK);
         jar.accept(URI.create("https://passport.bilibili.com/"), List.of("SESSDATA=COOKIE_SECRET; Domain=.bilibili.com; Path=/; Secure; Max-Age=3600"));
         var logged = new io.github.yghfv.saltneri.plugin.auth.AccountCredentials(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, "42", jar.snapshot(), CLOCK);
+        try (var request = new RequestScope(() -> true)) {
+            var history = new Fixture();
+            var track = io.github.yghfv.saltneri.core.TrackKey.bilibili(BV, 20);
+            var posts = new ArrayList<String>();
+            BiliClient.HeartbeatPost post = (uri, body) -> {
+                var pinned = io.github.yghfv.saltneri.plugin.net.PinnedHttpsConnection.biliHistoryPost(uri, body);
+                check(pinned.getRequestMethod().equals("POST"));
+                pinned.disconnect();
+                posts.add(new String(body, StandardCharsets.US_ASCII));
+                return new Response(uri, 200, history.apiHeaders, "{\"code\":0}".getBytes(StandardCharsets.UTF_8));
+            };
+            new BiliClient(CLOCK, history, logged).reportPlayHeartbeat(track, 15, request, post);
+            check(history.requests.isEmpty() && posts.isEmpty());
+            jar.accept(URI.create("https://api.bilibili.com/"), List.of("bili_jct=fixture; Domain=.bilibili.com; Path=/; Secure"));
+            var withCsrf = new io.github.yghfv.saltneri.plugin.auth.AccountCredentials(logged.platform(), "42", jar.snapshot(), CLOCK);
+            var historyClient = new BiliClient(CLOCK, history, withCsrf);
+            historyClient.reportPlayHeartbeat(track, 15, request, post);
+            history.shadow = "{\"code\":0,\"data\":true}";
+            historyClient.reportPlayHeartbeat(track, 30, request, post);
+            history.shadow = "{\"code\":0}";
+            historyClient.reportPlayHeartbeat(track, 40, request, post);
+            history.shadow = "{\"code\":0,\"data\":false}";
+            historyClient.reportPlayHeartbeat(track, -1, request, post);
+            check(history.requests.size() == 4 && posts.equals(List.of("bvid=" + BV + "&cid=20&type=3&played_time=15&csrf=fixture",
+                    "bvid=" + BV + "&cid=20&type=3&played_time=-1&csrf=fixture")));
+        }
         Fixture authenticated = new Fixture(); authenticated.nav = NAV.replace("-101", "0").replace("\"wbi_img\":", "\"isLogin\":true,\"mid\":42,\"wbi_img\":");
         try (RequestScope request = new RequestScope(logged::isActive)) {
             var authorizedResult = new BiliClient(CLOCK, authenticated, logged).resolve(new BiliTarget(BV, 2), BiliAudioSelector.Quality.HIGH, logged.accountScope(), request);

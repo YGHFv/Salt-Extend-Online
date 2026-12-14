@@ -108,7 +108,7 @@ public final class AmllPlaybackSourceTest {
         var rebuiltPlayer = new ObjectName("io.github.gaboron.amllspw:type=RebuiltPlayer,version=2");
         instance.set(null, api);
         try (var store = new SavedTrackStore(root); var transport = new LoopbackRangeServer(() -> true);
-             var bridge = AmllPlaybackSource.nativeSource(host, profile.mediaFactory(), () -> store, transport, pending::add)) {
+             var bridge = AmllPlaybackSource.nativeSource(host, new NativePlaybackMonitor(host, profile.mediaFactory()), () -> store, transport, pending::add)) {
             var track = store.save(new Target(AccountPlatform.NETEASE, "123"), new Catalog.Item(
                     Catalog.Kind.TRACK, "123", "Saved copy", "Saved artist", 72000, true));
             var owned = profile.mediaFactory().create(

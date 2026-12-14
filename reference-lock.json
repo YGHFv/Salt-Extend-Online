@@ -5,6 +5,11 @@
     "commit": "fd7fdb757821fda7a62aee3a2b7cecf3a4b8bfe0",
     "license": "GPL-3.0-or-later"
   },
+  "neriplayerHistory": {
+    "repository": "https://github.com/cwuom/NeriPlayer",
+    "commit": "ea852707ab8d5a3fbfe8e71efcc834e2efff8692",
+    "license": "GPL-3.0"
+  },
   "saltWorkshopApi": {
     "repository": "https://github.com/Moriafly/spw-workshop-api",
     "tag": "0.1.0-dev22",
@@ -46,7 +51,8 @@
       "module/personal_fm.js",
       "module/personal_fm_mode.js",
       "module/recommend_songs.js",
-      "module/recommend_resource.js"
+      "module/recommend_resource.js",
+      "util/ncbl.js"
     ]
   },
   "musicone": {
