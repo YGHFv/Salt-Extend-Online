@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 public final class PlayHistoryReporterTest {
     private static final TrackKey SONG = TrackKey.netease("123");
     private static final TrackKey VIDEO = TrackKey.bilibili("BV17x411w7KC", 73);
+    private static final TrackKey AUDIO = TrackKey.bilibiliAudio("au18112");
     private record Sent(AccountCredentials account, PlayHistoryReporter.Report report) { }
     private final LinkedBlockingQueue<Sent> sent = new LinkedBlockingQueue<>();
     private volatile AccountCredentials netease = account(AccountPlatform.NETEASE);
@@ -134,10 +135,35 @@ public final class PlayHistoryReporterTest {
         } finally { release.countDown(); }
     }
 
+    private void audioHistory() throws Exception {
+        try (var reporter = new PlayHistoryReporter(this::lookup, () -> true,
+                (account, report, request) -> sent.add(new Sent(account, report)))) {
+            reporter.configure(true, true);
+            play(reporter, AUDIO, 0, 15_000, 60_000);
+            expect(bili, AUDIO, 15_000, 15_000, 60_000, false);
+            play(reporter, AUDIO, 15_250, 17_000, 60_000);
+            reporter.sample(AUDIO, bili.accountScope(), false, 17_000, 60_000, now += 250);
+            expect(bili, AUDIO, 17_000, 17_000, 60_000, false);
+            play(reporter, AUDIO, 55_000, 60_000, 60_000);
+            reporter.sample(AUDIO, bili.accountScope(), false, 60_000, 60_000, now += 250);
+            expect(bili, AUDIO, 22_000, 60_000, 60_000, true);
+            play(reporter, AUDIO, 0, 3000, 60_000);
+            play(reporter, VIDEO, 0, 15_000, 60_000);
+            expect(bili, AUDIO, 3000, 3000, 60_000, false);
+            reporter.sample(VIDEO, bili.accountScope(), false, 15_000, 60_000, now += 250);
+            expect(bili, VIDEO, 15_000, 15_000, 60_000, false);
+            reporter.configure(true, false);
+            play(reporter, AUDIO, 0, 30_000, 60_000);
+            stop(reporter);
+            if (sent.poll(200, TimeUnit.MILLISECONDS) != null) throw new AssertionError("Unexpected extra upload");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var fixture = new PlayHistoryReporterTest();
         fixture.playback();
         fixture.revocation();
+        fixture.audioHistory();
         System.out.println("PASS: play history timing, loops, consent and account changes (fake sender)");
     }
 }

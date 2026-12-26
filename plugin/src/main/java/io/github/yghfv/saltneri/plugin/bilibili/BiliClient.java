@@ -11,6 +11,7 @@ import io.github.yghfv.saltneri.plugin.net.JsonResponse;
 import io.github.yghfv.saltneri.plugin.net.PinnedHttpsConnection;
 import io.github.yghfv.saltneri.plugin.net.RequestScope;
 import io.github.yghfv.saltneri.plugin.net.MediaRangeProbe;
+import io.github.yghfv.saltneri.plugin.netease.NeteaseLyricsText;
 import io.github.yghfv.saltneri.plugin.transport.MediaLease;
 import io.github.yghfv.saltneri.plugin.auth.AccountCredentials;
 import io.github.yghfv.saltneri.plugin.auth.AccountPlatform;
@@ -28,7 +29,7 @@ import java.util.Objects;
 
 /** Anonymous by default, or bound to one explicitly verified account revision. No paid/preview bypass. */
 public class BiliClient {
-    @FunctionalInterface interface Opener { HttpURLConnection open(URI uri) throws IOException; }
+    @FunctionalInterface public interface Opener { HttpURLConnection open(URI uri) throws IOException; }
     private static final String API = "https://api.bilibili.com";
     private static final Map<String, String> HEADERS = Map.of(
             "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36",
@@ -38,6 +39,8 @@ public class BiliClient {
     private final AccountCredentials credentials;
     private String mixin;
     private Instant cachedAt;
+    private record VideoLink(LinkedVideo video, Instant until) { }
+    private final java.util.LinkedHashMap<BiliTarget, VideoLink> videoLinks = new java.util.LinkedHashMap<>(8, .75f, true);
 
     public static final class Resolved {
         private final TrackKey key;
@@ -71,11 +74,62 @@ public class BiliClient {
     public BiliClient() { this(null); }
     public BiliClient(AccountCredentials credentials) { this(Clock.systemUTC(), PinnedHttpsConnection::new, credentials); }
     BiliClient(Clock clock, Opener opener) { this(clock, opener, null); }
-    BiliClient(Clock clock, Opener opener, AccountCredentials credentials) {
+    public BiliClient(Clock clock, Opener opener, AccountCredentials credentials) {
         this.clock = Objects.requireNonNull(clock); this.opener = Objects.requireNonNull(opener); this.credentials = credentials;
         if (credentials != null && credentials.platform() != AccountPlatform.BILIBILI) throw new IllegalArgumentException("Bilibili account required");
     }
     public record VideoPage(BiliTarget target,String title,String author,long durationMillis) { }
+    public record LinkedVideo(BiliTarget target, TrackKey key, long aid, long durationMillis) {
+        public String videoId() { return "https://www.bilibili.com/video/" + target.id() + "?p=" + target.page(); }
+    }
+    /** Resolve only the audio service's associated submission and its exact page, without fetching media. */
+    public LinkedVideo linkedVideo(BiliTarget audio, RequestScope scope) throws IOException {
+        if (!audio.isAudio()) throw new IllegalArgumentException("Audio target required");
+        check(scope);
+        synchronized (videoLinks) {
+            var cached = videoLinks.get(audio);
+            if (cached != null && clock.instant().isBefore(cached.until())) return cached.video();
+        }
+        long sid = audio.audioSid();
+        var info = successful(jsonAnonymous(URI.create(API + "/audio/music-service-c/web/song/info?sid=" + sid), scope));
+        if (info.get("id") != null && BoundedJson.integer(info.get("id")) != sid) throw invalid();
+        if (flag(info.get("is_preview")) || flag(info.get("is_trial"))) throw new PlatformRejected(-1);
+        String bvid = info.get("bvid") == null ? "" : BoundedJson.string(info.get("bvid"));
+        long aid = info.get("aid") == null ? 0 : BoundedJson.integer(info.get("aid"));
+        long cid = info.get("cid") == null ? 0 : BoundedJson.integer(info.get("cid"));
+        if (aid < 0 || cid < 0 || !bvid.isEmpty() && !bvid.matches("BV[0-9A-Za-z]{10}")) throw invalid();
+        LinkedVideo result = null;
+        if (aid > 0 || !bvid.isEmpty()) {
+            var identity = bvid.isEmpty() ? Map.of("aid", Long.toString(aid)) : Map.of("bvid", bvid);
+            var view = successful(json(BiliWbi.sign(API + "/x/web-interface/wbi/view", identity, key(scope), now()), scope));
+            long actualAid = positive(view.get("aid"));
+            String actualBvid = BoundedJson.string(view.get("bvid"));
+            if (aid > 0 && aid != actualAid || !bvid.isEmpty() && !bvid.equals(actualBvid)) throw invalid();
+            if (view.get("state") != null && BoundedJson.integer(view.get("state")) < 0) throw new PlatformRejected(-1);
+            if (flag(view.get("is_upower_exclusive")) || flag(view.get("is_upower_play"))) throw new PlatformRejected(-1);
+            if (view.get("rights") != null) for (String gate : List.of("pay", "is_stein_gate", "is_upower_exclusive"))
+                if (flag(BoundedJson.object(view.get("rights")).get(gate))) throw new PlatformRejected(-1);
+            var pages = BoundedJson.array(view.get("pages"));
+            if (pages.size() > 10000) throw invalid();
+            for (Object row : pages) {
+                var page = BoundedJson.object(row);
+                long pageCid = positive(page.get("cid"));
+                if (cid > 0 ? pageCid != cid : pages.size() != 1) continue;
+                if (result != null) throw invalid();
+                long number = positive(page.get("page")), duration = positive(page.get("duration"));
+                if (number > 10000 || duration > 7 * 24 * 3600) throw invalid();
+                try {
+                    result = new LinkedVideo(new BiliTarget(actualBvid, (int)number), TrackKey.bilibili(actualBvid, pageCid), actualAid, duration * 1000);
+                } catch (IllegalArgumentException failure) { throw invalid(); }
+            }
+        }
+        check(scope);
+        synchronized (videoLinks) {
+            videoLinks.put(audio, new VideoLink(result, clock.instant().plusSeconds(120)));
+            while (videoLinks.size() > 64) videoLinks.pollFirstEntry();
+        }
+        return result;
+    }
     public record VideoResolved(TrackKey key, Metadata metadata, long durationMillis, MediaLease lease) {
         @Override public String toString() { return "BiliVideo[" + key.stableId() + ", URL redacted]"; }
     }
@@ -83,6 +137,7 @@ public class BiliClient {
                               BiliAudioSelector.Audio audio, MediaLease lease) { }
     public List<VideoPage> pages(String bvid,RequestScope scope) throws IOException {
         BiliTarget target=BiliTarget.parse(bvid);
+        if(target.isAudio())throw invalid();
         var view=successful(json(BiliWbi.sign(API+"/x/web-interface/wbi/view",Map.of("bvid",target.id()),key(scope),now()),scope));
         if(!bvid.equals(BoundedJson.string(view.get("bvid"))))throw invalid();
         if(view.get("state")!=null && BoundedJson.integer(view.get("state"))<0)throw new PlatformRejected(-1);
@@ -120,6 +175,12 @@ public class BiliClient {
         if(statusCode!=0)throw new PlatformRejected(statusCode);
         if(!Boolean.FALSE.equals(shadow.get("data")))return;
         check(scope);
+        if (track.isBilibiliAudio()) {
+            var linked = linkedVideo(new BiliTarget(track.remoteId(), 1), scope);
+            if (linked == null) return;
+            track = linked.key();
+            if (playedSec >= 0) playedSec = Math.min(playedSec, linked.durationMillis() / 1000);
+        }
         String payload="bvid="+track.remoteId()+"&cid="+track.cid()+"&type=3&played_time="+playedSec+"&csrf="+encodeForm(csrf);
         var connection=post.open(endpoint,payload.getBytes(StandardCharsets.US_ASCII));
         connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(8000);connection.setReadTimeout(8000);
@@ -146,6 +207,13 @@ public class BiliClient {
         return resolveVideo(target,io.github.yghfv.saltneri.plugin.video.VideoResolution.DEFAULT,accountScope,scope);
     }
     public VideoResolved resolveVideo(BiliTarget target,io.github.yghfv.saltneri.plugin.video.VideoResolution resolution,String accountScope,RequestScope scope) throws IOException {
+        if (target.isAudio()) {
+            var linked = linkedVideo(target, scope);
+            if (linked == null) throw new IOException("Bilibili audio has no associated video");
+            var resolved = resolveVideo(linked.target(), resolution, accountScope, scope);
+            if (!resolved.key().equals(linked.key())) throw invalid();
+            return resolved;
+        }
         var resolved=resolveMedia(target,BiliAudioSelector.Quality.HIGH,accountScope,scope,true,resolution);
         return new VideoResolved(resolved.key(),resolved.metadata(),resolved.durationMillis(),resolved.lease());
     }
@@ -158,6 +226,10 @@ public class BiliClient {
         Objects.requireNonNull(target); Objects.requireNonNull(quality); Objects.requireNonNull(scope);
         if (accountScope == null || accountScope.isBlank()) throw new IllegalArgumentException("Missing operation scope");
         if (credentials != null && (!credentials.isActive() || !credentials.accountScope().equals(accountScope))) throw new java.util.concurrent.CancellationException("Account revision changed");
+        if (target.isAudio()) {
+            if (video) throw invalid();
+            return resolveAudio(target, quality, accountScope, scope);
+        }
         check(scope); String key = key(scope);
         Map<String, String> identity = target.isBvid() ? Map.of("bvid", target.id()) : Map.of("aid", target.id().substring(2));
         Map<String, Object> view = successful(json(BiliWbi.sign(API + "/x/web-interface/wbi/view", identity, key, now()), scope));
@@ -222,6 +294,132 @@ public class BiliClient {
         }
         throw new IOException("Bilibili media range probe failed");
     }
+    /**
+     * Public Bilibili audio catalogue and CDN metadata. Only anonymous GET requests are sent: the audio
+     * service is the same public source whether or not a Bilibili video account is signed in. No paid,
+     * trial or preview bypass is attempted; server error codes and transport policy remain authoritative.
+     */
+    private Resolution resolveAudio(BiliTarget target, BiliAudioSelector.Quality quality, String accountScope,
+                                    RequestScope scope) throws IOException {
+        long sid = target.audioSid();
+        if (quality == null) throw new IllegalArgumentException("Missing audio quality");
+        check(scope);
+        Map<String, Object> info = successful(jsonAnonymous(URI.create(API + "/audio/music-service-c/web/song/info?sid=" + sid), scope));
+        if (info.get("id") != null && BoundedJson.integer(info.get("id")) != sid) throw invalid();
+        if (flag(info.get("is_preview")) || flag(info.get("is_trial"))) throw new PlatformRejected(-1);
+        String title = label(info.get("title"));
+        long duration = positive(info.get("duration"));
+        if (duration > 7 * 24 * 3600) throw invalid();
+        String uname = optionalLabel(info.get("uname"));
+        String author = optionalLabel(info.get("author"));
+        String artist = firstNonBlank(author, uname, "Bilibili");
+        String albumArtist = firstNonBlank(uname, author, "Bilibili");
+        Metadata metadata = new Metadata(title, artist, "Bilibili", albumArtist);
+        URI cover = cover(info.get("cover"));
+        int qualityParameter = switch (quality) {
+            case LOW -> 0;
+            case MEDIUM -> 1;
+            case DOLBY, HIRES, LOSSLESS, HIGH -> 2;
+        };
+        Map<String, Object> stream = successful(jsonAnonymous(URI.create(API + "/audio/music-service-c/url?songid=" + sid
+                + "&quality=" + qualityParameter + "&privilege=2&mid=0&platform=web"), scope));
+        if (stream.get("sid") != null && BoundedJson.integer(stream.get("sid")) != sid) throw invalid();
+        if (flag(stream.get("is_preview")) || flag(stream.get("is_trial"))) throw new PlatformRejected(-1);
+        long type = stream.get("type") == null ? -1 : BoundedJson.integer(stream.get("type"));
+        if (type < 0 || type > 2) throw invalid();
+        long timeout = stream.get("timeout") == null ? 1800 : BoundedJson.integer(stream.get("timeout"));
+        if (timeout <= 0) throw invalid();
+        Instant maximumExpiry = clock.instant().plusSeconds(Math.min(1800, timeout));
+        long expectedSize = stream.get("size") == null ? 0 : positive(stream.get("size"));
+        List<String> urls = new ArrayList<>();
+        if (stream.get("cdns") != null) {
+            List<Object> cdns = BoundedJson.array(stream.get("cdns"));
+            if (cdns.size() > 16) throw invalid();
+            for (Object value : cdns) urls.add(BoundedJson.string(value));
+        }
+        List<URI> candidates = BiliAudioSelector.candidates(urls);
+        if (candidates.isEmpty()) throw new IOException("No permitted Bilibili audio stream");
+        int bitrate = audioBitrate(type, stream.get("qualities"));
+        BiliAudioSelector.Audio selected = new BiliAudioSelector.Audio((int) type, "audio/mp4", "mp4a.40.2", bitrate, null, candidates);
+        long durationMillis = duration * 1000;
+        for (URI candidate : candidates) {
+            check(scope);
+            try {
+                MediaRangeProbe.Result probe;
+                try {
+                    probe = MediaRangeProbe.probe(MediaLease.Platform.BILIBILI, candidate, HEADERS, expectedSize,
+                            maximumExpiry, clock, opener::open, scope, () -> check(scope));
+                } catch (MediaRangeProbe.Rejected denied) { throw new PlatformRejected(denied.status()); }
+                check(scope);
+                MediaLease lease = new MediaLease(MediaLease.Platform.BILIBILI, probe.uri(), HEADERS,
+                        accountScope, probe.expiresAt(), probe.length());
+                TrackKey track;
+                try { track = TrackKey.bilibiliAudio(sid); } catch (IllegalArgumentException failure) { throw invalid(); }
+                return new Resolution(track, metadata, cover, durationMillis, selected, lease);
+            } catch (PlatformRejected denied) { throw denied; }
+            catch (IOException failure) { check(scope); /* Try the next server-supplied official CDN candidate. */ }
+        }
+        throw new IOException("Bilibili audio range probe failed");
+    }
+    private static int audioBitrate(long type, Object qualities) throws IOException {
+        int fallback = switch ((int) type) { case 0 -> 128; case 1 -> 192; default -> 320; };
+        if (qualities == null) return fallback;
+        List<Object> rows = BoundedJson.array(qualities);
+        if (rows.size() > 16) throw invalid();
+        for (Object value : rows) {
+            Map<String, Object> row = BoundedJson.object(value);
+            if (row.get("type") == null || BoundedJson.integer(row.get("type")) != type) continue;
+            if (!(row.get("bps") instanceof String bps)) return fallback;
+            var match = java.util.regex.Pattern.compile("^([1-9][0-9]{0,4})kbit/s$").matcher(bps.trim());
+            if (match.matches()) {
+                int bitrate = Integer.parseInt(match.group(1));
+                if (bitrate > 0 && bitrate <= 10000) return bitrate;
+            }
+            return fallback;
+        }
+        return fallback;
+    }
+    private static String optionalLabel(Object value) throws IOException {
+        String text = BoundedJson.string(value == null ? "" : value).strip();
+        if (text.length() > 4096 || text.chars().anyMatch(c -> c < 32 || c == 127)) throw invalid();
+        return text;
+    }
+    private static String firstNonBlank(String... values) {
+        for (String value : values) if (value != null && !value.isBlank()) return value;
+        return "Bilibili";
+    }
+
+    /**
+     * Plain public LRC from Bilibili's audio service, normalized to Salt's enhanced LRC format by the
+     * same bounded converter used for NetEase. Returns null when the track has no lyric or only blank
+     * lines; platform errors and malformed payloads throw, so OnlineLyrics can fail closed.
+     */
+    public String lyrics(long sid, RequestScope scope) throws IOException {
+        if (sid <= 0) throw new IllegalArgumentException("Invalid Bilibili audio sid");
+        check(scope);
+        Map<String, Object> root = jsonAnonymous(URI.create(API + "/audio/music-service-c/web/song/lyric?sid=" + sid), scope);
+        long code = BoundedJson.integer(root.get("code"));
+        if (code != 0) throw new PlatformRejected(code);
+        Object data = root.get("data");
+        if (data == null) return null;
+        if (!(data instanceof String text)) throw invalid();
+        if (text.length() > NeteaseLyricsText.MAX_CHARS || text.indexOf('\0') >= 0 || unpairedSurrogate(text)) throw invalid();
+        check(scope);
+        String result = NeteaseLyricsText.convert(Map.of("lrc", Map.of("lyric", text)));
+        check(scope);
+        return result == null || result.isBlank() ? null : result;
+    }
+    private static boolean unpairedSurrogate(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (Character.isHighSurrogate(ch)) {
+                if (i + 1 >= text.length() || !Character.isLowSurrogate(text.charAt(i + 1))) return true;
+                i++;
+            } else if (Character.isLowSurrogate(ch)) return true;
+        }
+        return false;
+    }
+
     private static List<URI> videoCandidates(Map<String,Object> play,int preferredHeight) throws IOException {
         var dash=BoundedJson.object(play.get("dash"));
         var rows=BoundedJson.array(dash.get("video"));
@@ -310,11 +508,18 @@ public class BiliClient {
         } catch (IllegalArgumentException failure) { throw invalid(); }
     }
     private Map<String, Object> json(URI uri, RequestScope scope) throws IOException {
+        return json(uri, scope, true);
+    }
+    /** Public audio services are queried without account cookies even when a video account is signed in. */
+    private Map<String, Object> jsonAnonymous(URI uri, RequestScope scope) throws IOException {
+        return json(uri, scope, false);
+    }
+    private Map<String, Object> json(URI uri, RequestScope scope, boolean cookies) throws IOException {
         if (!"https".equals(uri.getScheme()) || !"api.bilibili.com".equals(uri.getHost())) throw invalid();
         check(scope); HttpURLConnection connection = opener.open(uri); scope.attach(connection);
         try {
             configure(connection);
-            if (credentials != null) connection.setRequestProperty("Cookie", credentials.header(uri));
+            if (cookies && credentials != null) connection.setRequestProperty("Cookie", credentials.header(uri));
             int status = connection.getResponseCode(); check(scope);
             if (status != 200) throw new PlatformRejected(status);
             Map<String, Object> result = JsonResponse.read(connection, scope, false); check(scope); return result;

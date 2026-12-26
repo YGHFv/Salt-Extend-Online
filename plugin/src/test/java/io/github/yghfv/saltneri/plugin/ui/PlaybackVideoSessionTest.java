@@ -46,7 +46,7 @@ public final class PlaybackVideoSessionTest {
                             while(!gate.await(20,TimeUnit.MILLISECONDS))request.check();
                             request.check();
                         }
-                        return selected.track().id().equals("20")?null:new MusicVideoClient.Source(selected.track(),"123");
+                        return selected.track().id().equals("20") || selected.track().id().equals("au18113")?null:new MusicVideoClient.Source(selected.track(),"123");
                     }
                     public MediaLease resolve(MusicVideoClient.Source selected,AccountCredentials account,String scope,RequestScope request) {
                         request.check();requests.add(selected.track().id());
@@ -62,6 +62,7 @@ public final class PlaybackVideoSessionTest {
                 } catch(Exception error){throw new AssertionError(error);}
             };
             Object first=track.apply(AccountPlatform.BILIBILI,"BV17x411w7KC"),second=track.apply(AccountPlatform.BILIBILI,"BV1xx411c7mD");
+            String firstTrackId=(String)media.getMethod("\u037f").invoke(first);
             Object mv=track.apply(AccountPlatform.NETEASE,"10"),audio=track.apply(AccountPlatform.NETEASE,"20"),slow=track.apply(AccountPlatform.NETEASE,"30");
             update.invoke(null,first);await(()->video.view().available());check(requests.isEmpty());
             SwingUtilities.invokeAndWait(video::toggle);await(()->video.view().player()!=null && !video.view().loading());
@@ -79,6 +80,24 @@ public final class PlaybackVideoSessionTest {
             await(()->video.view().loading());SwingUtilities.invokeAndWait(video::toggle);gate.countDown();
             await(()->!video.view().requested() && video.view().player()==null);check(!requests.contains("30"));
             int before=requests.size();update.invoke(null,first);await(()->video.view().available());check(requests.size()==before && !video.view().requested());
+            // Associated audio uses the same muted native video session and preserves its audio queue identity.
+            Object audioTrack=track.apply(AccountPlatform.BILIBILI,"au18112");
+            String audioTrackId=(String)media.getMethod("\u037f").invoke(audioTrack);
+            update.invoke(null,audioTrack);await(()->video.view().id().equals(audioTrackId) && discoveries.contains("au18112") && video.view().available() && !video.view().requested() && video.view().player()==null);
+            check(requests.size()==before && discoveries.contains("au18112"));
+            SwingUtilities.invokeAndWait(video::toggle);await(()->video.view().player()!=null && !video.view().loading());
+            check(requests.size()==before+1 && requests.getLast().equals("au18112"));
+            SwingUtilities.invokeAndWait(video::toggle);await(()->!video.view().requested() && video.view().player()==null);
+            before=requests.size();
+            update.invoke(null,first);await(()->video.view().id().equals(firstTrackId) && video.view().available());
+            SwingUtilities.invokeAndWait(video::toggle);await(()->video.view().player()!=null && !video.view().loading());
+            check(requests.size()==before+1 && requests.getLast().equals("BV17x411w7KC"));
+            Object audioRetired=video.view().player();
+            update.invoke(null,audioTrack);await(()->video.view().id().equals(audioTrackId) && video.view().requested() && video.view().player()!=null && video.view().player()!=audioRetired && !video.view().loading());
+            check(video.view().player()!=audioRetired && requests.getLast().equals("au18112"));
+            Object unlinked=track.apply(AccountPlatform.BILIBILI,"au18113");
+            update.invoke(null,unlinked);await(()->discoveries.contains("au18113") && !video.view().available() && !video.view().requested() && video.view().player()==null);
+            check(!requests.contains("au18113") && discoveries.contains("au18113"));
             check(errors.isEmpty() && failure.get()==null);
         } finally {gate.countDown();update.invoke(null,original);transport.close();}
         System.out.println("PASS: "+checks+" video queue continuation, asynchronous MV discovery, missing stream, cancellation and opt-out checks");

@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
@@ -31,6 +32,18 @@ public final class BiliClientContractTest {
         return "{\"id\":" + id + ",\"bandwidth\":" + bandwidth + ",\"base_url\":\"" + url + "\",\"backup_url\":[\"https://backup.bilivideo.cn/audio.m4s\"],\"mime_type\":\"audio/mp4\",\"codecs\":\"mp4a.40.2\"}";
     }
     private static final String PLAY = "{\"code\":0,\"data\":{\"timelength\":120000,\"dash\":{\"audio\":[" + stream(30280, 192000, URL) + "]}}}";
+    private static final String AUDIO_INFO = "{\"code\":0,\"data\":{\"id\":18112,\"uid\":396194,\"uname\":\"COPY\",\"author\":\"洛天依 · COPY\",\"title\":\"末世歌者\",\"cover\":\"http://i0.hdslb.com/bfs/music/fixture.jpg\",\"duration\":361,\"size\":8744963,\"vipInfo\":{\"type\":2,\"status\":1}}}";
+    private static final String AUDIO_CDN = "https://upos-fixture.bilivideo.com/audio.m4a?token=SECRET";
+    private static String audioStream(int type, long size, long timeout, List<String> cdns, String... qualities) {
+        String urls = cdns.stream().map(url -> "\"" + url + "\"").collect(java.util.stream.Collectors.joining(","));
+        return "{\"code\":0,\"data\":{\"sid\":18112,\"type\":" + type + ",\"timeout\":" + timeout + ",\"size\":" + size
+                + ",\"qualities\":[" + String.join(",", qualities) + "],\"cdns\":[" + urls + "]}}";
+    }
+    private static String audioQuality(int type, String bps) {
+        return "{\"type\":" + type + ",\"desc\":\"\",\"size\":8744963,\"bps\":\"" + bps + "\"}";
+    }
+    private static final String AUDIO_STREAM = audioStream(1, 8744963, 10800, List.of(AUDIO_CDN), audioQuality(0, "128kbit/s"), audioQuality(1, "192kbit/s"));
+    private static final String AUDIO_LYRIC = "{\"code\":0,\"msg\":\"success\",\"data\":\"[00:23.77]\u8749\u65f6\u96e8\\r\\n\\r\\nplain untimed\\n[00:31.60] \\n[00:07.98]Second\"}";
     @FunctionalInterface interface Action { void run() throws Exception; }
     private static void check(boolean value) { checks++; if (!value) throw new AssertionError("Check " + checks); }
     private static void fails(Action action) throws Exception {
@@ -59,6 +72,7 @@ public final class BiliClientContractTest {
     }
     private static final class Fixture implements BiliClient.Opener {
         String nav = NAV, view = VIEW, play = PLAY, shadow = "{\"code\":0,\"data\":false}";
+        String audioInfo = AUDIO_INFO, audioStream = AUDIO_STREAM, audioLyric = AUDIO_LYRIC;
         int apiStatus = 200;
         Map<String, String> apiHeaders = Map.of("Content-Type", "application/json; charset=utf-8");
         final List<Response> requests = new ArrayList<>();
@@ -71,6 +85,9 @@ public final class BiliClientContractTest {
                 case "/x/v2/history/shadow" -> shadow;
                 case "/x/web-interface/wbi/view" -> view;
                 case "/x/player/wbi/playurl" -> play;
+                case "/audio/music-service-c/web/song/info" -> audioInfo;
+                case "/audio/music-service-c/url" -> audioStream;
+                case "/audio/music-service-c/web/song/lyric" -> audioLyric;
                 default -> null;
             };
             Response response = json == null ? new Response(uri, status.apply(uri), probeHeaders, probeBody)
@@ -85,7 +102,321 @@ public final class BiliClientContractTest {
         }
     }
     public static BiliClient.Resolved resolvedFixture() throws IOException { return resolve(new Fixture().client()); }
+    public static BiliClient.Resolved audioResolvedFixture() throws IOException { return audioResolve(audioFixture()); }
+    private static Fixture audioFixture() {
+        Fixture fixture = new Fixture();
+        fixture.probeHeaders = Map.of("Content-Length", "1", "Content-Range", "bytes 0-0/8744963");
+        return fixture;
+    }
+    private static BiliClient.Resolved audioResolve(Fixture fixture) throws IOException {
+        try (RequestScope scope = new RequestScope(() -> true)) {
+            return fixture.client().resolve(new BiliTarget("au18112", 1), BiliAudioSelector.Quality.HIGH, "fixture-anonymous", scope);
+        }
+    }
+    private static BiliClient.Resolved audioResolve(Fixture fixture, BiliAudioSelector.Quality quality) throws IOException {
+        try (RequestScope scope = new RequestScope(() -> true)) {
+            return fixture.client().resolve(new BiliTarget("au18112", 1), quality, "fixture-anonymous", scope);
+        }
+    }
+    private static BiliClient.PlatformRejected rejected(Action action) throws Exception {
+        try { action.run(); throw new AssertionError("Expected platform rejection"); }
+        catch (BiliClient.PlatformRejected expected) { checks++; return expected; }
+    }
+    private static void rejectsIllegal(Action action) throws Exception {
+        try { action.run(); throw new AssertionError("Expected illegal argument"); }
+        catch (IllegalArgumentException expected) { checks++; }
+    }
+    private static void audioFixtures() throws Exception {
+        var fixture = audioFixture();
+        var result = audioResolve(fixture);
+        check(result.key().isBilibiliAudio() && result.key().cid() == 0 && result.key().remoteId().equals("au18112")
+                && result.key().stableId().equals("bilibili:audio:18112") && result.key().bilibiliAudioSid() == 18112);
+        check(result.metadata().title().equals("末世歌者") && result.metadata().artist().equals("洛天依 · COPY")
+                && result.metadata().album().equals("Bilibili") && result.metadata().albumArtist().equals("COPY"));
+        check(result.durationMillis() == 361000 && result.bitrateKbps() == 192 && result.mimeType().equals("audio/mp4")
+                && result.codec().equals("mp4a.40.2"));
+        check(result.coverCandidate().toString().equals("https://i0.hdslb.com/bfs/music/fixture.jpg"));
+        check(result.lease().length() == 8744963 && result.lease().belongsTo("fixture-anonymous"));
+        check(result.expiresAt().equals(NOW.plusSeconds(1800)) && !result.toString().contains("SECRET") && !result.lease().toString().contains("SECRET"));
+        check(fixture.requests.size() == 3 && fixture.requests.stream().allMatch(r -> r.disconnected));
+        check(fixture.requests.get(0).getURL().getPath().equals("/audio/music-service-c/web/song/info")
+                && fixture.requests.get(0).getURL().getQuery().equals("sid=18112"));
+        check(fixture.requests.get(1).getURL().getPath().equals("/audio/music-service-c/url")
+                && fixture.requests.get(1).getURL().getQuery().equals("songid=18112&quality=2&privilege=2&mid=0&platform=web"));
+        Response media = fixture.requests.getLast();
+        check(media.reads == 1 && media.getRequestProperty("Range").equals("bytes=0-0")
+                && media.getURL().getHost().startsWith("upos-"));
+        check(fixture.requests.stream().noneMatch(r -> r.getRequestProperty("Cookie") != null));
+
+        // Explicit quality preference maps onto the public audio service's 0/1/2 parameter.
+        for (var preference : List.of(BiliAudioSelector.Quality.LOW, BiliAudioSelector.Quality.MEDIUM,
+                BiliAudioSelector.Quality.HIGH, BiliAudioSelector.Quality.DOLBY, BiliAudioSelector.Quality.HIRES, BiliAudioSelector.Quality.LOSSLESS)) {
+            Fixture selected = audioFixture();
+            audioResolve(selected, preference);
+            String expected = preference == BiliAudioSelector.Quality.LOW ? "quality=0" : preference == BiliAudioSelector.Quality.MEDIUM ? "quality=1" : "quality=2";
+            check(selected.requests.get(1).getURL().getQuery().contains(expected));
+        }
+
+        // Fallback bitrates when the qualities array is missing or unusable.
+        for (int type : List.of(0, 1, 2)) {
+            Fixture fallback = audioFixture();
+            fallback.audioStream = audioStream(type, 8744963, 10800, List.of(AUDIO_CDN));
+            int expected = type == 0 ? 128 : type == 1 ? 192 : 320;
+            check(audioResolve(fallback).bitrateKbps() == expected);
+        }
+        Fixture badBps = audioFixture();
+        badBps.audioStream = audioStream(2, 8744963, 10800, List.of(AUDIO_CDN), audioQuality(2, "invalid"));
+        check(audioResolve(badBps).bitrateKbps() == 320);
+        Fixture oversizedBps = audioFixture();
+        oversizedBps.audioStream = audioStream(1, 8744963, 10800, List.of(AUDIO_CDN), audioQuality(0, "128kbit/s"), audioQuality(1, "99999kbit/s"));
+        check(audioResolve(oversizedBps).bitrateKbps() == 192);
+        Fixture hq = audioFixture();
+        hq.audioStream = audioStream(2, 8744963, 10800, List.of(AUDIO_CDN), audioQuality(2, "320kbit/s"));
+        check(audioResolve(hq).bitrateKbps() == 320);
+
+        // Candidate normalization, ordering and fallback: unofficial/unusable URLs never leave the client.
+        Fixture fallback = audioFixture();
+        fallback.audioStream = audioStream(1, 8744963, 10800, List.of(
+                "https://evil.invalid/audio.m4a", "http://cdn-fixture.bilivideo.com/audio.m4a", "https://cdn-fixture.bilivideo.com:8443/audio.m4a",
+                "https://upos-fixture.bilivideo.com/audio.m4a", "http://upos-fixture.bilivideo.com/audio.m4a"), audioQuality(1, "192kbit/s"));
+        fallback.status = uri -> uri.getHost().startsWith("upos-") ? 503 : 206;
+        var fallbackResult = audioResolve(fallback);
+        check(fallbackResult.lease().length() == 8744963 && fallback.requests.size() == 4);
+        check(fallback.requests.get(2).getURL().getHost().startsWith("upos-") && fallback.requests.get(3).getURL().getHost().equals("cdn-fixture.bilivideo.com"));
+        check(fallback.requests.get(3).getURL().getProtocol().equals("https"));
+        check(fallback.requests.stream().noneMatch(r -> r.getURL().getHost().equals("evil.invalid") || r.getURL().getPort() == 8443));
+        for (int status : List.of(403, 412, 429)) {
+            Fixture denied = audioFixture(); denied.status = uri -> status;
+            rejected(() -> audioResolve(denied));
+            check(denied.requests.size() == 3);
+        }
+        Fixture allDenied = audioFixture(); allDenied.status = uri -> 503;
+        fails(() -> audioResolve(allDenied)); check(allDenied.requests.size() == 3);
+        for (String cdns : List.of("[]", "[\"https://evil.invalid/a\", \"https://cdn-fixture.bilivideo.com:8080/a\"]")) {
+            Fixture noCandidate = audioFixture();
+            noCandidate.audioStream = "{\"code\":0,\"data\":{\"sid\":18112,\"type\":1,\"timeout\":10800,\"size\":8744963,\"cdns\":" + cdns + "}}";
+            fails(() -> audioResolve(noCandidate)); check(noCandidate.requests.size() == 2);
+        }
+        Fixture tooMany = audioFixture();
+        tooMany.audioStream = audioStream(1, 8744963, 10800, Collections.nCopies(17, AUDIO_CDN));
+        fails(() -> audioResolve(tooMany)); check(tooMany.requests.size() == 2);
+        // Missing cdns key entirely.
+        Fixture noCdns = audioFixture();
+        noCdns.audioStream = "{\"code\":0,\"data\":{\"sid\":18112,\"type\":1,\"timeout\":10800,\"size\":8744963}}";
+        fails(() -> audioResolve(noCdns)); check(noCdns.requests.size() == 2);
+        Fixture failedProbe = audioFixture(); // API size 8744963, but probe returns 4096.
+        failedProbe.probeHeaders = Map.of("Content-Length", "1", "Content-Range", "bytes 0-0/4096");
+        fails(() -> audioResolve(failedProbe)); check(failedProbe.requests.size() == 3);
+        Fixture noSize = audioFixture();
+        noSize.audioStream = "{\"code\":0,\"data\":{\"sid\":18112,\"type\":1,\"timeout\":10800,\"cdns\":[\"" + AUDIO_CDN + "\"]}}";
+        noSize.probeHeaders = Map.of("Content-Length", "1", "Content-Range", "bytes 0-0/4096");
+        check(audioResolve(noSize).lease().length() == 4096);
+        Fixture shortLived = audioFixture();
+        shortLived.audioStream = audioStream(1, 8744963, 60, List.of(AUDIO_CDN));
+        check(audioResolve(shortLived).expiresAt().equals(NOW.plusSeconds(60)));
+        Fixture deadline = audioFixture();
+        deadline.audioStream = audioStream(1, 8744963, 10800, List.of(AUDIO_CDN.replace("token=SECRET", "deadline=" + NOW.plusSeconds(90).getEpochSecond())));
+        check(audioResolve(deadline).expiresAt().equals(NOW.plusSeconds(90)));
+        Fixture expired = audioFixture();
+        expired.audioStream = audioStream(1, 8744963, 10800, List.of(AUDIO_CDN.replace("token=SECRET", "deadline=" + NOW.minusSeconds(1).getEpochSecond())));
+        fails(() -> audioResolve(expired)); check(expired.requests.size() == 2);
+        for (long timeout : List.of(0L, -1L)) {
+            Fixture invalidTimeout = audioFixture();
+            invalidTimeout.audioStream = audioStream(1, 8744963, timeout, List.of(AUDIO_CDN));
+            fails(() -> audioResolve(invalidTimeout)); check(invalidTimeout.requests.size() == 2);
+        }
+        for (String size : List.of("0", "-1", "1.5", "\"8744963\"")) {
+            Fixture invalidSize = audioFixture();
+            invalidSize.audioStream = audioStream(1, 8744963, 10800, List.of(AUDIO_CDN)).replace("\"size\":8744963", "\"size\":" + size);
+            fails(() -> audioResolve(invalidSize)); check(invalidSize.requests.size() == 2);
+        }
+
+        // Platform error codes and permission/preview gates.
+        for (String info : List.of(AUDIO_INFO.replace("\"code\":0", "\"code\":4511001"),
+                AUDIO_INFO.replace("\"title\":", "\"is_preview\":true,\"title\":"),
+                AUDIO_INFO.replace("\"title\":", "\"is_trial\":1,\"title\":"))) {
+            Fixture deniedInfo = audioFixture(); deniedInfo.audioInfo = info;
+            rejected(() -> audioResolve(deniedInfo)); check(deniedInfo.requests.size() == 1);
+        }
+        for (String stream : List.of(AUDIO_STREAM.replace("\"code\":0", "\"code\":7201006"),
+                AUDIO_STREAM.replace("\"type\":1", "\"type\":1,\"is_preview\":true"),
+                AUDIO_STREAM.replace("\"type\":1", "\"type\":1,\"is_trial\":1"))) {
+            Fixture deniedStream = audioFixture(); deniedStream.audioStream = stream;
+            rejected(() -> audioResolve(deniedStream)); check(deniedStream.requests.size() == 2);
+        }
+        for (String info : List.of(AUDIO_INFO.replace("\"id\":18112", "\"id\":18113"),
+                AUDIO_INFO.replace("\"duration\":361", "\"duration\":0"),
+                AUDIO_INFO.replace("\"duration\":361", "\"duration\":604801"),
+                AUDIO_INFO.replace("\"title\":\"末世歌者\"", "\"title\":\" \""),
+                AUDIO_INFO.replace("\"uname\":\"COPY\"", "\"uname\":\"bad\\u0001\""))) {
+            Fixture invalidInfo = audioFixture(); invalidInfo.audioInfo = info;
+            fails(() -> audioResolve(invalidInfo)); check(invalidInfo.requests.size() == 1);
+        }
+        for (String stream : List.of(audioStream(3, 8744963, 10800, List.of(AUDIO_CDN)),
+                audioStream(-1, 8744963, 10800, List.of(AUDIO_CDN)),
+                AUDIO_STREAM.replace("\"sid\":18112", "\"sid\":18113"),
+                AUDIO_STREAM.replace("\"type\":1", "\"type\":1,\"qualities\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]"))) {
+            Fixture invalidStream = audioFixture(); invalidStream.audioStream = stream;
+            fails(() -> audioResolve(invalidStream)); check(invalidStream.requests.size() == 2);
+        }
+        Fixture nonStringCdn = audioFixture();
+        nonStringCdn.audioStream = "{\"code\":0,\"data\":{\"sid\":18112,\"type\":1,\"timeout\":10800,\"size\":8744963,\"cdns\":[42]}}";
+        fails(() -> audioResolve(nonStringCdn)); check(nonStringCdn.requests.size() == 2);
+
+        // Signed-in video credentials are never attached to public audio APIs or their CDN probe.
+        var jar = new io.github.yghfv.saltneri.plugin.auth.ScopedCookies(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, CLOCK);
+        jar.accept(URI.create("https://passport.bilibili.com/"), List.of("SESSDATA=COOKIE_SECRET; Domain=.bilibili.com; Path=/; Secure; Max-Age=3600"));
+        var account = new io.github.yghfv.saltneri.plugin.auth.AccountCredentials(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, "42", jar.snapshot(), CLOCK);
+        try (RequestScope scope = new RequestScope(account::isActive)) {
+            Fixture signed = audioFixture();
+            var resolved = new BiliClient(CLOCK, signed, account).resolve(new BiliTarget("au18112", 1), BiliAudioSelector.Quality.HIGH, account.accountScope(), scope);
+            check(resolved.lease().belongsTo(account.accountScope()) && signed.requests.size() == 3);
+            check(signed.requests.stream().noneMatch(r -> r.getRequestProperty("Cookie") != null));
+            check(signed.requests.stream().noneMatch(r -> r.getURL().getPath().equals("/x/web-interface/nav")));
+            var post = (BiliClient.HeartbeatPost) (uri, body) -> { throw new AssertionError("Audio heartbeat posted"); };
+            new BiliClient(CLOCK, signed, account).reportPlayHeartbeat(resolved.key(), 15, scope, post);
+            fails(() -> new BiliClient(CLOCK, signed, account).pages("au18112", scope));
+            fails(() -> new BiliClient(CLOCK, signed, account).resolveVideo(new BiliTarget("au18112", 1), account.accountScope(), scope));
+        } finally { account.retire(); }
+        failedAccount: {
+            Fixture signed = audioFixture();
+            try (RequestScope scope = new RequestScope(() -> true)) {
+                fails(() -> new BiliClient(CLOCK, signed, account).resolve(new BiliTarget("au18112", 1), BiliAudioSelector.Quality.HIGH, account.accountScope(), scope));
+            }
+            check(signed.requests.isEmpty());
+        }
+
+        // Lyrics: normalized enhanced LRC, null for missing/blank, malformed payloads fail closed.
+        Fixture lyricFixture = audioFixture();
+        try (RequestScope scope = new RequestScope(() -> true)) {
+            String lyric = lyricFixture.client().lyrics(18112, scope);
+            check(lyric.equals("[00:07.980]Second\n[00:23.770]蝉时雨\n"));
+            check(lyricFixture.requests.size() == 1 && lyricFixture.requests.getFirst().getURL().getPath().equals("/audio/music-service-c/web/song/lyric")
+                    && lyricFixture.requests.getFirst().getURL().getQuery().equals("sid=18112"));
+            check(lyricFixture.requests.getFirst().getRequestProperty("Cookie") == null);
+            for (String data : List.of("null", "\"\"", "\" \\r\\n \"", "\"[00:00.00] \\n\\n\"")) {
+                Fixture noLyric = audioFixture(); noLyric.audioLyric = "{\"code\":0,\"data\":" + data + "}";
+                check(noLyric.client().lyrics(18112, scope) == null);
+            }
+            Fixture noLyricField = audioFixture(); noLyricField.audioLyric = "{\"code\":0,\"msg\":\"success\"}";
+            check(noLyricField.client().lyrics(18112, scope) == null);
+            for (String bad : List.of("{\"code\":4511001,\"data\":null}",
+                    "{\"code\":0,\"data\":{\"lyric\":\"x\"}}", "{\"code\":0,\"data\":42}",
+                    "{\"code\":0,\"data\":\"[00:01.00]bad\\u0000line\"}",
+                    "{\"code\":0,\"data\":\"[00:01.00]bad\\ud800line\"}",
+                    "{\"code\":0,\"data\":\"" + "a".repeat(70000) + "\"}")) {
+                Fixture invalidLyric = audioFixture(); invalidLyric.audioLyric = bad;
+                fails(() -> invalidLyric.client().lyrics(18112, scope));
+                check(invalidLyric.requests.size() == 1 && invalidLyric.requests.getFirst().disconnected);
+            }
+            rejectsIllegal(() -> lyricFixture.client().lyrics(0, scope));
+            check(lyricFixture.requests.size() == 1);
+        }
+        AtomicBoolean active = new AtomicBoolean(true);
+        Fixture cancelled = audioFixture();
+        BiliClient cancelClient = new BiliClient(CLOCK, uri -> { active.set(false); return cancelled.open(uri); });
+        try (RequestScope scope = new RequestScope(active::get)) {
+            fails(() -> cancelClient.resolve(new BiliTarget("au18112", 1), BiliAudioSelector.Quality.HIGH, "a", scope));
+        } catch (CancellationException expected) { checks++; }
+        check(cancelled.requests.size() == 1 && cancelled.requests.getFirst().disconnected);
+
+        // Direct audio identity and space URL parsing.
+        check(BiliTarget.parse("au18112").equals(new BiliTarget("au18112", 1)) && BiliTarget.parse("au18112").isAudio());
+        check(BiliTarget.parse("https://www.bilibili.com/audio/au18112").audioSid() == 18112);
+        check(BiliTarget.parse("https://www.bilibili.com/audio/au18112/").audioSid() == 18112);
+        check(BiliTarget.parse("http://m.bilibili.com/audio/au754621?spm_id_from=333.999").id().equals("au754621"));
+        check(BiliTarget.parse("https://bilibili.com/audio/au18112").id().equals("au18112"));
+        for (String target : List.of("au0", "au", "auabc", "au99999999999999999999", "https://www.bilibili.com/audio/au18112?p=2",
+                "https://www.bilibili.com/audio/au18112?%70=2", "https://www.bilibili.com/audio/au0", "https://b23.tv/au18112",
+                "https://www.bilibili.com.evil/audio/au18112", "https://u@www.bilibili.com/audio/au18112", "https://www.bilibili.com:443/audio/au18112",
+                "https://www.bilibili.com/video/au18112", "https://www.bilibili.com/audio/BV17x411w7KC", "file:///audio/au18112", "")) {
+            fails(() -> BiliTarget.parse(target));
+        }
+        rejectsIllegal(() -> new BiliTarget("au18112", 2));
+        check(new BiliSpace(396194).id().equals("space:396194"));
+        for (String space : List.of("https://m.bilibili.com/space/396194", "https://www.bilibili.com/space/396194/", "http://bilibili.com/space/396194",
+                "https://space.bilibili.com/396194", "https://space.bilibili.com/396194/", "  https://m.bilibili.com/space/396194  ")) {
+            check(BiliSpace.parse(space).mid() == 396194);
+        }
+        for (String space : List.of("", "396194", "https://b23.tv/space/396194", "https://space.bilibili.com/0", "https://m.bilibili.com/space/0",
+                "https://m.bilibili.com/space/abc", "https://m.bilibili.com/space/396194/video", "https://m.bilibili.com/396194",
+                "https://space.bilibili.com/space/396194", "https://www.bilibili.com.evil/space/396194", "https://u@m.bilibili.com/space/396194",
+                "https://m.bilibili.com:443/space/396194", "https://m.bilibili.com/space/396194#reply", "https://m.bilibili.com/space/1234567890123456789",
+                "file:///space/396194", "x".repeat(4097))) {
+            fails(() -> BiliSpace.parse(space));
+        }
+    }
+    private static void linkedAudioFixtures() throws Exception {
+        String linkedInfo = AUDIO_INFO.replace("\"id\":18112", "\"id\":18112,\"aid\":170001,\"bvid\":\"" + BV + "\",\"cid\":20");
+        var audio = new BiliTarget("au18112", 1);
+        try (var request = new RequestScope(() -> true)) {
+            var fixture = new Fixture(); fixture.audioInfo = linkedInfo;
+            var client = fixture.client();
+            var linked = client.linkedVideo(audio, request);
+            check(linked.target().equals(new BiliTarget(BV, 2)) && linked.key().cid() == 20 && linked.aid() == 170001);
+            check(linked.videoId().equals("https://www.bilibili.com/video/" + BV + "?p=2"));
+            check(fixture.requests.size() == 3 && fixture.requests.stream().noneMatch(r -> r.getURL().getPath().contains("playurl")));
+            check(client.linkedVideo(audio, request).equals(linked) && fixture.requests.size() == 3);
+            fixture.play = "{\"code\":0,\"data\":{\"cid\":20,\"timelength\":120000,\"dash\":{\"video\":[{\"height\":720,\"bandwidth\":1000000,\"mime_type\":\"video/mp4\",\"codecs\":\"avc1.640028\",\"base_url\":\"https://upos-fixture.bilivideo.com/linked.m4s\"}]}}}";
+            var video = client.resolveVideo(audio, "fixture-anonymous", request);
+            check(video.key().equals(linked.key()) && fixture.requests.getLast().getURL().getPath().equals("/linked.m4s"));
+            check(fixture.requests.stream().noneMatch(r -> r.getURL().getPath().equals("/audio/music-service-c/url")));
+            for (String info : List.of(AUDIO_INFO, linkedInfo.replace("\"cid\":20", "\"cid\":99"),
+                    linkedInfo.replace("\"cid\":20", "\"cid\":0"))) {
+                var absent = new Fixture(); absent.audioInfo = info;
+                check(absent.client().linkedVideo(audio, request) == null);
+            }
+            for (String info : List.of(linkedInfo.replace("\"id\":18112", "\"id\":18113"),
+                    linkedInfo.replace("\"aid\":170001", "\"aid\":170002"),
+                    linkedInfo.replace("\"cid\":20", "\"cid\":-1"),
+                    linkedInfo.replace(BV, "invalid"))) {
+                var wrong = new Fixture(); wrong.audioInfo = info;
+                fails(() -> wrong.client().linkedVideo(audio, request));
+            }
+            var aidOnly = new Fixture(); aidOnly.audioInfo = linkedInfo.replace("\"bvid\":\"" + BV + "\",", "");
+            check(aidOnly.client().linkedVideo(audio, request).key().cid() == 20);
+            var single = new Fixture(); single.audioInfo = linkedInfo.replace("\"cid\":20", "\"cid\":0");
+            single.view = VIEW.replace("{\"cid\":10,\"page\":1,\"part\":\"Part 1\",\"duration\":60},", "");
+            check(single.client().linkedVideo(audio, request).key().cid() == 20);
+            var paid = new Fixture(); paid.audioInfo = linkedInfo; paid.view = VIEW.replace("\"pay\":0", "\"pay\":1");
+            rejected(() -> paid.client().linkedVideo(audio, request));
+            var duplicate = new Fixture(); duplicate.audioInfo = linkedInfo; duplicate.view = VIEW.replace("\"cid\":10", "\"cid\":20");
+            fails(() -> duplicate.client().linkedVideo(audio, request));
+        }
+        var jar = new io.github.yghfv.saltneri.plugin.auth.ScopedCookies(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, CLOCK);
+        jar.accept(URI.create("https://api.bilibili.com/"), List.of("SESSDATA=fixture; Path=/; Secure", "bili_jct=fixture; Path=/; Secure"));
+        var account = new io.github.yghfv.saltneri.plugin.auth.AccountCredentials(io.github.yghfv.saltneri.plugin.auth.AccountPlatform.BILIBILI, "42", jar.snapshot(), CLOCK);
+        try (var request = new RequestScope(() -> true)) {
+            var fixture = new Fixture(); fixture.audioInfo = linkedInfo;
+            fixture.nav = NAV.replace("-101", "0").replace("\"wbi_img\":", "\"isLogin\":true,\"mid\":42,\"wbi_img\":");
+            var client = new BiliClient(CLOCK, fixture, account);
+            var posts = new ArrayList<String>();
+            BiliClient.HeartbeatPost post = (uri, body) -> {
+                posts.add(new String(body, StandardCharsets.US_ASCII));
+                return new Response(uri, 200, fixture.apiHeaders, "{\"code\":0}".getBytes(StandardCharsets.UTF_8));
+            };
+            fixture.shadow = "{\"code\":0,\"data\":true}";
+            client.reportPlayHeartbeat(io.github.yghfv.saltneri.core.TrackKey.bilibiliAudio(18112), 15, request, post);
+            check(posts.isEmpty() && fixture.requests.size() == 1);
+            fixture.shadow = "{\"code\":0,\"data\":false}";
+            client.reportPlayHeartbeat(io.github.yghfv.saltneri.core.TrackKey.bilibiliAudio(18112), 15, request, post);
+            client.reportPlayHeartbeat(io.github.yghfv.saltneri.core.TrackKey.bilibiliAudio(18112), 361, request, post);
+            client.reportPlayHeartbeat(io.github.yghfv.saltneri.core.TrackKey.bilibiliAudio(18112), -1, request, post);
+            check(posts.equals(List.of("bvid=" + BV + "&cid=20&type=3&played_time=15&csrf=fixture",
+                    "bvid=" + BV + "&cid=20&type=3&played_time=120&csrf=fixture", "bvid=" + BV + "&cid=20&type=3&played_time=-1&csrf=fixture")));
+            check(fixture.requests.stream().filter(r -> r.getURL().getPath().equals("/audio/music-service-c/web/song/info")).count() == 1);
+            check(fixture.requests.stream().filter(r -> r.getURL().getPath().equals("/audio/music-service-c/web/song/info"))
+                    .allMatch(r -> r.getRequestProperty("Cookie") == null));
+            var missing = new Fixture();
+            new BiliClient(CLOCK, missing, account).reportPlayHeartbeat(io.github.yghfv.saltneri.core.TrackKey.bilibiliAudio(18112), 15, request, post);
+            check(posts.size() == 3);
+            account.retire();
+            fails(() -> client.linkedVideo(audio, request));
+        } finally { account.retire(); }
+    }
     public static void main(String[] args) throws Exception {
+        audioFixtures();
+        linkedAudioFixtures();
         try(var request=new RequestScope(()->true)) {
             var fixture=new Fixture();
             fixture.play="{\"code\":0,\"data\":{\"cid\":20,\"timelength\":120000,\"dash\":{\"video\":["

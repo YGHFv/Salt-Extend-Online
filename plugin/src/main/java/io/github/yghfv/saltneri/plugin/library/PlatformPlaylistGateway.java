@@ -182,6 +182,11 @@ public final class PlatformPlaylistGateway implements PlatformPlaylistController
             }
             case BILIBILI -> {
                 var target=BiliTarget.parse(song.target());
+                if(target.isAudio()) {
+                    biliWrite(account,"/x/v3/fav/resource/deal",Map.of("rid",Long.toString(target.audioSid()),"type","12",
+                            "add_media_ids",choice.writeId(),"platform","web","ga","1","gaia_source","web_normal"),request);
+                    break;
+                }
                 var uri=URI.create("https://api.bilibili.com/x/web-interface/view?"+(target.isBvid()?"bvid="+target.id():"aid="+target.id().substring(2)));
                 var response=read(account,uri,request);success(response,0);var data=object(response.get("data"));
                 String aid=positive(data.get("aid"));biliWrite(account,"/x/v3/fav/resource/deal",

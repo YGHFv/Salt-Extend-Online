@@ -47,7 +47,7 @@ public final class PlatformPlaylistContractTest {
     }
     private static final class Fixture implements PlatformPlaylistGateway.Opener {
         final List<Response> responses=new CopyOnWriteArrayList<>();final List<Map<String,Object>> writes=new CopyOnWriteArrayList<>();
-        boolean contains,denied,wrongOwner;int writeCalls;
+        boolean contains,denied,wrongOwner,audio;int writeCalls;
         public HttpURLConnection open(AccountPlatform platform,URI uri,byte[] body) throws IOException {
             Object payload;int status=200;
             switch(platform) {
@@ -109,10 +109,10 @@ public final class PlatformPlaylistContractTest {
                     case "/x/web-interface/nav" -> Map.of("code",0,"data",Map.of("isLogin",true,"mid",42,"wbi_img",
                             Map.of("img_url","https://i0.hdslb.com/bfs/wbi/abcdefghijklmnopqrstuvwxyz012345.png","sub_url","https://i0.hdslb.com/bfs/wbi/012345abcdefghijklmnopqrstuvwxyz.png")));
                     case "/x/v3/fav/folder/created/list" -> Map.of("code",0,"data",Map.of("count",1,"has_more",false,"list",List.of(
-                            Map.of("id",10,"title","Writable","mid",42,"type",0,"state",0))));
+                            Map.of("id",10,"title","Writable","mid",wrongOwner?99:42,"type",0,"state",0))));
                     case "/x/v3/fav/folder/collected/list" -> Map.of("code",0,"data",Map.of("count",0,"has_more",false,"list",List.of()));
                     case "/x/v3/fav/resource/list" -> Map.of("code",0,"data",Map.of("info",Map.of("id",10,"title","Writable","media_count",contains?1:0),
-                            "has_more",false,"medias",contains?List.of(Map.of("id",99,"bvid","BV17x411w7KC","title","Song","type",2,"duration",120)):List.of()));
+                            "has_more",false,"medias",contains?List.of(Map.of("id",audio?18112:99,"bvid",audio?"":"BV17x411w7KC","title","Song","type",audio?12:2,"duration",120)):List.of()));
                     case "/x/web-interface/view" -> Map.of("code",0,"data",Map.of("aid",99));
                     case "/x/v3/fav/resource/deal","/x/v3/fav/folder/fav","/x/v3/fav/season/fav" -> {
                         writeCalls++;String form=new String(body,StandardCharsets.US_ASCII);check(form.contains("csrf=fixture_csrf"));
@@ -210,8 +210,27 @@ public final class PlatformPlaylistContractTest {
             current.set(false);fails(()->controller.add("token",selection,"11"));check(writes.get()==1);
         } finally {account.retire();}
     }
+    private static void audioFavorites() throws Exception {
+        var account=account(AccountPlatform.BILIBILI);var fixture=new Fixture();fixture.audio=true;
+        var gateway=new PlatformPlaylistGateway(fixture,CLOCK);
+        var song=new Item(Kind.TRACK,"au18112","Audio","Artist",120000,true);
+        try(var request=new RequestScope(()->true)) {
+            var choice=gateway.choices(account,request).getFirst();
+            gateway.add(account,song,choice,request);
+            check(fixture.writeCalls==1);
+            String form=(String)fixture.writes.getFirst().get("form");
+            check(form.contains("rid=18112") && form.contains("type=12") && form.contains("add_media_ids=10"));
+            check(fixture.responses.stream().noneMatch(r->r.getURL().getPath().equals("/x/web-interface/view")));
+            fixture.contains=true;
+            check(gateway.members(account,choice,request).contains("au18112"));
+            check(!gateway.members(account,choice,request).contains("BV17x411w7KC"));
+            gateway.add(account,song,choice,request);check(fixture.writeCalls==1);
+            fixture.contains=false;fixture.denied=true;fails(()->gateway.add(account,song,choice,request));
+            fixture.wrongOwner=true;int writes=fixture.writeCalls;fails(()->gateway.add(account,song,choice,request));check(fixture.writeCalls==writes);
+        } finally {account.retire();}
+    }
     public static void main(String[] args) throws Exception {
-        adapters();neteaseMissingCsrf();controller();
+        adapters();audioFavorites();neteaseMissingCsrf();controller();
         System.out.println("PASS: "+checks+" five-platform writable ownership/membership/duplicate guard/write/rejection/CSRF/token isolation/cache/revocation contracts; fixture traffic only");
     }
 }

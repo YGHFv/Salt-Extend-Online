@@ -484,12 +484,18 @@ public final class ExperimentalPlugin extends SpwPlugin {
                     case NETEASE -> request->new io.github.yghfv.saltneri.plugin.netease.NeteaseLyricsClient(credentials(AccountPlatform.NETEASE)).load(Long.parseLong(entry.target().id()),request);
                     case QQMUSIC -> request->new io.github.yghfv.saltneri.plugin.qqmusic.QqMusicClient(credentials(AccountPlatform.QQMUSIC)).lyrics(io.github.yghfv.saltneri.plugin.qqmusic.QqMusicTarget.parse(entry.target().id()),request);
                     case KUGOU -> request->new io.github.yghfv.saltneri.plugin.kugou.KugouClient(credentials(AccountPlatform.KUGOU)).lyrics(entry.target().id(),request);
-                    case BILIBILI, APPLEMUSIC -> null;
+                    case BILIBILI -> {
+                        var target=io.github.yghfv.saltneri.plugin.bilibili.BiliTarget.parse(entry.target().id());
+                        yield target.isAudio()
+                                ? request->new io.github.yghfv.saltneri.plugin.bilibili.BiliClient(credentials(AccountPlatform.BILIBILI)).lyrics(target.audioSid(),request)
+                                : null;
+                    }
+                    case APPLEMUSIC -> null;
                 };
             }
         });
         adapterFailure=OnlinePlaybackController.DiagnosticFailureDetail.NONE;
-        status = "Experimental adapter armed. No audio enqueued. NetEase lyrics load only for owned playing items.";
+        status = "Experimental adapter armed. No audio enqueued. NetEase, QQ Music, Kugou and Bilibili audio lyrics load only for owned playing items.";
         } catch(IOException | ReflectiveOperationException | RuntimeException | LinkageError failure) {
             adapterFailure=OnlinePlaybackController.failureDetail(failure);
             throw failure;

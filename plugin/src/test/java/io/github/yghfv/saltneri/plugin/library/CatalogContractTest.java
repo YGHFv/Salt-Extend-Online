@@ -63,6 +63,9 @@ public final class CatalogContractTest {
                 + "{\"type\":\"video\",\"bvid\":\"invalid\",\"title\":\"Deleted\",\"duration\":\"00:00\"},"
                 + "{\"type\":\"bili_user\",\"title\":\"Not a video\"}]}}";
         String collectionArtwork = "{\"code\":0,\"data\":{\"meta\":{\"season_id\":30,\"mid\":99,\"cover\":\"\"},\"archives\":[{\"pic\":\"//i0.hdslb.com/first.jpg@96w.webp\"}]}}";
+        String audioList = "{\"code\":0,\"data\":{\"curPage\":0,\"totalSize\":22,\"pageSize\":20,\"data\":[" + audioRow(18112, 396194, "末世歌者", "COPY", "洛天依 · COPY", 361, 1518282000, 1503024521000L, "http://i0.hdslb.com/bfs/music/18112.jpg", 474382) + "," + audioRow(754621, 396194, "世末歌者", "COPY", "洛天依 · COPY", 176, 0, 1551110400000L, "https://i0.hdslb.com/bfs/music/754621.jpg", 106000) + "]}}";
+        String audioInfo = "{\"code\":0,\"data\":" + audioSong(18112, 396194, "末世歌者", "COPY", "洛天依 · COPY", 361, 1518282000, 1503024521000L, "http://i0.hdslb.com/bfs/music/18112.jpg", 474382, "") + "}";
+        java.util.function.Function<URI, String> audioListResponse;
         String failPath = "", statusPath = "", htmlPath = ""; int status = 200; IOException failure;
         final List<Response> requests = new ArrayList<>();
         public HttpURLConnection open(URI uri, byte[] form) throws IOException {
@@ -79,8 +82,11 @@ public final class CatalogContractTest {
                 case "/x/v3/fav/resource/list" -> resources;
                 case "/x/polymer/web-space/seasons_archives_list" -> collection;
                 case "/x/web-interface/wbi/search/type" -> search;
+                case "/audio/music-service-c/web/song/upper" -> audioList;
+                case "/audio/music-service-c/web/song/info" -> audioInfo;
                 default -> throw new AssertionError("Unexpected endpoint");
             };
+            if (uri.getPath().equals("/audio/music-service-c/web/song/upper") && audioListResponse != null) json = audioListResponse.apply(uri);
             if (uri.getPath().endsWith("/collected/list") && uri.getQuery().contains("pn=2") && nextCreated != null) json = nextCreated;
             if (uri.getPath().endsWith("/seasons_archives_list") && uri.getQuery().contains("page_size=1&")) json = collectionArtwork;
             List<String> cookies = List.of();
@@ -96,6 +102,19 @@ public final class CatalogContractTest {
             requests.add(response); return response;
         }
         Page load(Query query, AccountCredentials account) throws IOException { try (RequestScope scope = new RequestScope(() -> true)) { return new CatalogClient(account, CLOCK, this).load(query, scope); } }
+    }
+    static String audioSong(long sid, long uid, String title, String uname, String author, long duration,
+                            long passtime, long ctime, String cover, long plays, String extra) {
+        return "{\"id\":" + sid + ",\"uid\":" + uid + ",\"uname\":\"" + uname + "\",\"author\":\"" + author
+                + "\",\"title\":\"" + title + "\",\"cover\":\"" + cover + "\",\"duration\":" + duration
+                + ",\"passtime\":" + passtime + ",\"ctime\":" + ctime + ",\"statistic\":{\"play\":" + plays + "}" + extra + "}";
+    }
+    static String audioRow(long sid, long uid, String title, String uname, String author, long duration,
+                           long passtime, long ctime, String cover, long plays) {
+        return audioSong(sid, uid, title, uname, author, duration, passtime, ctime, cover, plays, "");
+    }
+    static String audioList(int curPage, long totalSize, String... rows) {
+        return "{\"code\":0,\"data\":{\"curPage\":" + curPage + ",\"totalSize\":" + totalSize + ",\"pageSize\":20,\"data\":[" + String.join(",", rows) + "]}}";
     }
     public static void main(String[] args) throws Exception {
         Fixture publicPage = new Fixture(); Page discovery = publicPage.load(new Query(AccountPlatform.NETEASE, View.DISCOVER, 0, 1), null);
@@ -263,6 +282,7 @@ public final class CatalogContractTest {
             safeFailure(() -> verifyDenied.load(new Query(AccountPlatform.BILIBILI, View.MINE, 0, 1), bili), Stage.BILI_VERIFY, Reason.AUTH, null);
         } finally { bili.retire(); }
         neteaseSearch();
+        biliAudio();
         inlineTracks();
         reusedWbi();
         Fixture wrongFolder = new Fixture(); wrongFolder.detail = wrongFolder.detail.replace("\"id\":10", "\"id\":99"); fails(() -> wrongFolder.load(new Query(AccountPlatform.NETEASE, View.FOLDER, 10, 1), null));
@@ -378,6 +398,140 @@ public final class CatalogContractTest {
             fails(()->http.json(endpoint,null,request));
             fails(()->http.json(URI.create("https://evil.example/weapi/cloudsearch/get/web"),new byte[]{42},request));
             fails(()->http.json(URI.create("http://music.163.com/weapi/cloudsearch/get/web"),new byte[]{42},request));
+        }
+    }
+    private static void biliAudio() throws Exception {
+        Fixture fixture = new Fixture();
+        Query first = new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194);
+        Page page = fixture.load(first, null);
+        check(page.title().equals("音频") && page.totalCount() == 22 && page.totalPages() == 2 && page.hasMore());
+        check(page.items().size() == 2);
+        Item song = page.items().getFirst();
+        check(song.kind() == Kind.TRACK && song.target().equals("au18112") && song.enabled() && song.title().equals("末世歌者"));
+        check(song.subtitle().equals("COPY") && song.owner() == 396194 && song.count() == 361000 && song.playCount() == 474382);
+        check(song.updatedAt() == 1518282000 && song.cover().toString().equals("https://i0.hdslb.com/bfs/music/18112.jpg"));
+        check(page.items().get(1).updatedAt() == 1551110400);
+        check(fixture.requests.size() == 1 && fixture.requests.getFirst().getURL().getPath().equals("/audio/music-service-c/web/song/upper"));
+        check(fixture.requests.getFirst().getURL().getQuery().equals("uid=396194&pn=0&ps=20&order=1&web_location=333.1387"));
+        check(fixture.requests.getFirst().getRequestProperty("Cookie") == null && fixture.requests.getFirst().disconnected);
+        Fixture byPlays = new Fixture();
+        byPlays.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "", false, Sort.PLAY_COUNT), null);
+        check(byPlays.requests.getFirst().getURL().getQuery().equals("uid=396194&pn=0&ps=20&order=2&web_location=333.1387"));
+        Fixture second = new Fixture();
+        second.audioList = audioList(1, 22, audioRow(211540, 396194, "旧歌", "COPY", "洛天依 · COPY", 285, 1518282000, 0, "//i0.hdslb.com/a.jpg", 100));
+        Page next = second.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 2, 396194), null);
+        check(next.items().size() == 1 && !next.hasMore() && second.requests.getFirst().getURL().getQuery().contains("pn=1&"));
+        // Bilibili answers unknown uploaders/pages with data:null; that is an empty catalog, not an error.
+        for (String empty : List.of("{\"code\":0,\"data\":null}", "{\"code\":0,\"msg\":\"success\"}")) {
+            Fixture none = new Fixture(); none.audioList = empty;
+            Page blank = none.load(first, null);
+            check(blank.items().isEmpty() && !blank.hasMore() && blank.totalCount() == 0 && blank.totalPages() == 1);
+        }
+        Fixture filtered = new Fixture();
+        filtered.audioList = audioList(0, 8,
+                audioRow(18112, 396194, "Good", "COPY", "COPY", 361, 1518282000, 0, "http://i0.hdslb.com/a.jpg", 1),
+                audioRow(18112, 396194, "Duplicate", "COPY", "COPY", 361, 1518282000, 0, "", 1),
+                audioRow(3, 1, "Foreign uploader", "COPY", "COPY", 361, 1518282000, 0, "", 1),
+                audioRow(4, 396194, " ", "COPY", "COPY", 361, 1518282000, 0, "", 1),
+                audioRow(5, 396194, "Zero duration", "COPY", "COPY", 0, 1518282000, 0, "", 1),
+                audioRow(6, 396194, "Too long", "COPY", "COPY", 7 * 24 * 3600 + 1, 1518282000, 0, "", 1),
+                audioSong(7, 396194, "Preview", "COPY", "COPY", 361, 1518282000, 0, "", 1, ",\"is_preview\":true"),
+                "{\"id\":0}",
+                audioRow(8, 396194, "No uploader", "", "", 361, 1518282000, 0, "", 1));
+        Page kept = filtered.load(first, null);
+        check(kept.items().size() == 2 && kept.items().get(0).target().equals("au18112") && kept.items().get(1).target().equals("au8"));
+        check(kept.items().get(1).subtitle().equals(""));
+        String oneRow = audioRow(1, 396194, "x", "u", "u", 1, 0, 0, "", 0);
+        for (String bad : List.of(audioList(1, 22, oneRow), audioList(0, 0, oneRow), audioList(0, -2),
+                audioList(0, 22, Collections.nCopies(21, oneRow).toArray(String[]::new)))) {
+            Fixture invalid = new Fixture(); invalid.audioList = bad;
+            safeFailure(() -> invalid.load(first, null), Stage.BILI_AUDIO, Reason.RESPONSE, null);
+            check(invalid.requests.size() == 1);
+        }
+        // Real CatalogClient paging over 22 rows: newest-first default, play-count order and bounded reverse.
+        String[] rows22 = new String[22];
+        for (int id = 1; id <= 22; id++) rows22[id - 1] = audioRow(id, 396194, "Track " + id, "COPY", "COPY", 60 + id, 1700000000 + id, 0, "", 1000L * id);
+        java.util.function.Function<URI, String> paged = uri -> {
+            int pn = Integer.parseInt(uri.getQuery().replaceAll(".*[?&]pn=(\\d+).*", "$1"));
+            int start = pn * 20, end = Math.min(22, start + 20);
+            return audioList(pn, 22, java.util.Arrays.copyOfRange(rows22, start, end));
+        };
+        Fixture pagedFixture = new Fixture(); pagedFixture.audioListResponse = paged;
+        Page newest = pagedFixture.load(first, null);
+        check(newest.items().size() == 20 && newest.items().getFirst().target().equals("au1") && newest.hasMore() && newest.totalPages() == 2);
+        Page newestPage2 = pagedFixture.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 2, 396194), null);
+        check(newestPage2.items().size() == 2 && newestPage2.items().getFirst().target().equals("au21") && !newestPage2.hasMore());
+        Fixture playsFixture = new Fixture(); playsFixture.audioListResponse = paged;
+        Page plays = playsFixture.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "", false, Sort.PLAY_COUNT), null);
+        check(plays.items().size() == 20 && plays.items().getFirst().target().equals("au1") && playsFixture.requests.getLast().getURL().getQuery().contains("order=2"));
+        Fixture reverseFixture = new Fixture(); reverseFixture.audioListResponse = paged;
+        Page reversed1 = reverseFixture.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "", true), null);
+        check(reversed1.items().size() == 20 && reversed1.items().getFirst().target().equals("au22")
+                && reversed1.items().getLast().target().equals("au3") && reversed1.hasMore());
+        check(reverseFixture.requests.stream().map(r -> r.getURL().getQuery().replaceAll(".*[?&]pn=(\\d+).*", "$1")).toList().equals(List.of("0", "1")));
+        Page reversed2 = reverseFixture.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 2, 396194, "", true), null);
+        check(reversed2.items().size() == 2 && reversed2.items().getFirst().target().equals("au2") && reversed2.items().getLast().target().equals("au1") && !reversed2.hasMore());
+        Fixture changed = new Fixture(); changed.audioList = audioList(0, 21, rows22[0]);
+        changed.audioListResponse = uri -> uri.getQuery().contains("pn=0&") ? audioList(0, 21, java.util.Arrays.copyOfRange(rows22, 0, 20)) : audioList(1, 22, rows22[20], rows22[21]);
+        safeFailure(() -> changed.load(new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "", true), null), Stage.BILI_AUDIO, Reason.RESPONSE, null);
+        Fixture denied = new Fixture(); denied.audioList = "{\"code\":-412,\"message\":\"SECRET https://example.invalid/UID_SECRET\"}";
+        safeFailure(() -> denied.load(first, null), Stage.BILI_AUDIO, Reason.API, -412L);
+        Fixture http = new Fixture(); http.statusPath = "/audio/music-service-c/web/song/upper"; http.status = 429;
+        safeFailure(() -> http.load(first, null), Stage.BILI_AUDIO, Reason.HTTP, 429L);
+        // AUDIO detail: direct au IDs open an anonymous catalog item; missing/invalid rows stay disabled.
+        Fixture detail = new Fixture();
+        Page single = detail.load(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), null);
+        check(single.items().size() == 1 && !single.hasMore() && single.totalCount() == 1 && single.totalPages() == 1);
+        Item info = single.items().getFirst();
+        check(info.kind() == Kind.TRACK && info.target().equals("au18112") && info.enabled() && info.subtitle().equals("COPY")
+                && info.count() == 361000 && info.owner() == 396194 && info.playCount() == 474382 && info.updatedAt() == 1518282000);
+        check(detail.requests.size() == 1 && detail.requests.getFirst().getURL().getQuery().equals("sid=18112")
+                && detail.requests.getFirst().getRequestProperty("Cookie") == null);
+        for (String extra : List.of(",\"is_preview\":true", ",\"is_trial\":1")) {
+            Fixture gated = new Fixture(); gated.audioInfo = "{\"code\":0,\"data\":" + audioSong(18112, 396194, "T", "COPY", "COPY", 361, 1, 0, "", 0, extra) + "}";
+            Page row = gated.load(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), null);
+            check(row.items().size() == 1 && !row.items().getFirst().enabled());
+        }
+        Fixture missing = new Fixture(); missing.audioInfo = "{\"code\":0,\"data\":" + audioSong(18112, 396194, "", "COPY", "COPY", 0, 0, 0, "", 0, "") + "}";
+        Page empty = missing.load(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), null);
+        check(empty.items().size() == 1 && !empty.items().getFirst().enabled() && empty.items().getFirst().updatedAt() == 0);
+        Fixture unknown = new Fixture(); unknown.audioInfo = "{\"code\":4511001,\"msg\":\"SECRET\",\"data\":null}";
+        safeFailure(() -> unknown.load(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), null), Stage.BILI_AUDIO, Reason.API, 4511001L);
+        for (String infoJson : List.of("{\"code\":0,\"data\":" + audioSong(18113, 396194, "T", "COPY", "COPY", 361, 1, 0, "", 0, "") + "}",
+                "{\"code\":0,\"data\":" + audioSong(18112, 396194, "T", "COPY", "COPY", -1, 1, 0, "", 0, "") + "}",
+                "{\"code\":0,\"data\":null}")) {
+            Fixture invalidInfo = new Fixture(); invalidInfo.audioInfo = infoJson;
+            safeFailure(() -> invalidInfo.load(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), null), Stage.BILI_AUDIO, Reason.RESPONSE, null);
+        }
+        for (View view : List.of(View.AUTHOR_AUDIO, View.AUDIO)) {
+            for (AccountPlatform platform : List.of(AccountPlatform.NETEASE, AccountPlatform.QQMUSIC)) {
+                fails(() -> new Query(platform, view, 0, 1, view == View.AUTHOR_AUDIO ? 396194 : 0, view == View.AUDIO ? "au18112" : ""));
+            }
+            fails(() -> new Query(AccountPlatform.BILIBILI, view, 0, 1, 0));
+        }
+        for (String keyword : List.of("", "18112", "au0", "auabc", "au99999999999999999999", "av123", "BV17x411w7KC")) {
+            fails(() -> new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, keyword));
+        }
+        fails(() -> new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 396194, "au18112"));
+        fails(() -> new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "x"));
+        fails(() -> new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "", true, Sort.TITLE));
+        fails(() -> new Query(AccountPlatform.BILIBILI, View.AUTHOR_AUDIO, 0, 1, 396194, "", true, Sort.PLAY_COUNT));
+        // Authenticated personal video views remain gated, and public audio views never authenticate.
+        safeFailure(() -> new Fixture().load(new Query(AccountPlatform.BILIBILI, View.SEARCH, 0, 1, 0, "x"), null), Stage.BILI_SEARCH, Reason.LOGIN_REQUIRED, null);
+        AccountCredentials account = account(AccountPlatform.BILIBILI);
+        try {
+            Fixture signed = new Fixture();
+            check(signed.load(first, account).items().size() == 2 && signed.requests.stream().noneMatch(r -> r.getRequestProperty("Cookie") != null));
+            check(signed.requests.stream().noneMatch(r -> r.getURL().getPath().equals("/x/web-interface/nav")));
+            Fixture signedDetail = new Fixture();
+            check(signedDetail.load(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), account).items().size() == 1);
+            check(signedDetail.requests.stream().noneMatch(r -> r.getRequestProperty("Cookie") != null));
+        } finally { account.retire(); }
+        // AUDIO play-all returns exactly the single enabled track without further requests.
+        try (RequestScope request = new RequestScope(() -> true)) {
+            Fixture bulk = new Fixture();
+            var all = new CatalogClient(null, CLOCK, bulk).loadAll(new Query(AccountPlatform.BILIBILI, View.AUDIO, 0, 1, 0, "au18112"), request);
+            check(all.items().size() == 1 && all.items().getFirst().target().equals("au18112") && bulk.requests.size() == 1);
         }
     }
     private static void inlineTracks() throws Exception {

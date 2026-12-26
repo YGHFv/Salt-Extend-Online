@@ -107,6 +107,7 @@ public final class NativeDesk {
     public void choose(String token) { check(); library.choose(token); }
     public void author(String token) { check(); library.author(token); }
     public void authorTab(boolean collections) { check(); library.authorTab(collections); }
+    public void authorAudio() { check(); library.authorAudio(); }
     public void back() { check(); library.back(); }
     public boolean back(AccountPlatform platform) { check(); return library.back(platform); }
     public void playRow(String token) {

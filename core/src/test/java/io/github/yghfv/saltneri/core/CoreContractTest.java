@@ -42,6 +42,23 @@ public final class CoreContractTest {
         rejects(IllegalArgumentException.class, () -> TrackKey.netease("42?token=secret"));
         rejects(IllegalArgumentException.class, () -> TrackKey.bilibili("av123", 100));
         rejects(IllegalArgumentException.class, () -> TrackKey.bilibili("BV1xx411c7mD", 0));
+        TrackKey audio = TrackKey.bilibiliAudio(18112);
+        eq("bilibili:audio:18112", audio.stableId());
+        eq(audio, TrackKey.bilibiliAudio("au18112"));
+        check(audio.isBilibiliAudio());
+        eq(18112L, audio.bilibiliAudioSid());
+        check(!TrackKey.bilibili("BV1xx411c7mD", 100).isBilibiliAudio());
+        check(!audio.equals(TrackKey.bilibili("BV1xx411c7mD", 100)));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibiliAudio(0));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibiliAudio(-1));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibiliAudio("au0"));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibiliAudio("auabc"));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibiliAudio("18112"));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibiliAudio("au99999999999999999999"));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibili("au18112", 100));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibili("au18112", 1));
+        rejects(IllegalArgumentException.class, () -> new TrackKey(TrackKey.Platform.BILIBILI, "au99999999999999999999", 0));
+        rejects(IllegalArgumentException.class, () -> TrackKey.bilibili("au", 0));
     }
 
     private static void durations() {

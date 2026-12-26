@@ -34,7 +34,14 @@ public final class MusicVideoClient {
         check(request);
         if(account!=null && account.platform()!=track.platform())throw new IOException("Wrong video account");
         return switch(track.platform()) {
-            case BILIBILI -> new Source(track,track.id());
+            case BILIBILI -> {
+                var target = BiliTarget.parse(track.id());
+                if (target.isAudio()) {
+                    var linked = bili().linkedVideo(target, request);
+                    yield linked == null ? null : new Source(track, linked.videoId());
+                }
+                yield new Source(track,track.id());
+            }
             case NETEASE -> {
                 if(!track.id().matches("[1-9][0-9]{0,18}"))throw invalid();
                 var root=json(URI.create("https://music.163.com/api/song/detail?ids=%5B"+track.id()+"%5D"),null,request);
@@ -60,8 +67,18 @@ public final class MusicVideoClient {
     public MediaLease resolve(Source source,VideoResolution resolution,String scope,RequestScope request) throws IOException {
         check(request);
         if(account!=null && account.platform()!=source.track().platform())throw new IOException("Wrong video account");
-        if(source.track().platform()==AccountPlatform.BILIBILI)
-            return new BiliClient(account).resolveVideo(BiliTarget.parse(source.track().id()),resolution,scope,request).lease();
+        if(source.track().platform()==AccountPlatform.BILIBILI) {
+            var target=BiliTarget.parse(source.track().id());
+            var client = bili();
+            if (target.isAudio()) {
+                var linked = client.linkedVideo(target, request);
+                if (linked == null || !linked.videoId().equals(source.videoId())) throw new IOException("Bilibili audio video identity changed");
+                var video = client.resolveVideo(linked.target(), resolution, scope, request);
+                if (!video.key().equals(linked.key())) throw invalid();
+                return video.lease();
+            }
+            return client.resolveVideo(target,resolution,scope,request).lease();
+        }
         List<URI> urls=new ArrayList<>();
         if(source.track().platform()==AccountPlatform.NETEASE) {
             for(var quality:resolution.fallback()) {
@@ -113,6 +130,7 @@ public final class MusicVideoClient {
         }
         throw new IOException("No permitted MV stream");
     }
+    private BiliClient bili() { return new BiliClient(clock, uri -> opener.open(uri, null), account); }
     private static int qqHeight(Map<String,Object> row) {
         for(String key:List.of("height","resolution","r")) {
             try {long value=QqMusicHttp.number(row.get(key),0);if(value>0 && value<=4320)return (int)value;}

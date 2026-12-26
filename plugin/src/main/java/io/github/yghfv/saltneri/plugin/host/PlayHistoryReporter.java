@@ -47,12 +47,17 @@ final class PlayHistoryReporter implements AutoCloseable {
     private boolean closed;
 
     PlayHistoryReporter(Function<AccountPlatform, AccountCredentials> accounts, BooleanSupplier active) {
-        this(accounts, active, (account, report, request) -> {
-            if (account.platform() == AccountPlatform.NETEASE) {
-                new NeteaseScrobbleUploader().upload(account, Long.parseLong(report.key().remoteId()),
-                        Math.max(1, report.listenedMs() / 1000), report.durationMs() / 1000, report.completed(), request);
-            } else {
-                new BiliClient(account).reportPlayHeartbeat(report.key(), report.completed() ? -1 : report.positionMs() / 1000, request);
+        this(accounts, active, new Sender() {
+            private AccountCredentials biliOwner;
+            private BiliClient biliClient;
+            @Override public void send(AccountCredentials account, Report report, RequestScope request) throws IOException {
+                if (account.platform() == AccountPlatform.NETEASE) {
+                    new NeteaseScrobbleUploader().upload(account, Long.parseLong(report.key().remoteId()),
+                            Math.max(1, report.listenedMs() / 1000), report.durationMs() / 1000, report.completed(), request);
+                } else {
+                    if (biliOwner != account) { biliOwner = account; biliClient = new BiliClient(account); }
+                    biliClient.reportPlayHeartbeat(report.key(), report.completed() ? -1 : report.positionMs() / 1000, request);
+                }
             }
         });
     }

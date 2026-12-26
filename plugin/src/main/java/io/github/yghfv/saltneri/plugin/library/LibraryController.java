@@ -140,13 +140,30 @@ public final class LibraryController implements AutoCloseable {
     }
     private State stateFor(String token) { for (State s : states.values()) if (s.rows.containsKey(token)) return s; return null; }
     public synchronized void browse(AccountPlatform platform, View view) {
-        if (view == View.FOLDER || view == View.COLLECTION || view == View.SEARCH) throw new IllegalArgumentException("Use matching catalog action");
+        if (view == View.FOLDER || view == View.COLLECTION || view == View.SEARCH || view == View.AUDIO) throw new IllegalArgumentException("Use matching catalog action");
         this.platform = platform; current().history.clear(); current().authorName=""; reset(current()); load(current(),new Query(platform,view,0,1));
     }
     public synchronized void search(String keyword) {
         search(AccountPlatform.BILIBILI, keyword);
     }
     public synchronized void search(AccountPlatform destination, String keyword) {
+        if (destination == AccountPlatform.BILIBILI) {
+            // Pasted official space/audio links open the corresponding Bilibili catalog directly.
+            try {
+                var space = io.github.yghfv.saltneri.plugin.bilibili.BiliSpace.parse(keyword);
+                platform = destination; current().history.clear(); current().authorName = "UP " + space.mid();
+                reset(current()); load(current(), new Query(destination, View.AUTHOR_AUDIO, 0, 1, space.mid()));
+                return;
+            } catch (IllegalArgumentException notSpace) { /* Continue with direct audio and search parsing. */ }
+            try {
+                var target = io.github.yghfv.saltneri.plugin.bilibili.BiliTarget.parse(keyword);
+                if (target.isAudio()) {
+                    platform = destination; current().history.clear(); current().authorName = "";
+                    reset(current()); load(current(), new Query(destination, View.AUDIO, 0, 1, 0, target.id()));
+                    return;
+                }
+            } catch (IllegalArgumentException notAudio) { /* Ordinary search text is handled below. */ }
+        }
         Query q = new Query(destination,View.SEARCH,0,1,0,keyword);
         platform = q.platform(); current().history.clear(); current().authorName=""; reset(current()); load(current(),q);
     }
@@ -223,12 +240,18 @@ public final class LibraryController implements AutoCloseable {
         Item row=s.rows.get(token);
         if(row==null || s.platform!=AccountPlatform.BILIBILI || row.owner()<=0) throw new IllegalStateException("Missing author identity");
         platform=s.platform; remember(s); reset(s); s.authorName=row.subtitle().isBlank()?"UP "+row.owner():row.subtitle();
-        load(s,new Query(s.platform,View.AUTHOR_VIDEOS,0,1,row.owner()));
+        boolean audio = s.query!=null && s.query.view()==View.AUTHOR_AUDIO || row.target()!=null && row.target().matches("au[1-9][0-9]{0,18}");
+        load(s,new Query(s.platform,audio?View.AUTHOR_AUDIO:View.AUTHOR_VIDEOS,0,1,row.owner()));
     }
     public synchronized void authorTab(boolean collections) {
         State s=current(); refresh(s);
-        if(s.query==null || s.query.view()!=View.AUTHOR_VIDEOS && s.query.view()!=View.AUTHOR_COLLECTIONS) throw new IllegalStateException("No author page");
+        if(s.query==null || s.query.view()!=View.AUTHOR_VIDEOS && s.query.view()!=View.AUTHOR_COLLECTIONS && s.query.view()!=View.AUTHOR_AUDIO) throw new IllegalStateException("No author page");
         long owner=s.query.owner(); reset(s); load(s,new Query(s.platform,collections?View.AUTHOR_COLLECTIONS:View.AUTHOR_VIDEOS,0,1,owner));
+    }
+    public synchronized void authorAudio() {
+        State s=current(); refresh(s);
+        if(s.query==null || s.query.view()!=View.AUTHOR_VIDEOS && s.query.view()!=View.AUTHOR_COLLECTIONS && s.query.view()!=View.AUTHOR_AUDIO) throw new IllegalStateException("No author page");
+        long owner=s.query.owner(); reset(s); load(s,new Query(s.platform,View.AUTHOR_AUDIO,0,1,owner));
     }
     public synchronized void back() {
         back(platform);
@@ -301,6 +324,10 @@ public final class LibraryController implements AutoCloseable {
     private void publish(State s,List<Item> items,boolean retainPrefix) {
         var old=retainPrefix?new ArrayList<>(s.rows.entrySet()):List.<Map.Entry<String,Item>>of();
         var previous=s.presentedRows;
+        // A pasted space link has no display name until the first audio row or card response arrives.
+        if(s.query!=null && s.query.view()==View.AUTHOR_AUDIO && s.authorName.equals("UP "+s.query.owner())) {
+            for(Item item:items) if(item.enabled() && !item.subtitle().isBlank() && !item.subtitle().equals("Bilibili")) { s.authorName=item.subtitle(); break; }
+        }
         clearRows(s);int index=0;
         var presented=new ArrayList<Map<String,Object>>(items.size());
         boolean onlyTracks=true;
@@ -325,8 +352,9 @@ public final class LibraryController implements AutoCloseable {
         Map<String,Object> row=new HashMap<>();
         row.put("token",token); row.put("kind",item.kind().name()); row.put("title",item.title());
         row.put("album",s.platform==AccountPlatform.NETEASE && item.kind()==Kind.FOLDER && item.target().startsWith("albums/"));
-        row.put("subtitle",item.subtitle().isEmpty() ? (s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_COLLECTIONS)?s.authorName:s.creator) : item.subtitle());
+        row.put("subtitle",item.subtitle().isEmpty() ? (s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_COLLECTIONS || s.query.view()==View.AUTHOR_AUDIO)?s.authorName:s.creator) : item.subtitle());
         row.put("count",item.count()); row.put("enabled",item.enabled()); row.put("author",s.platform==AccountPlatform.BILIBILI && item.owner()>0);
+        row.put("audio",s.platform==AccountPlatform.BILIBILI && item.kind()==Kind.TRACK && item.target().matches("au[1-9][0-9]{0,18}"));
         row.put("collection",""); row.put("updated",Catalog.updated(item.updatedAt())); row.put("playCount",Catalog.plays(item.playCount()));
         row.put("duration",item.kind()==Kind.TRACK?Catalog.duration(item.count()):"");
         return Map.copyOf(row);
@@ -385,12 +413,12 @@ public final class LibraryController implements AutoCloseable {
     }
     public synchronized void sort(Sort order) {
         State s=current(); refresh(s); Objects.requireNonNull(order);
-        if(s.query!=null && s.query.view()==View.AUTHOR_VIDEOS) {
+        if(s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_AUDIO)) {
             if(order!=Sort.DEFAULT && order!=Sort.REVERSE && order!=Sort.PLAY_COUNT) throw new IllegalArgumentException("Unsupported author order");
             if(s.sort==order && s.error.isEmpty() && !s.loader.snapshot().failed()) return;
             s.complete.invalidate("");s.contents=null;s.fullMode=false;s.playPending=false;s.preserveWindow=false;
             s.sort=order;
-            load(s,new Query(s.platform,View.AUTHOR_VIDEOS,0,1,s.query.owner(),"",order==Sort.REVERSE,order==Sort.PLAY_COUNT?order:Sort.DEFAULT));
+            load(s,new Query(s.platform,s.query.view(),0,1,s.query.owner(),"",order==Sort.REVERSE,order==Sort.PLAY_COUNT?order:Sort.DEFAULT));
             return;
         }
         requireFolder(s);

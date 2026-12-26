@@ -52,9 +52,53 @@ public final class MusicVideoContractTest {
             try {client.discover(target,request);throw new AssertionError("Cross-song MV");}catch(IOException expected){checks++;}
             check(client.discover(new Target(AccountPlatform.APPLEMUSIC,"123"),request)==null);
         }
+        biliAudio();
         qqFixtures();
         neteaseFallback();
         System.out.println("PASS: "+checks+" MV mapping, on-demand stream and identity checks");
+    }
+    private static void biliAudio() throws Exception {
+        var calls=new ArrayList<URI>();
+        var info=new String[]{"{\"code\":0,\"data\":{\"id\":18112,\"aid\":170001,\"bvid\":\"BV17x411w7KC\",\"cid\":20}}"};
+        var client=new MusicVideoClient(null,Clock.systemUTC(),(uri,body)->{
+            calls.add(uri);
+            String response=switch(uri.getPath()) {
+                case "/audio/music-service-c/web/song/info" -> info[0];
+                case "/x/web-interface/nav" -> "{\"code\":-101,\"data\":{\"wbi_img\":{\"img_url\":\"https://i0.hdslb.com/abc.png\",\"sub_url\":\"https://i0.hdslb.com/def.png\"}}}";
+                case "/x/web-interface/wbi/view" -> "{\"code\":0,\"data\":{\"aid\":170001,\"bvid\":\"BV17x411w7KC\",\"title\":\"Video\",\"owner\":{\"name\":\"Author\"},\"pages\":[{\"cid\":10,\"page\":1,\"part\":\"Part 1\",\"duration\":60},{\"cid\":20,\"page\":2,\"part\":\"Part 2\",\"duration\":120}]}}";
+                case "/x/player/wbi/playurl" -> "{\"code\":0,\"data\":{\"cid\":20,\"timelength\":120000,\"dash\":{\"video\":[{\"height\":720,\"bandwidth\":1000000,\"mime_type\":\"video/mp4\",\"codecs\":\"avc1.640028\",\"base_url\":\"https://upos-fixture.bilivideo.com/linked.m4s\"}]}}}";
+                default -> "";
+            };
+            return new Response(uri,response,uri.getHost().endsWith(".bilivideo.com"));
+        });
+        try(var request=new RequestScope(()->true)) {
+            var audio=new Target(AccountPlatform.BILIBILI,"au18112");
+            var source=client.discover(audio,request);
+            check(source.track().equals(audio) && source.videoId().equals("https://www.bilibili.com/video/BV17x411w7KC?p=2"));
+            check(calls.size()==3 && calls.stream().noneMatch(uri->uri.getPath().contains("playurl")));
+            check(client.resolve(source,"audio-video",request).length()==4096);
+            check(calls.stream().filter(uri->uri.getPath().contains("playurl")).allMatch(uri->uri.getQuery().contains("cid=20")));
+            rejects(()->client.resolve(new MusicVideoClient.Source(audio,"BV17x411w7KC"),"audio-video",request));
+            info[0]="{\"code\":0,\"data\":{\"id\":18112,\"aid\":0,\"cid\":0}}";
+            check(client.discover(audio,request)==null);
+            rejects(()->client.resolve(source,"audio-video",request));
+            int count=calls.size();
+            var normal=new Target(AccountPlatform.BILIBILI,"BV17x411w7KC");
+            var found=client.discover(normal,request);
+            check(found!=null && found.videoId().equals("BV17x411w7KC") && calls.size()==count);
+            for(String invalid:List.of("au0","auabc","not-an-id")) {
+                try {client.discover(new Target(AccountPlatform.BILIBILI,invalid),request);throw new AssertionError("Invalid Bili target accepted");}
+                catch(IllegalArgumentException expected){checks++;}
+            }
+        }
+        try(var request=new RequestScope(()->true)) {
+            // A non-Bilibili account can never resolve a Bilibili video/audio source.
+            var netease=new io.github.yghfv.saltneri.plugin.auth.ScopedCookies(AccountPlatform.NETEASE,Clock.systemUTC());
+            netease.accept(AccountPlatform.NETEASE.accountUri(),List.of("MUSIC_U=fixture; Path=/; Secure"));
+            var other=new MusicVideoClient(new io.github.yghfv.saltneri.plugin.auth.AccountCredentials(AccountPlatform.NETEASE,"42",netease.snapshot(),Clock.systemUTC()),
+                    Clock.systemUTC(),(uri,body)->new Response(uri,"{}",false));
+            rejects(()->other.discover(new Target(AccountPlatform.BILIBILI,"au18112"),request));
+        }
     }
     private static void qqFixtures() throws Exception {
         String mid="00123456789abc",vid="a0123456789";

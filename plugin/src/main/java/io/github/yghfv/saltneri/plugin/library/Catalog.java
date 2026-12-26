@@ -7,7 +7,7 @@ import java.util.List;
 public final class Catalog {
     private static final java.time.format.DateTimeFormatter DATE=java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(java.time.ZoneId.of("Asia/Shanghai"));
     private Catalog() { }
-    public enum View { DISCOVER, DAILY, PERSONAL_RADIO, PERSONAL_PLAYLISTS, NEW_SONGS, MUSIC_HOT, MUSIC_ORIGINAL, MINE, SAVED, ALBUMS, FOLDER, COLLECTION, SEARCH, AUTHOR_VIDEOS, AUTHOR_COLLECTIONS }
+    public enum View { DISCOVER, DAILY, PERSONAL_RADIO, PERSONAL_PLAYLISTS, NEW_SONGS, MUSIC_HOT, MUSIC_ORIGINAL, MINE, SAVED, ALBUMS, FOLDER, COLLECTION, SEARCH, AUTHOR_VIDEOS, AUTHOR_COLLECTIONS, AUTHOR_AUDIO, AUDIO }
     public enum Kind { FOLDER, COLLECTION, TRACK }
     public enum Sort { DEFAULT, REVERSE, TITLE, ARTIST, DURATION, PLAY_COUNT }
     public record Query(AccountPlatform platform, View view, long folder, int page, long owner, String keyword, boolean reverse, Sort order, String resource) {
@@ -29,11 +29,12 @@ public final class Catalog {
                     || (view == View.DAILY || view == View.PERSONAL_RADIO) && platform != AccountPlatform.QQMUSIC && platform != AccountPlatform.NETEASE
                     || (view == View.PERSONAL_PLAYLISTS || view == View.NEW_SONGS) && platform != AccountPlatform.NETEASE
                     || (view == View.FOLDER || view == View.COLLECTION ? folder <= 0 : folder != 0)
-                    || (view == View.COLLECTION || view == View.AUTHOR_VIDEOS || view == View.AUTHOR_COLLECTIONS ? platform != AccountPlatform.BILIBILI || owner <= 0 : owner != 0)
-                    || reverse && view!=View.COLLECTION && view!=View.AUTHOR_VIDEOS
-                    || order==null || order!=Sort.DEFAULT && (view!=View.AUTHOR_VIDEOS || order!=Sort.PLAY_COUNT || reverse)
+                    || (view == View.COLLECTION || view == View.AUTHOR_VIDEOS || view == View.AUTHOR_COLLECTIONS || view == View.AUTHOR_AUDIO ? platform != AccountPlatform.BILIBILI || owner <= 0 : owner != 0)
+                    || view == View.AUDIO && (platform != AccountPlatform.BILIBILI || !keyword.matches("au[1-9][0-9]{0,18}"))
+                    || reverse && view!=View.COLLECTION && view!=View.AUTHOR_VIDEOS && view!=View.AUTHOR_AUDIO
+                    || order==null || order!=Sort.DEFAULT && ((view!=View.AUTHOR_VIDEOS && view!=View.AUTHOR_AUDIO) || order!=Sort.PLAY_COUNT || reverse)
                     || (view == View.SEARCH ? keyword.isEmpty() || keyword.length() > 100
-                        || keyword.chars().anyMatch(c -> Character.isISOControl(c)) : !keyword.isEmpty()))
+                        || keyword.chars().anyMatch(c -> Character.isISOControl(c)) : view == View.AUDIO ? false : !keyword.isEmpty()))
                 throw new IllegalArgumentException("Invalid catalog query");
         }
         @Override public String toString() { return "CatalogQuery[" + platform + ", " + view + ", page=" + page + ", search redacted]"; }

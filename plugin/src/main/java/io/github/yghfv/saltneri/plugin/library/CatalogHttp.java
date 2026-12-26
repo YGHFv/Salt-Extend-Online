@@ -20,6 +20,7 @@ public final class CatalogHttp implements AutoCloseable {
     private static final Set<String> BILI = Set.of("/x/v3/fav/folder/created/list", "/x/v3/fav/folder/collected/list", "/x/v3/fav/resource/list",
             "/x/web-interface/nav", "/x/web-interface/view", "/x/polymer/web-space/seasons_archives_list", "/x/web-interface/wbi/search/type",
             "/x/space/wbi/arc/search", "/x/polymer/web-space/seasons_series_list",
+            "/audio/music-service-c/web/song/upper", "/audio/music-service-c/web/song/info",
             "/x/copyright-music-publicity/toplist/all_period", "/x/copyright-music-publicity/toplist/music_list");
     private final Opener opener;
     private final ScopedCookies cookies;
@@ -164,6 +165,7 @@ public final class CatalogHttp implements AutoCloseable {
             case "/x/web-interface/nav" -> Stage.BILI_VERIFY;
             case "/x/web-interface/view", "/x/polymer/web-space/seasons_archives_list", "/x/polymer/web-space/seasons_series_list", "/x/space/wbi/arc/search" -> Stage.BILI_COLLECTION;
             case "/x/web-interface/wbi/search/type" -> Stage.BILI_SEARCH;
+            case "/audio/music-service-c/web/song/upper", "/audio/music-service-c/web/song/info" -> Stage.BILI_AUDIO;
             case "/x/v2/rank/region", "/x/copyright-music-publicity/toplist/all_period", "/x/copyright-music-publicity/toplist/music_list" -> Stage.BILI_DISCOVER;
             case "/weapi/personalized/playlist", "/weapi/v3/discovery/recommend/songs", "/weapi/v1/discovery/recommend/resource",
                     "/weapi/v1/radio/get", "/weapi/personalized/newsong" -> Stage.NET_DISCOVER;

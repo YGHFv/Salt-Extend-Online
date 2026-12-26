@@ -57,17 +57,20 @@ public final class CatalogClient {
         if(query.platform()==AccountPlatform.APPLEMUSIC)return new AppleMusicCatalog(account,clock,appleHttp).load(query,request);
         if(query.platform()==AccountPlatform.QQMUSIC) return new QqMusicCatalog(account,clock,opener::open,qqRecommendations).load(query,request);
         boolean discover = query.view() == View.DISCOVER || query.view() == View.MUSIC_HOT || query.view() == View.MUSIC_ORIGINAL || query.view()==View.NEW_SONGS;
+        boolean publicAudio = query.platform() == AccountPlatform.BILIBILI && (query.view()==View.AUTHOR_AUDIO || query.view()==View.AUDIO);
+        boolean publicView = discover || publicAudio;
         boolean personal = query.view() == View.MINE || query.view() == View.SAVED || query.view()==View.ALBUMS || query.view()==View.DAILY || query.view()==View.PERSONAL_RADIO
-                || query.view()==View.PERSONAL_PLAYLISTS || query.platform() == AccountPlatform.BILIBILI && !discover;
+                || query.view()==View.PERSONAL_PLAYLISTS || query.platform() == AccountPlatform.BILIBILI && !publicView;
         if (personal && (account == null || account.platform() != query.platform())) {
             Stage stage = query.platform() == AccountPlatform.BILIBILI
-                    ? query.view() == View.SEARCH ? Stage.BILI_SEARCH : query.view() == View.MINE ? Stage.BILI_CREATED : query.view() == View.SAVED ? Stage.BILI_SAVED : Stage.BILI_CONTENTS
+                    ? query.view() == View.SEARCH ? Stage.BILI_SEARCH : query.view() == View.MINE ? Stage.BILI_CREATED : query.view() == View.SAVED ? Stage.BILI_SAVED
+                        : publicAudio ? Stage.BILI_AUDIO : Stage.BILI_CONTENTS
                     : query.view()==View.ALBUMS?Stage.NET_ALBUMS:query.view()==View.MINE || query.view()==View.SAVED?Stage.NET_PLAYLISTS:Stage.NET_DISCOVER;
             throw CatalogFailure.of(stage, Reason.LOGIN_REQUIRED);
         }
-        try (CatalogHttp http = new CatalogHttp(query.platform(), discover ? null : account, clock, opener,sessions)) {
+        try (CatalogHttp http = new CatalogHttp(query.platform(), publicView ? null : account, clock, opener,sessions)) {
             try {
-                if (!discover && account != null) http.verify(request);
+                if (!publicView && account != null) http.verify(request);
                 return query.platform() == AccountPlatform.BILIBILI ? bili(query, http, request) : netease(query, http, request);
             } catch (IOException error) { throw CatalogFailure.wrap(http.stage(), Reason.RESPONSE, error); }
         } catch (IOException error) { throw CatalogFailure.wrap(Stage.SESSION, Reason.RESPONSE, error); }
@@ -143,6 +146,12 @@ public final class CatalogClient {
     private CollectionContents loadAllTracks(Query query,RequestScope request,
                                              java.util.function.BiConsumer<Integer,Integer> progress) throws IOException {
         if(query.view()==View.PERSONAL_RADIO) throw invalid();
+        if(query.view()==View.AUDIO) {
+            Page result=load(query,request);
+            List<Item> items=new ArrayList<>(); Set<String> ids=new HashSet<>();
+            for(Item item:result.items()) if(item.enabled() && item.kind()==Kind.TRACK && ids.add(item.target())) items.add(item);
+            return new CollectionContents(result.title(),List.copyOf(items),items.size());
+        }
         var items=new LinkedHashMap<String,Item>();String title="";
         for(int index=1;index<=500;index++) {
             request.check();
@@ -507,6 +516,8 @@ public final class CatalogClient {
         if (query.view() == View.DISCOVER || query.view() == View.MUSIC_HOT || query.view() == View.MUSIC_ORIGINAL) return discovery.load(query,http,request);
         String base = "https://api.bilibili.com";
         if(query.view()==View.AUTHOR_VIDEOS) return authorVideos(query,http,request);
+        if(query.view()==View.AUTHOR_AUDIO) return authorAudio(query,http,request);
+        if(query.view()==View.AUDIO) return audio(query,http,request);
         if(query.view()==View.AUTHOR_COLLECTIONS) {
             URI uri=BiliWbi.sign(base+"/x/polymer/web-space/seasons_series_list",Map.of("mid",Long.toString(query.owner()),
                     "page_num",Integer.toString(query.page()),"page_size","20","web_location","333.999"),wbi(http,request),clock.instant().getEpochSecond());
@@ -571,8 +582,10 @@ public final class CatalogClient {
             List<Item> items = new ArrayList<>(); Set<String> unique = new HashSet<>();
             for (Object row : bounded(arrayOrEmpty(data.get("medias")), 20)) {
                 var video = object(row); String bvid = optional(alias(video, "bvid", "bv_id"));
-                boolean enabled = number(video.get("type"), 0) == 2 && bvid.matches("BV[0-9A-Za-z]{10}") && number(video.get("duration"), 0) > 0;
-                String target = enabled ? bvid : "unsupported:" + id(video.get("id")); if (!unique.add(target)) throw invalid();
+                long type = number(video.get("type"), 0);
+                boolean audio = type == 12;
+                boolean enabled = (audio || type == 2 && bvid.matches("BV[0-9A-Za-z]{10}")) && number(video.get("duration"), 0) > 0;
+                String target = enabled ? audio ? "au" + id(video.get("id")) : bvid : "unsupported:" + id(video.get("id")); if (!unique.add(target)) throw invalid();
                 String owner = video.get("upper") == null ? "" : optional(object(video.get("upper")).get("name"));
                 items.add(new Item(Kind.TRACK, target, text(video.get("title")), owner, number(video.get("duration"), 0) * 1000, enabled,
                         cover(AccountPlatform.BILIBILI, video.get("cover")), authorId(video,0), playCount(video, "cnt_info", "play")));
@@ -644,6 +657,81 @@ public final class CatalogClient {
         }
         return page("\u89c6\u9891",items,total<0?rows.size()==20:query.page()*20L<total,total);
     }
+    private record AudioPage(List<Object> rows,long total) { }
+    private AudioPage audioPage(Query query,int page,CatalogHttp http,RequestScope request) throws IOException {
+        if(page<1 || page>500) throw invalid();
+        // Public audio listing; no WBI signature or account cookie is required. The richer service
+        // endpoint uses a 0-based pn (order 1 is newest, 2 is plays) and supplies durations/authors.
+        URI uri=URI.create("https://api.bilibili.com/audio/music-service-c/web/song/upper?uid="+query.owner()
+                +"&pn="+(page-1)+"&ps=20&order="+(query.order()==Sort.PLAY_COUNT?"2":"1")+"&web_location=333.1387");
+        var root=success(http.json(uri,null,request),0,http.stage());
+        // Unknown uploaders and pages past the end return data:null with code 0.
+        if(root.get("data")==null) return new AudioPage(List.of(),0);
+        var data=object(root.get("data"));
+        List<Object> rows=bounded(arrayOrEmpty(data.get("data")),20);
+        long total=number(data.get("totalSize"),-1);
+        if(total < -1 || total==0 && !rows.isEmpty()) throw invalid();
+        long declared=number(data.get("curPage"),page-1);
+        if(declared!=page-1) throw invalid();
+        return new AudioPage(rows,total);
+    }
+    private Page authorAudio(Query query,CatalogHttp http,RequestScope request) throws IOException {
+        var first=audioPage(query,query.reverse()?1:query.page(),http,request);
+        long total=first.total(); List<Object> rows=new ArrayList<>();
+        if(!query.reverse()) rows.addAll(first.rows());
+        else {
+            if(total<0 || total>10000) throw new IOException("Uploader reverse requires a bounded total");
+            int end=(int)Math.max(0,total-(query.page()-1)*20L),start=Math.max(0,end-20);
+            for(int page=start/20+1;start<end && page<=(end-1)/20+1;page++) {
+                AudioPage part=page==1?first:audioPage(query,page,http,request);
+                if(part.total()!=total) throw new IOException("Uploader changed; refresh before sorting");
+                int from=Math.max(0,start-(page-1)*20),to=Math.min(part.rows().size(),end-(page-1)*20);
+                if(from<to) rows.addAll(part.rows().subList(from,to));
+            }
+            Collections.reverse(rows);
+        }
+        List<Item> items=new ArrayList<>(); Set<String> unique=new HashSet<>();
+        for(Object row:rows) {
+            if(!(row instanceof Map<?,?>)) continue;
+            var song=object(row); long sid=number(song.get("id"),0);
+            if(sid<=0 || sid>999999999999999999L || !unique.add("au"+sid)) continue;
+            long uid=number(song.get("uid"),query.owner());
+            if(uid!=query.owner()) continue;
+            String title=display(song.get("title"));
+            if(title.isBlank()) continue;
+            long seconds=number(song.get("duration"),0);
+            if(seconds<=0 || seconds>7*24*3600) continue;
+            if(flag(song.get("is_preview"),false) || flag(song.get("is_trial"),false)) continue;
+            // Public listing rows expose the uploader as uname; author is the combined artist/uploader.
+            String uploader=audioUploader(song);
+            items.add(new Item(Kind.TRACK,"au"+sid,title,uploader,seconds*1000,true,
+                    cover(AccountPlatform.BILIBILI,song.get("cover")),query.owner(),playCount(song,"statistic","play"),audioUpdated(song)));
+        }
+        return page("\u97f3\u9891",items,total<0?rows.size()==20:query.page()*20L<total,total);
+    }
+    private Page audio(Query query,CatalogHttp http,RequestScope request) throws IOException {
+        long sid;
+        try { sid=Long.parseLong(query.keyword().substring(2)); } catch (RuntimeException failure) { throw invalid(); }
+        var data=object(success(http.json(URI.create("https://api.bilibili.com/audio/music-service-c/web/song/info?sid="+sid),null,request),0,http.stage()).get("data"));
+        if(number(data.get("id"),0)!=sid) throw invalid();
+        String title=display(data.get("title")); long seconds=number(data.get("duration"),0);
+        if(seconds<0 || seconds>7*24*3600) throw invalid();
+        boolean playable=!title.isBlank() && seconds>0 && !flag(data.get("is_preview"),false) && !flag(data.get("is_trial"),false);
+        Item item=new Item(Kind.TRACK,"au"+sid,title,audioUploader(data),seconds*1000,playable,
+                cover(AccountPlatform.BILIBILI,data.get("cover")),number(data.get("uid"),0),playCount(data,"statistic","play"),audioUpdated(data));
+        return page("\u97f3\u9891",List.of(item),false,1);
+    }
+    private static String audioUploader(Map<String,Object> song) throws IOException {
+        String uploader=display(song.get("uname"));
+        return uploader.isEmpty()?author(song):uploader;
+    }
+    private static long audioUpdated(Map<String,Object> song) throws IOException {
+        // Bilibili displays the audio release date, not the earlier creation timestamp.
+        long released=number(song.get("passtime"),0);
+        if(released>0) return released;
+        long created=number(song.get("ctime"),0);
+        return created>0?created/1000:0;
+    }
     private static Boolean more(Map<String, Object> data, int page, long total) throws IOException {
         Object flag = alias(data, "has_more", "more");
         if (flag instanceof Boolean value) return value;
@@ -710,6 +798,7 @@ public final class CatalogClient {
             case ALBUMS -> "收藏专辑";
             case AUTHOR_VIDEOS -> "Videos";
             case AUTHOR_COLLECTIONS -> "Collections";
+            case AUTHOR_AUDIO, AUDIO -> "音频";
             case FOLDER, COLLECTION -> throw new IllegalArgumentException("Folder title comes from its contents");
             case SEARCH -> "\u641c\u7d22";
         };

@@ -22,8 +22,9 @@ public final class BiliResolutionController implements AutoCloseable {
     private BiliResolutionController(Resolver resolver, BooleanSupplier authorized, Supplier<AccountCredentials> accounts, Clock clock) {
         controller = new PlatformResolutionController<>("Bilibili", account -> resolver == null ? new BiliClient(account)::resolve : resolver::resolve,
                 accounts, authorized, clock, BiliClient.Resolved::expiresAt, result ->
-                "Bilibili resolved: " + result.key().remoteId() + " / CID " + result.key().cid() + ", "
-                        + result.bitrateKbps() + " kbps, " + result.durationMillis() / 1000 + "s, " + result.lease().length()
+                "Bilibili resolved: " + result.key().remoteId()
+                        + (result.key().isBilibiliAudio() ? "" : " / CID " + result.key().cid())
+                        + ", " + result.bitrateKbps() + " kbps, " + result.durationMillis() / 1000 + "s, " + result.lease().length()
                         + " bytes. Range probe only; not enqueued or played. Lyrics/covers not published.",
                 error -> error instanceof BiliClient.PlatformRejected denied ? denied.getMessage() : null);
     }

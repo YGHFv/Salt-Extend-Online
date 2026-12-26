@@ -628,11 +628,12 @@ public final class SaltVideoBindings implements AutoCloseable {
                     var target=entry.target();account=accounts.apply(target.platform());var credentials=account;
                     long ticket=generation;
                     if(credentials!=null && !credentials.isActive())return;
-                    if(target.platform()==AccountPlatform.BILIBILI) {
-                        source=new MusicVideoClient.Source(target,target.id());
-                        if(videoMode)requestVideo();else publish(false,false,"");
+                    if(target.platform()==AccountPlatform.BILIBILI
+                            && !io.github.yghfv.saltneri.plugin.bilibili.BiliTarget.parse(target.id()).isAudio()) {
+                            source=new MusicVideoClient.Source(target,target.id());
+                            if(videoMode)requestVideo();else publish(false,false,"");
                     }
-                    else if(target.platform()==AccountPlatform.NETEASE || target.platform()==AccountPlatform.QQMUSIC) {
+                    else if(target.platform()==AccountPlatform.NETEASE || target.platform()==AccountPlatform.QQMUSIC || target.platform()==AccountPlatform.BILIBILI) {
                         if(videoMode)publish(true,true,"正在查找视频");
                         pending=new RequestScope(()->valid(ticket,credentials));var request=pending;
                         resolver.execute(()->{
