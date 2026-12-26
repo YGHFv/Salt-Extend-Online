@@ -22,7 +22,7 @@ Published prereleases are not marked as the latest stable release. Actions artif
 
 ## Local Runtime
 
-Retire the legacy `SaltExtendActionsRunner` scheduled task and any matching Windows logon entry. For on-demand packaging, open an existing PowerShell 7 terminal on the dedicated runner machine, change to the registered runner directory, and invoke `.\run.cmd --once` when a job needs to run. The repository prohibits Windows startup entries, scheduled runner launches, and automatic desktop windows.
+The runner operates on demand. After an authorized push that requires packaging, start the existing registered runner headlessly with `.\run.cmd --once`; it accepts one job and exits automatically when that job completes. Verify that the runner process has stopped and GitHub reports it offline after packaging. Do not create Windows startup entries, scheduled tasks, persistent runner services, or desktop windows for this workflow.
 
 Routine builds disable the interactive desktop fixtures, and the fixtures refuse CI execution. The video clock, offscreen UI and lifecycle checks still run. Real window, Robot, and screen-pacing checks require a separate local `-InteractiveDesktopTests` build and are reported as skipped in CI.
 
