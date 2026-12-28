@@ -646,7 +646,7 @@ private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,
             if(row["enabled"]==true && ui.nativeContextMenuAvailable() && event.buttons.isSecondaryPressed) {
                 event.changes.forEach {it.consume()}
                 memory.selectedRow=token; menu=true
-            } else if (track && row["enabled"]==true && event.buttons.isPrimaryPressed) {
+            } else if (track && row["enabled"]==true) {
                 ui.desk().prepareRow(token)
             }
         }
