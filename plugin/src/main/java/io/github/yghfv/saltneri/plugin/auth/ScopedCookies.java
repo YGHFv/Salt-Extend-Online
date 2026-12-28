@@ -55,9 +55,24 @@ public final class ScopedCookies {
             accept(URI.create("https://music.163.com/"), List.of("MUSIC_U=" + token + "; Domain=music.163.com; Path=/; Secure; Max-Age=2592000"));
         }
     }
+    /** Atomically replace a server-confirmed QQ session after automatic renewal. */
+    public synchronized void replaceQqMusicSession(List<Entry> replacement) throws IOException {
+        if (platform != AccountPlatform.QQMUSIC || replacement == null || replacement.size() > 64) throw invalid();
+        var next = new ScopedCookies(platform, clock);
+        next.restore(replacement);
+        if (next.value(URI.create("https://y.qq.com/"), "qqmusic_key").isEmpty()) throw invalid();
+        entries.clear(); entries.addAll(next.snapshot());
+    }
+    public synchronized java.util.Optional<Entry> entry(URI target, String name) throws IOException {
+        requireSource(target); prune(); String path = target.getPath().isEmpty() ? "/" : target.getPath();
+        return entries.stream().filter(e -> e.name().equals(name) && matchesHost(target.getHost(), e.domain(), e.hostOnly())
+                && matchesPath(path, e.path()))
+                .sorted(Comparator.comparingInt((Entry e) -> e.path().length()).reversed()).findFirst();
+    }
     public synchronized String header(URI target) throws IOException {
         requireSource(target); prune(); String path = target.getPath().isEmpty() ? "/" : target.getPath();
         String header = entries.stream().filter(e -> matchesHost(target.getHost(), e.domain(), e.hostOnly()) && matchesPath(path, e.path()))
+                .filter(entry -> platform != AccountPlatform.QQMUSIC || !QqMusicWebCookies.RENEWAL_FIELDS.contains(entry.name()))
                 .sorted(Comparator.comparingInt((Entry entry) -> entry.path().length()).reversed())
                 .map(e -> e.name() + "=" + e.value()).collect(java.util.stream.Collectors.joining("; "));
         if (header.length() > 8192) throw invalid(); return header;

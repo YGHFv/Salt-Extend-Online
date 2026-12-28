@@ -39,6 +39,7 @@
     "auth/QqMusicQrClient.java",
     "auth/WindowsQqMusicWebLogin.java",
     "auth/QqMusicLoginResponse.java",
+    "auth/QqMusicSessionRenewer.java",
     "auth/QqMusicPtui.java",
     "auth/QqMusicWebCookies.java",
     "applemusic/AppleMusicHttp.java",

@@ -250,7 +250,8 @@ function Get-QqMusicCookies {
     # never flattened or forwarded wholesale to the music API.
     $names = @('qqmusic_key','qm_keyst','musickey','qqmusic_uin','uin','wxuin',
         'tmeLoginType','login_type','euin','qqmusic_privilege','psrf_musickey_createtime',
-        'psrf_access_token_expiresAt','psrf_qqopenid','psrf_qqunionid','psrf_qqaccess_token','wxopenid','wxunionid')
+        'psrf_access_token_expiresAt','psrf_qqopenid','psrf_qqunionid','psrf_qqaccess_token','wxopenid','wxunionid',
+        'psrf_qqrefresh_token','wxrefresh_token','refresh_key','refresh_token','refreshtoken')
     return @((Send-Cdp 'Storage.getCookies' @{}).cookies | Where-Object {
         $domain = $_.domain.TrimStart('.').ToLowerInvariant()
         $_.name -in $names -and ($domain -in @('qq.com','music.qq.com','y.qq.com') -or $domain.EndsWith('.y.qq.com'))

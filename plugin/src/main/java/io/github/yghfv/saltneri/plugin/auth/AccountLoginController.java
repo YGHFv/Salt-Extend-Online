@@ -3,6 +3,7 @@ package io.github.yghfv.saltneri.plugin.auth;
 import io.github.yghfv.saltneri.plugin.net.RequestScope;
 import java.net.URI;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Future;
@@ -39,6 +40,13 @@ public final class AccountLoginController implements AutoCloseable {
             if (request != null) request.close(); if (work != null) work.cancel(true); client.close(); session = null; cookieInput=java.util.List.of();
         }
     }
+    private static final class Renewal {
+        final AccountCredentials account;
+        final AtomicBoolean active = new AtomicBoolean(true);
+        volatile RequestScope request;
+        Renewal(AccountCredentials account) { this.account = account; }
+        void cancel() { active.set(false); RequestScope scope = request; if (scope != null) scope.close(); }
+    }
     private final AccountPlatform platform;
     private final Supplier<QrAuthClient> clients;
     private final BooleanSupplier authorized;
@@ -47,11 +55,17 @@ public final class AccountLoginController implements AutoCloseable {
     private final Clock clock;
     private final long pollMillis;
     private final ThreadPoolExecutor worker;
+    private final ThreadPoolExecutor qqMusicWorker;
     private final ScheduledThreadPoolExecutor timer;
+    private final QqMusicSessionRenewer qqMusicRenewer;
     private final AtomicBoolean deletionQueued = new AtomicBoolean();
     private Operation current;
+    private Renewal qqMusicRenewal;
     private AccountCredentials account;
     private boolean closed, startupAttempted;
+    private boolean qqMusicPersistQueued;
+    private Instant qqMusicPersistRetryAfter = Instant.EPOCH;
+    private int savedQqMusicRotation = -1;
     private volatile boolean rememberEnabled;
     private volatile Phase phase = Phase.IDLE;
     private String status = "Not logged in. Login is explicit; no existing account is imported.";
@@ -61,10 +75,21 @@ public final class AccountLoginController implements AutoCloseable {
     }
     public AccountLoginController(AccountPlatform platform, Supplier<QrAuthClient> clients, BooleanSupplier authorized,
                                   EncryptedAccountStore store, Runnable onChange, Clock clock, long pollMillis) {
+        this(platform, clients, authorized, store, onChange, clock, pollMillis, null);
+    }
+    AccountLoginController(AccountPlatform platform, Supplier<QrAuthClient> clients, BooleanSupplier authorized,
+                           EncryptedAccountStore store, Runnable onChange, Clock clock, long pollMillis,
+                           QqMusicSessionRenewer suppliedRenewer) {
         this.platform = Objects.requireNonNull(platform); this.clients = Objects.requireNonNull(clients); this.authorized = Objects.requireNonNull(authorized);
         this.store = store; this.onChange = Objects.requireNonNull(onChange); this.clock = Objects.requireNonNull(clock);
         if (pollMillis < 10 || pollMillis > 10000) throw new IllegalArgumentException("Invalid login polling interval"); this.pollMillis = pollMillis;
         worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(2), runnable -> daemon(runnable, "salt-neri-" + platform + "-login"));
+        if (platform == AccountPlatform.QQMUSIC) {
+            qqMusicRenewer = suppliedRenewer != null ? suppliedRenewer : new QqMusicSessionRenewer(clock, new io.github.yghfv.saltneri.plugin.qqmusic.QqMusicHttp());
+            qqMusicWorker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(2), runnable -> daemon(runnable, "salt-neri-" + platform + "-renewal"));
+        } else {
+            qqMusicRenewer = null; qqMusicWorker = null;
+        }
         timer = new ScheduledThreadPoolExecutor(1, runnable -> daemon(runnable, "salt-neri-" + platform + "-account-watch"));
         timer.setRemoveOnCancelPolicy(true); timer.scheduleWithFixedDelay(this::watch, 250, 250, TimeUnit.MILLISECONDS);
     }
@@ -212,21 +237,13 @@ public final class AccountLoginController implements AutoCloseable {
         synchronized (this) {
             if (!valid(operation) || !permitted()) { verified.retire(); return; }
             account = verified; phase = Phase.LOGGED_IN; operation.session = null;
+            savedQqMusicRotation = verified.qqMusicRotation();
+            qqMusicPersistRetryAfter = Instant.EPOCH;
             status = "Account verified. Memory session only; no playback or automatic account import.";
         }
         changed();
         if (rememberEnabled && store != null) {
-            try {
-                store.save(verified, () -> rememberEnabled && operation.active.get() && verified.isActive() && permitted(), action -> {
-                    synchronized (this) {
-                        if (!rememberEnabled || !valid(operation) || account != verified || !permitted()) throw new java.io.IOException("Account save cancelled");
-                        action.run();
-                    }
-                });
-                synchronized (this) { if (valid(operation)) status = "Account verified and saved with Windows CurrentUser DPAPI. Automatic restore enabled."; }
-            } catch (Exception error) {
-                synchronized (this) { if (valid(operation)) status = "Account verified in memory; secure save failed. No plaintext fallback."; }
-            }
+            saveVerified(operation, verified);
         }
         operation.client.close();
     }
@@ -287,6 +304,7 @@ public final class AccountLoginController implements AutoCloseable {
         synchronized (this) {
             if (closed || rememberEnabled == enabled) return;
             rememberEnabled = enabled; operation = current; verified = account;
+            qqMusicPersistRetryAfter = Instant.EPOCH;
             if (!enabled && store != null) {
                 try { store.markLoggedOut(platform); }
                 catch (Exception failure) { status = "Remembered login disabled; sign-out marker failed. Saved-file removal is pending."; }
@@ -304,28 +322,110 @@ public final class AccountLoginController implements AutoCloseable {
                 } catch (Exception ignored) { synchronized (this) { status = "Secure login removal failed; use logout before disabling the plugin."; } } });
             } catch (RuntimeException failure) { synchronized (this) { status = "Remembered login disabled; saved-file removal could not be queued."; } }
         } else if (operation != null && verified != null) {
-            submit(operation, () -> { try {
-                store.save(verified, () -> rememberEnabled && operation.active.get() && verified.isActive() && permitted(), action -> {
-                    synchronized (this) {
-                        if (!rememberEnabled || !valid(operation) || account != verified || !permitted()) throw new java.io.IOException("Account save cancelled");
-                        action.run();
-                    }
-                });
-            } catch (Exception ignored) { synchronized (this) { if (valid(operation)) status = "Secure save failed; session remains in memory only."; } } });
+            submit(operation, () -> saveVerified(operation, verified));
+        }
+    }
+    private void saveVerified(Operation operation, AccountCredentials verified) {
+        int rotation = verified.qqMusicRotation();
+        try {
+            store.save(verified, () -> rememberEnabled && operation.active.get() && verified.isActive() && permitted(), action -> {
+                synchronized (this) {
+                    if (!rememberEnabled || !valid(operation) || account != verified || !permitted()
+                            || verified.qqMusicRotation() != rotation) throw new java.io.IOException("Account save cancelled");
+                    action.run();
+                }
+            });
+            synchronized (this) {
+                if (!valid(operation) || account != verified || !rememberEnabled) return;
+                savedQqMusicRotation = rotation;
+                qqMusicPersistRetryAfter = Instant.EPOCH;
+                status = "Account verified and saved with Windows CurrentUser DPAPI. Automatic restore enabled.";
+            }
+        } catch (Exception error) {
+            synchronized (this) {
+                if (!valid(operation) || account != verified || !rememberEnabled || verified.qqMusicRotation() != rotation) return;
+                savedQqMusicRotation = -1;
+                qqMusicPersistRetryAfter = clock.instant().plusSeconds(300);
+                status = "Account verified in memory; secure save failed. No plaintext fallback.";
+            }
         }
     }
     private void watch() {
         boolean notify = false;
         synchronized (this) {
             if (closed) return;
+            Instant now = clock.instant();
+            boolean qqRenewalDue = platform == AccountPlatform.QQMUSIC && account != null && qqMusicRenewer != null
+                    && qqMusicRenewal == null && account.qqMusicRenewalDue(now);
             if (!permitted()) {
                 boolean wasActive = account != null || (current != null && current.active.get());
                 discardOperation(); retireAccount(); phase = Phase.IDLE; status = "Permission revoked; memory session and pending login closed."; notify = wasActive;
             } else if (account != null && !account.isActive()) {
                 retireAccount(); phase = Phase.EXPIRED; status = "Account credential expired. Login again explicitly."; notify = true;
             } else if (current != null && current.session != null && !clock.instant().isBefore(current.session.expiresAt())) expire(current);
+            else if (qqRenewalDue) submitQqMusicRenewal();
+            else if (platform == AccountPlatform.QQMUSIC && account != null && rememberEnabled && store != null
+                    && qqMusicRenewal == null && !qqMusicPersistQueued
+                    && !now.isBefore(qqMusicPersistRetryAfter)
+                    && account.qqMusicRotation() != savedQqMusicRotation) submitQqMusicPersist();
         }
         if (notify) changed();
+    }
+    private synchronized void submitQqMusicRenewal() {
+        if (closed || qqMusicRenewal != null || qqMusicWorker == null || qqMusicRenewer == null || account == null) return;
+        var renewal = new Renewal(account); qqMusicRenewal = renewal;
+        try { qqMusicWorker.execute(() -> runQqMusicRenewal(renewal)); }
+        catch (RuntimeException unavailable) { if (qqMusicRenewal == renewal) qqMusicRenewal = null; }
+    }
+    private void runQqMusicRenewal(Renewal renewal) {
+        try (RequestScope request = new RequestScope(() -> qqMusicRenewalActive(renewal), 60000)) {
+            renewal.request = request; request.check();
+            qqMusicRenewer.renew(renewal.account, true, request);
+        } catch (Exception | LinkageError ignored) { }
+        finally {
+            boolean stateChanged = false;
+            synchronized (this) {
+                if (account == renewal.account && account != null && !account.isActive()) {
+                    retireAccount(); phase = Phase.EXPIRED;
+                    status = "Account credential expired. Login again explicitly."; stateChanged = true;
+                }
+            }
+            renewal.active.set(false);
+            synchronized (this) {
+                if (qqMusicRenewal == renewal) qqMusicRenewal = null;
+                if (!closed && qqMusicRenewal == null && account == renewal.account && account != null
+                        && account.isActive() && account.qqMusicRotation() != savedQqMusicRotation)
+                    submitQqMusicPersist();
+            }
+            if (stateChanged) changed();
+        }
+    }
+    private boolean qqMusicRenewalActive(Renewal renewal) {
+        synchronized (this) {
+            return renewal.active.get() && !closed && permitted() && account == renewal.account
+                    && renewal.account.isActive() && qqMusicRenewal == renewal;
+        }
+    }
+    private synchronized void submitQqMusicPersist() {
+        if (closed || !rememberEnabled || qqMusicPersistQueued || account == null || store == null || current == null
+                || qqMusicRenewal != null || clock.instant().isBefore(qqMusicPersistRetryAfter)) return;
+        var candidate = account;
+        var operation = current;
+        qqMusicPersistQueued = true;
+        try {
+            worker.execute(() -> {
+                try {
+                    synchronized (this) {
+                        if (!valid(operation) || account != candidate || !rememberEnabled || !permitted()
+                                || candidate.qqMusicRotation() == savedQqMusicRotation
+                                || clock.instant().isBefore(qqMusicPersistRetryAfter)) return;
+                    }
+                    saveVerified(operation, candidate);
+                } finally {
+                    synchronized (this) { if (account == candidate) qqMusicPersistQueued = false; }
+                }
+            });
+        } catch (RuntimeException unavailable) { qqMusicPersistQueued = false; }
     }
     public synchronized AccountCredentials credentials() { return account != null && account.isActive() && permitted() && !closed ? account : null; }
     /** Read only: unlike snapshot(), does not watch accounts, acquire locks or copy QR/profile data. */
@@ -336,10 +436,14 @@ public final class AccountLoginController implements AutoCloseable {
                 current != null && current.active.get() && current.session != null ? current.client.qrImage(current.session) : null); }
     }
     private void discardOperation() { if (current != null) current.cancel(); current = null; }
-    private void retireAccount() { if (account != null) account.retire(); account = null; }
+    private void retireAccount() {
+        if (qqMusicRenewal != null) { qqMusicRenewal.cancel(); qqMusicRenewal = null; }
+        if (account != null) account.retire();
+        account = null; savedQqMusicRotation = -1; qqMusicPersistQueued = false; qqMusicPersistRetryAfter = Instant.EPOCH;
+    }
     private void changed() { try { onChange.run(); } catch (RuntimeException ignored) { } }
     @Override public void close() {
         synchronized (this) { if (closed) return; closed = true; discardOperation(); retireAccount(); phase = Phase.CLOSED; status = "Plugin disabled; memory cleared. Remembered login can be verified on the next start."; }
-        changed(); timer.shutdownNow(); worker.shutdownNow();
+        changed(); timer.shutdownNow(); worker.shutdownNow(); if (qqMusicWorker != null) qqMusicWorker.shutdownNow();
     }
 }

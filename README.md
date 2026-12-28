@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.26 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.27 · 开发预览** · Windows / Steam Salt 1.20.0
 
 </div>
 
@@ -81,6 +81,7 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 
 ## 版本与兼容
 
+**1.0.27** QQ 音乐支持自动续期。网页播放地址缺失或对应音质的文件返回 404/410 时，已登录账号会尝试手机端接口。开启“记住登录”后，新凭据通过 Windows DPAPI 加密保存。[续期与播放回退说明](docs/QQMUSIC_RENEWAL_1.0.27.md)
 **1.0.26** Bilibili 音频接入远程收藏和关联投稿视频。音频右键可收藏到 B 站收藏夹，收藏夹中的音频可直接播放并识别重复收藏。音频详情包含关联投稿时，按其 BVID／AV 和 CID 定位对应分 P，沿用「播放记录上报」开关、15 秒心跳与暂停／切歌／播完结算；音乐视频入口使用现有原生视频窗口，画面静音并跟随 Salt 音频进度、暂停和倍速。没有关联投稿或无法定位对应分 P 时不显示视频入口、不发送视频心跳；音频播放和收藏保持可用。已添加模拟接口与离屏原生会话回归，真实账号的收藏及历史记录入账待测试。
 
 **1.0.25** 新增 Bilibili 音频适配：支持 `au<sid>` 曲目播放、UP 主空间音频列表（手机样式「视频／合集／音频」标签、方形封面、发布日期、播放量与时长）和音频歌词。搜索框可直接粘贴空间链接（如 `m.bilibili.com/space/396194`）或音频链接（`bilibili.com/audio/au18112`）；音频列表支持排序、播放全部、保存到本地歌单与插播，但不提供远程收藏和音乐视频。音频流沿用现有 B 站域名白名单与严格 Range 探测，不发送 Cookie、不绕过会员或试听限制；音频歌词仅对当前拥有且正在播放的曲目加载。

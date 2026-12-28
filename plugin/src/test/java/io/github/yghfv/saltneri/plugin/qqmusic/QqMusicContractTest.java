@@ -47,7 +47,10 @@ public final class QqMusicContractTest {
         final List<Map<String,Object>> bodies=new ArrayList<>();
         String preview="",vkeyMid=MID,profileId="42",mediaSize="4096";
         int businessCode,dataCode,dataSubcode,denyHigh,denied,playlistTotal=23;
-        boolean truncated,wrongSong,allQualities,canonicalPath,badEcho;String malformed;
+        int phoneSessionCalls;
+        int phoneResult;
+        long expiration;
+        boolean truncated,wrongSong,allQualities,canonicalPath,badEcho,webVkeyEmpty,expirePhoneSessionOnce;String malformed;
         List<String> sip=List.of("http://dl.stream.qqmusic.qq.com/");
         final Map<String,Integer> mediaStatuses=new HashMap<>();
         final Map<String,Integer> hostStatuses=new HashMap<>();
@@ -58,7 +61,9 @@ public final class QqMusicContractTest {
             Object data;var headers=new HashMap<String,String>();int status=200;
             if(body!=null) {
                 var root=object(BoundedJson.parse(body));bodies.add(root);var req=object(root.get("req_0"));
-                var param=object(req.get("param"));String method=text(req,"method");
+                var comm=object(root.get("comm"));var param=object(req.get("param"));String method=text(req,"method");
+                boolean phone=method.equals("GetSession")
+                        ? "42".equals(comm.get("qq")) : method.equals("UrlGetVkey") && number(comm.get("ct"),0)==11;
                 data=switch(method) {
                     case "GetLoginUserInfo" -> Map.of("info",Map.of("uin",profileId,"nick","Fixture","logo","https://y.qq.com/avatar.jpg"));
                     case "get_song_detail_yqq" -> {
@@ -77,9 +82,23 @@ public final class QqMusicContractTest {
                         String filename=(String)array(param.get("filename")).getFirst();
                         boolean reject=denied!=0 || denyHigh!=0 && !filename.startsWith("M500") || unavailableFormats.contains(filename.substring(0,4));
                         String returned=canonicalPath?filename.substring(0,4)+MEDIA+filename.substring(filename.indexOf('.')):filename;
+                        String purl=reject?"":preview.isEmpty()?returned+"?guid=1234567890&vkey=TOKEN_SECRET&uin=42&fromtag=0&src=M500":preview;
                         yield Map.of("sip",sip,"midurlinfo",List.of(Map.of(
-                                "songmid",vkeyMid,"result",reject?104003:0,"vkey","TOKEN_SECRET","filename",badEcho?"FOREIGN_SECRET":filename,
-                                "purl",reject?"":preview.isEmpty()?returned+"?guid=1234567890&vkey=TOKEN_SECRET&uin=42&fromtag=0&src=M500":preview)));
+                                "songmid",vkeyMid,"result",reject?104003:phone?phoneResult:0,"vkey","TOKEN_SECRET","filename",badEcho?"FOREIGN_SECRET":filename,
+                                "purl",!phone && webVkeyEmpty?"":purl)));
+                    }
+                    case "GetSession" -> {
+                        boolean renewalEnroll="0".equals(text(comm,"qq"));
+                        if(phone && expirePhoneSessionOnce && phoneSessionCalls++==0) yield Map.of("code",1000);
+                        yield Map.of("session",Map.of("uid",renewalEnroll?"902":phone?"901":"900",
+                                "sid",renewalEnroll?"ENROLL_SID_SECRET":phone?"PHONE_SID_SECRET":"SID_SECRET"));
+                    }
+                    case "Login","QQLogin" -> {
+                        var fresh=new LinkedHashMap<String,Object>();
+                        fresh.put("musicid","42");fresh.put("musickey","NEW_SECRET");fresh.put("keyExpiresIn",86400);
+                        fresh.put("expired_at",CLOCK.instant().plusSeconds(86400).getEpochSecond());
+                        fresh.put("refresh_token","REFRESH_SECRET");
+                        yield fresh;
                     }
                     case "get_radio_track" -> Map.of("tracks",List.of(Map.of("Track",song(0)),Map.of("Track",song(1))));
                     case "GetPlayLyricInfo" -> Map.of("lyric",Base64.getEncoder().encodeToString("[00:01.00]Original\n".getBytes(StandardCharsets.UTF_8)),
@@ -101,6 +120,7 @@ public final class QqMusicContractTest {
                     default -> throw new IOException("Unexpected QQ fixture method");
                 };
                 var payload=new LinkedHashMap<>(object(data));
+                if(expiration>0 && (method.equals("UrlGetVkey") || method.equals("CgiGetVkey")))payload.put("expiration",expiration);
                 if(dataCode!=0)payload.put("code",dataCode);
                 if(dataSubcode!=0)payload.put("subcode",dataSubcode);
                 byte[] bytes=jsonBytes(Map.of("code",businessCode,"req_0",Map.of("code",0,"data",payload)));
@@ -188,6 +208,16 @@ public final class QqMusicContractTest {
             var resolved=resolve(authenticated,a.value,QqMusicClient.Quality.STANDARD);
             check(authenticated.requests.getLast().getURL().getHost().equals("aqqmusic.tc.qq.com"));
             check(authenticated.requests.getLast().getRequestProperty("Cookie")==null && resolved.lease().length()==4096);
+        }
+        for(long lifetime:List.of(60L,86400L,Long.MAX_VALUE)) {
+            var shortLease=new Fixture();shortLease.expiration=lifetime;
+            check(resolve(shortLease,null,QqMusicClient.Quality.STANDARD).expiresAt()
+                    .equals(CLOCK.instant().plusSeconds(Math.min(lifetime,30*86400L))));
+        }
+        var expiring=new Fixture();expiring.expiration=86400;
+        try(var a=new AutoCloseableAccount(account())) {
+            var resolved=resolve(expiring,a.value,QqMusicClient.Quality.STANDARD);
+            check(resolved.lease().expiresAt().equals(CLOCK.instant().plusSeconds(86400)));
         }
         for(String host:List.of("aqqmusic.tc.qq.com.evil","evil.tc.qq.com","qq.com","random.qq.com"))
             fails(()->MediaLease.requireTarget(MediaLease.Platform.QQMUSIC,URI.create("https://"+host+"/media.mp3")));
@@ -292,6 +322,48 @@ public final class QqMusicContractTest {
             var lyric=requests.client(null).lyrics(QqMusicTarget.parse(MID),r);
             check(lyric.contains("[00:01.000]Original") && lyric.contains("[00:01.000]Translation") && !lyric.contains("//"));
         }
+        try(var signedIn=new AutoCloseableAccount(account())) {
+            var refused=new Fixture();refused.webVkeyEmpty=true;refused.phoneResult=104003;
+            fails(()->resolve(refused,signedIn.value,QqMusicClient.Quality.STANDARD));
+            check(refused.requests.stream().allMatch(response->response.getURL().getHost().equals("u.y.qq.com")));
+        }
+        var phoneFallback=new Fixture();phoneFallback.webVkeyEmpty=true;phoneFallback.expirePhoneSessionOnce=true;
+        try(var request=new RequestScope(()->true)) {
+            var renewable=new AccountCredentials(AccountPlatform.QQMUSIC,"42",List.of(
+                    new ScopedCookies.Entry("qqmusic_key","OLD_SECRET","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600)),
+                    new ScopedCookies.Entry("tmeLoginType","2","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600)),
+                    new ScopedCookies.Entry("psrf_qqopenid","OPENID_SECRET","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600)),
+                    new ScopedCookies.Entry("psrf_musickey_createtime",Long.toString(CLOCK.instant().minusSeconds(7200).getEpochSecond()),
+                            "y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600))),CLOCK);
+            var resolved=phoneFallback.client(renewable).resolve(QqMusicTarget.parse(MID),QqMusicClient.Quality.STANDARD,renewable.accountScope(),request);
+            var getSessions=phoneFallback.bodies.stream().filter(body->"GetSession".equals(method(body))).toList();
+            var webVkeys=phoneFallback.bodies.stream().filter(body->"UrlGetVkey".equals(method(body)) && ct(body)==24).toList();
+            var phoneVkeys=phoneFallback.bodies.stream().filter(body->"UrlGetVkey".equals(method(body)) && ct(body)==11).toList();
+            check(getSessions.size()>=3 && webVkeys.size()>=1 && phoneVkeys.size()==1);
+            check(getSessions.stream().allMatch(body->{try{var c=object(body.get("comm"));return number(c.get("ct"),0)==11 && ("0".equals(text(c,"qq")) || "42".equals(text(c,"qq")));}catch(IOException invalid){return false;}}));
+            check(getSessions.stream().filter(body->{try{var c=object(body.get("comm"));return "42".equals(text(c,"qq"));}catch(IOException invalid){return false;}}).count()>=1);
+            check("901".equals(object(phoneVkeys.getFirst().get("comm")).get("uid")));
+            check(comm(phoneVkeys.getFirst()).get("OpenUDID").equals(object(object(phoneVkeys.getFirst().get("req_0")).get("param")).get("guid")));
+            check(renewable.qqMusicRotation()==1 && resolved.lease().isActive());
+            var phoneRequest=phoneFallback.requests.stream().filter(r->r.getURL().getHost().equals("u.y.qq.com")
+                    && r.getRequestProperty("User-Agent").equals(PHONE_AGENT)).findFirst().orElseThrow();
+            check(phoneRequest.getRequestProperty("Cookie")==null);
+            renewable.retire();
+        }
+        var sharedFallback=new Fixture();sharedFallback.mediaStatuses.put("M500",404);
+        try(var request=new RequestScope(()->true)) {
+            var renewable=new AccountCredentials(AccountPlatform.QQMUSIC,"42",List.of(
+                    new ScopedCookies.Entry("qqmusic_key","OLD_SECRET","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600)),
+                    new ScopedCookies.Entry("tmeLoginType","2","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600)),
+                    new ScopedCookies.Entry("psrf_musickey_createtime",Long.toString(CLOCK.instant().minusSeconds(7200).getEpochSecond()),
+                            "y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600))),CLOCK);
+            try {sharedFallback.client(renewable).resolve(QqMusicTarget.parse(MID),QqMusicClient.Quality.STANDARD,renewable.accountScope(),request);
+                throw new AssertionError("Shared missing media expected");}
+            catch(MediaRangeProbe.Rejected rejection){check(rejection.status()==404);}
+            check(sharedFallback.requests.stream().filter(r->r.getURL().getPath().contains("M500")).count()==1);
+            check(sharedFallback.bodies.stream().anyMatch(body->"UrlGetVkey".equals(method(body)) && ct(body)==11));
+            renewable.retire();
+        }
         var logical=new OnlinePlaybackController.Target(AccountPlatform.QQMUSIC,MID);
         Path root=Files.createTempDirectory("salt-qq-store-");
         try {
@@ -308,6 +380,15 @@ public final class QqMusicContractTest {
         System.out.println("PASS: "+checks+" QQ identity/catalog/quality/full-track/lyrics/saved-target/account-isolation checks; synthetic only");
     }
     private static String textUnchecked(Map<String,Object> body) {return body.toString();}
+    private static String method(Map<String,Object> body) {
+        try {return text(object(body.get("req_0")),"method");} catch(IOException invalid) {return "";}
+    }
+    private static Map<String,Object> comm(Map<String,Object> body) {
+        try {return object(body.get("comm"));} catch(IOException invalid) {return Map.of();}
+    }
+    private static long ct(Map<String,Object> body) {
+        try {return number(object(body.get("comm")).get("ct"),0);} catch(IOException invalid) {return 0;}
+    }
     private static final class AutoCloseableAccount implements AutoCloseable {
         final AccountCredentials value;AutoCloseableAccount(AccountCredentials value) {this.value=value;}
         public void close() {value.retire();}

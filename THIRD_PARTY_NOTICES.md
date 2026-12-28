@@ -77,6 +77,14 @@ QQ Music additions in 0.8.38 are GPL-3.0-or-later adaptations of the same pinned
 - `PlatformIcons.kt` QQ path: `app/src/main/res/drawable/ic_qq_music.xml`; not part of the Simple Icons CC0 paths. Brand ownership remains unchanged.
 - `auth/WindowsQqMusicWebLogin.java` and the shared isolated Edge helper are plugin-specific desktop integration. The QQ/WeChat official page completes authentication; no QIMEI device emulation or preview fallback is ported.
 
+The user-supplied reference archive `QQ 音乐.zip` contains a community QQ Music module
+by `cwuom` under GPL-3.0. Its renewal and playback behavior informed the independent
+Salt Extend implementation in `auth/QqMusicSessionRenewer.java` and the QQ playback
+fallback in `qqmusic/QqMusicClient.java`. The reference files consulted were
+`lib/session.js`, `lib/stream.js`, `lib/login.js`, `lib/net.js` and `lib/util.js`.
+No upstream runtime code is bundled; the Java implementation retains the project's
+bounded transport, account scopes and media-lease checks.
+
 Arithmetic in the duration ports avoids overflow on invalid, extremely large input while retaining
 upstream results on normal media durations. The selection port is intentionally incomplete:
 it accepts already validated loader results and does not implement upstream caller eligibility,

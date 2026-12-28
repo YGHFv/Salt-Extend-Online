@@ -1,7 +1,7 @@
 package io.github.yghfv.saltneri.plugin.qqmusic;
 
 /* Song/quality/vkey mapping adapted from NeriPlayer QQMusicClient (GPL-3.0-or-later).
- * Never asks for RS02 previews or retries a login/risk-control rejection. */
+ * Only explicitly expired sessions trigger a single renewal and replay. */
 
 import io.github.yghfv.saltneri.core.TrackKey;
 import io.github.yghfv.saltneri.plugin.auth.*;
@@ -13,9 +13,11 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.CancellationException;
 import static io.github.yghfv.saltneri.plugin.qqmusic.QqMusicHttp.*;
 
 public final class QqMusicClient {
+    private static final List<String> OFFICIAL_STREAM_HOSTS = List.of("isure.stream.qqmusic.qq.com", "dl.stream.qqmusic.qq.com", "ws.stream.qqmusic.qq.com");
     public enum Quality {
         STANDARD("standard","M500","mp3",-1,false), HIGHER("higher","O600","ogg",-1,false),
         HIGH("exhigh","O800","ogg",-1,false), LOSSLESS("lossless","F000","flac",-1,false),
@@ -67,8 +69,37 @@ public final class QqMusicClient {
     }
     public Resolved resolve(QqMusicTarget target,Quality preferred,String scope,RequestScope request) throws IOException {
         if(scope==null || scope.isBlank() || account!=null && !scope.equals(account.accountScope())) throw new IOException("QQ account scope mismatch");
-        if(account!=null) try(var verifier=new QqMusicQrClient(clock,http)) {var verified=verifier.verify(account,request);verified.retire();}
-        Song song=song(target,request);String guid=Long.toString(1_000_000_000L+new java.security.SecureRandom().nextInt(1_000_000_000));
+        return resolveAttempt(target,preferred,scope,request,false);
+    }
+    private Resolved resolveAttempt(QqMusicTarget target,Quality preferred,String scope,RequestScope request,boolean retryUsed) throws IOException {
+        try {
+            if(account!=null) try(var verifier=new QqMusicQrClient(clock,http)) {var verified=verifier.verify(account,request);verified.retire();}
+            Song song=song(target,request);
+            return resolveSong(target,preferred,scope,song,request);
+        } catch(IOException expired) {
+            if(account==null || retryUsed || !expiredSession(expired)) throw expired;
+            if(!renewOnce(request)) throw expired;
+            request.check();
+            return resolveAttempt(target,preferred,scope,request,true);
+        }
+    }
+    private boolean renewOnce(RequestScope request) throws IOException {
+        if(account==null || !account.isActive()) return false;
+        return new QqMusicSessionRenewer(clock,http).renew(account,false,request);
+    }
+    private void checkPhoneAccount() {
+        if(account==null || !account.isActive()) throw new CancellationException("QQ account retired");
+    }
+    private static boolean expiredSession(IOException error) {
+        if(error instanceof AuthFailure failure) return failure.expiredQqSession();
+        return error instanceof QqMusicHttp.Rejected rejected && rejected.businessRejection()
+                && QqMusicHttp.expiredSessionCode(rejected.code());
+    }
+    private Resolved resolveSong(QqMusicTarget target,Quality preferred,String scope,Song song,RequestScope request) throws IOException {
+        String guid=Long.toString(1_000_000_000L+new java.security.SecureRandom().nextInt(1_000_000_000));
+        PhoneFallback phoneFallback=account==null?null:new PhoneFallback(request);
+        var attemptedCandidates=new LinkedHashSet<URI>();
+        var headers=Map.of("User-Agent",AGENT,"Referer","https://y.qq.com/");
         MediaRangeProbe.Rejected missingMedia=null;
         for(Quality quality:preferred.fallbacks()) {
             request.check();
@@ -83,44 +114,25 @@ public final class QqMusicClient {
                 if(expected<=0) continue;
                 if(expected>2L*1024*1024*1024)throw new IOException("QQ full-track size invalid");
                 String filename=format.prefix()+(quality.mediaOnly?media:target.mid()+media)+"."+format.extension();
+                String mediaOnly=format.prefix()+media+"."+format.extension();
+                if(account!=null)checkPhoneAccount();
                 var parameters=new LinkedHashMap<String,Object>(Map.of("filename",List.of(filename),"guid",guid,"songmid",List.of(target.mid()),
                         "songtype",List.of(0),"uin",account==null?"0":account.userId(),"loginflag",1,"platform","20"));
                 if(account!=null)parameters.put("ctx",0);
-                var data=http.call(account==null?"vkey.GetVkeyServer":"music.vkey.GetVkey",account==null?"CgiGetVkey":"UrlGetVkey",parameters,account,request);
-                var entries=array(data.get("midurlinfo"));
-                if(entries.size()!=1)throw new IOException("QQ vkey identity missing");
-                var entry=object(entries.getFirst());
-                if(!target.mid().equals(text(entry,"songmid")))throw new IOException("QQ vkey identity mismatch");
-                long result=number(entry.get("result"),0);
-                if(result!=0 && result!=104003) throw new Rejected(result);
-                String purl=text(entry,"purl");
-                if(purl.isEmpty() || result==104003)continue;
-                validateMediaPath(purl,filename,format.prefix()+media+"."+format.extension(),entry);
-                var candidates=new LinkedHashSet<URI>();
-                for(Object domain:array(data.get("sip"))) {
-                    if(!(domain instanceof String s))continue;
-                    try {
-                        URI base=URI.create(s.replaceFirst("^http:","https:"));
-                        MediaLease.requireTarget(MediaLease.Platform.QQMUSIC,base);
-                        if(base.getRawQuery()!=null || !"/".equals(base.getPath()))continue;
-                        URI candidate=base.resolve(purl);MediaLease.requireTarget(MediaLease.Platform.QQMUSIC,candidate);candidates.add(candidate);
-                    } catch(IllegalArgumentException ignored) { }
-                }
-                if(candidates.isEmpty())candidates.add(URI.create("https://dl.stream.qqmusic.qq.com/"+purl));
-                var headers=Map.of("User-Agent",AGENT,"Referer","https://y.qq.com/");
-                Instant expiry=clock.instant().plusSeconds(600);
+                Map<String,Object> data=http.call(account==null?"vkey.GetVkeyServer":"music.vkey.GetVkey",account==null?"CgiGetVkey":"UrlGetVkey",parameters,account,request);
+                var address=address(data,target,filename,mediaOnly);
                 MediaRangeProbe.Result probe=null;
-                for(URI candidate:candidates) {
-                    try {
-                        probe=MediaRangeProbe.probe(MediaLease.Platform.QQMUSIC,candidate,headers,expected,expiry,clock,
-                                address->opener.open(address,null),request,()->{request.check();if(account!=null && !account.isActive())throw new java.util.concurrent.CancellationException();});
-                        break;
-                    } catch(MediaRangeProbe.Rejected rejected) {
-                        // A valid vkey can point to an absent encoding. Try only the supplied
-                        // mirrors, then the next official quality; authorization failures stop here.
-                        if(rejected.status()!=404 && rejected.status()!=410)throw rejected;
-                        missingMedia=rejected;request.check();
-                    }
+                if(address!=null) {
+                    var outcome=probeMedia(address,headers,expected,request,attemptedCandidates);
+                    if(outcome.missing()!=null)missingMedia=outcome.missing();
+                    probe=outcome.result();
+                }
+                if(probe==null && phoneFallback!=null) {
+                    var phone=phoneFallback.find(parameters,filename,target,mediaOnly);
+                    if(phone==null)continue;
+                    var outcome=probeMedia(phone,headers,expected,request,attemptedCandidates);
+                    if(outcome.missing()!=null)missingMedia=outcome.missing();
+                    probe=outcome.result();
                 }
                 if(probe==null)continue;
                 request.check();
@@ -131,6 +143,107 @@ public final class QqMusicClient {
         }
         if(missingMedia!=null)throw missingMedia;
         throw new TrackUnavailable(104003);
+    }
+    private record ProbeOutcome(MediaRangeProbe.Result result,MediaRangeProbe.Rejected missing) { }
+    private ProbeOutcome probeMedia(Address address,Map<String,String> headers,long expected,
+                                    RequestScope request,Set<URI> attempted) throws IOException {
+        Instant expiry=leaseExpiry(address.data());
+        MediaRangeProbe.Rejected missing=null;
+        for(URI candidate:candidates(address.data(),address.purl())) {
+            if(!attempted.add(candidate))continue;
+            try {
+                return new ProbeOutcome(MediaRangeProbe.probe(MediaLease.Platform.QQMUSIC,candidate,headers,expected,expiry,clock,
+                        uri->opener.open(uri,null),request,()->{request.check();if(account!=null)checkPhoneAccount();}),null);
+            } catch(MediaRangeProbe.Rejected rejected) {
+                if(rejected.status()!=404 && rejected.status()!=410)throw rejected;
+                missing=rejected;
+                request.check();
+            }
+        }
+        return new ProbeOutcome(null,missing);
+    }
+    private static LinkedHashSet<URI> candidates(Map<String,Object> data,String purl) throws IOException {
+        var candidates=mirrorCandidates(data,purl);
+        if(candidates.isEmpty()) {
+            for(String host:OFFICIAL_STREAM_HOSTS) {
+                URI candidate=URI.create("https://"+host+"/"+purl);
+                MediaLease.requireTarget(MediaLease.Platform.QQMUSIC,candidate);candidates.add(candidate);
+            }
+        }
+        return candidates;
+    }
+    private static LinkedHashSet<URI> mirrorCandidates(Map<String,Object> data,String purl) throws IOException {
+        var candidates=new LinkedHashSet<URI>();
+        for(Object domain:array(data.get("sip"))) {
+            if(!(domain instanceof String value))continue;
+            try {
+                URI base=URI.create(value.replaceFirst("^http:","https:"));
+                MediaLease.requireTarget(MediaLease.Platform.QQMUSIC,base);
+                if(base.getRawQuery()!=null || !"/".equals(base.getPath()))continue;
+                URI candidate=base.resolve(purl);MediaLease.requireTarget(MediaLease.Platform.QQMUSIC,candidate);candidates.add(candidate);
+            } catch(IllegalArgumentException ignored) { }
+        }
+        return candidates;
+    }
+    private Instant leaseExpiry(Map<String,Object> data) {
+        Instant expiry=clock.instant().plusSeconds(600);
+        if(data.get("expiration")!=null) try {
+            long life=number(data.get("expiration"),0);
+            if(life>0) expiry=clock.instant().plusSeconds(Math.min(life,30*86400L));
+        } catch(IOException ignored) { }
+        return expiry;
+    }
+    private record Address(Map<String,Object> data,String purl) { }
+    private static Address address(Map<String,Object> data,QqMusicTarget target,String filename,String mediaOnly) throws IOException {
+        var entries=array(data.get("midurlinfo"));
+        if(entries.isEmpty())return null;
+        if(entries.size()!=1)throw new IOException("QQ vkey identity missing");
+        var entry=object(entries.getFirst());
+        if(!target.mid().equals(text(entry,"songmid")))throw new IOException("QQ vkey identity mismatch");
+        long result=number(entry.get("result"),0);
+        if(result==104003)return null;
+        if(result!=0)throw new Rejected(result,false,true);
+        String purl=text(entry,"purl");
+        if(purl.isEmpty())return null;
+        validateMediaPath(purl,filename,mediaOnly,entry);
+        return new Address(data,purl);
+    }
+    private final class PhoneFallback {
+        private final RequestScope request;
+        private final String guid=UUID.randomUUID().toString().replace("-","");
+        private Map<String,Object> comm;
+        private boolean unavailable;
+        private PhoneFallback(RequestScope request) {this.request=request;}
+        private Address find(Map<String,Object> parameters,String filename,QqMusicTarget target,String mediaOnly) throws IOException {
+            if(unavailable)return null;
+            checkPhoneAccount();
+            Map<String,Object> data;
+            try {
+                if(comm==null) {
+                    String type=cookie(account,"tmeLoginType");
+                    if(!Set.of("1","2").contains(type))throw new IOException("QQ login type missing");
+                    comm=phoneComm(account.userId(),cookie(account,"qqmusic_key"),Integer.parseInt(type),guid);
+                    var enrolled=http.callWithComm("music.getSession.session","GetSession",
+                            Map.of("uid","","vkey",0,"caller",0),comm,account,false,PHONE_AGENT,request);
+                    var session=enrolled.get("session") instanceof Map<?,?> value?object(value):enrolled;
+                    String uid=sessionId(session,"uid"),sid=sessionId(session,"sid");
+                    if(uid.isEmpty() || sid.isEmpty())throw new IOException("QQ phone session unavailable");
+                    comm.put("uid",uid);
+                    comm.put("sid",sid);
+                }
+                checkPhoneAccount();
+                var phone=new LinkedHashMap<String,Object>(parameters);
+                phone.put("guid",guid);
+                data=http.callWithComm("music.vkey.GetVkey","UrlGetVkey",phone,comm,account,false,PHONE_AGENT,request);
+            } catch(QqMusicHttp.Rejected rejected) {
+                throw rejected;
+            } catch(IOException temporary) {
+                request.check();
+                unavailable=true;
+                return null;
+            }
+            return address(data,target,filename,mediaOnly);
+        }
     }
     private static List<AudioFormat> formats(Map<String,Object> raw,Quality quality) throws IOException {
         var primary=new AudioFormat(quality.prefix,quality.extension,expectedSize(raw,quality));

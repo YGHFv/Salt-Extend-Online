@@ -10,10 +10,12 @@ import java.time.*;
 import java.util.*;
 
 final class QqMusicWebCookies {
+    static final Set<String> RENEWAL_FIELDS=Set.of("psrf_qqrefresh_token","wxrefresh_token","refresh_key","refresh_token",
+            "refreshtoken","psrf_qqaccess_token","access_token","psrf_access_token_expiresAt");
     static final Set<String> NAMES=Set.of("qqmusic_key","qm_keyst","musickey","qqmusic_uin","uin","wxuin",
             "tmeLoginType","login_type","euin","qqmusic_privilege","psrf_musickey_createtime",
             "psrf_access_token_expiresAt","psrf_qqopenid","psrf_qqunionid","psrf_qqaccess_token",
-            "wxopenid","wxunionid");
+            "psrf_qqrefresh_token","wxrefresh_token","refresh_key","refresh_token","refreshtoken","wxopenid","wxunionid");
     private record Observed(String name,String value,String domain,Instant expiry) { }
     private QqMusicWebCookies() { }
     static AccountCredentials decode(byte[] output,Clock clock) throws IOException {
@@ -79,16 +81,18 @@ final class QqMusicWebCookies {
         if(type.equals("1") && selected.containsKey("wxuin") && selected.containsKey("qqmusic_uin")
                 && !id.equals(QqMusicLoginResponse.identity(selected.get("wxuin").value.replaceFirst("^o0*",""))))
             throw failure(AuthFailure.Reason.IDENTITY);
-        Instant expiry=key.expiry.isBefore(identity.expiry)?key.expiry:identity.expiry;
-        if(family!=null && family.expiry.isBefore(expiry))expiry=family.expiry;
+        Instant sessionExpiry=key.expiry.isBefore(identity.expiry)?key.expiry:identity.expiry;
+        if(family!=null && family.expiry.isBefore(sessionExpiry))sessionExpiry=family.expiry;
+        Instant expiry=sessionExpiry;
         var tokenExpiry=selected.get("psrf_access_token_expiresAt");
+        Instant accessExpiry=null;
         if(tokenExpiry!=null) {
             try {
-                long seconds=Long.parseLong(tokenExpiry.value);
-                if(seconds>0) {
-                    var until=Instant.ofEpochSecond(seconds);
-                    if(!until.isAfter(clock.instant()))throw failure(AuthFailure.Reason.CREDENTIAL);
-                    if(until.isBefore(expiry))expiry=until;
+                long epoch=Long.parseLong(tokenExpiry.value);
+                if(epoch>0) {
+                    if(epoch>1_000_000_000_000L)epoch/=1000;
+                    var until=Instant.ofEpochSecond(epoch);
+                    accessExpiry=until.isBefore(sessionExpiry)?until:sessionExpiry;
                 }
             } catch(NumberFormatException | DateTimeException unavailable) { }
         }
@@ -98,9 +102,17 @@ final class QqMusicWebCookies {
         canonical.put("qqmusic_uin",id);canonical.put("uin",id);canonical.put("tmeLoginType",type);
         canonical.put("login_type",type.equals("1")?"2":"1");
         if(type.equals("1"))canonical.put("wxuin",id);
+        var refresh=first(selected,type.equals("1")?List.of("wxrefresh_token","psrf_qqrefresh_token","refresh_token","refreshtoken")
+                :List.of("psrf_qqrefresh_token","wxrefresh_token","refresh_token","refreshtoken"));
         for(var c:selected.values())if(!Set.of("musickey","login_type","wxuin").contains(c.name))
             canonical.putIfAbsent(c.name,c.value);
-        for(var c:canonical.entrySet())entries.add(new ScopedCookies.Entry(c.getKey(),c.getValue(),"y.qq.com","/",false,true,expiry));
+        if(refresh!=null)canonical.put("refresh_token",refresh.value);
+        for(var c:canonical.entrySet()) {
+            Instant until=accessExpiry!=null && accessExpiry.isBefore(expiry)
+                    && Set.of("psrf_access_token_expiresAt","psrf_qqaccess_token","access_token").contains(c.getKey())
+                    ? accessExpiry : expiry;
+            entries.add(new ScopedCookies.Entry(c.getKey(),c.getValue(),"y.qq.com","/",false,true,until));
+        }
         String agent=root.containsKey("userAgent")?BoundedJson.string(root.get("userAgent")):AuthHttp.DEFAULT_USER_AGENT;
         return new AccountCredentials(AccountPlatform.QQMUSIC,id,entries,clock,new AccountCredentials.Profile("",null),agent);
     }

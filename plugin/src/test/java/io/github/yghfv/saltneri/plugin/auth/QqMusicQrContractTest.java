@@ -32,6 +32,7 @@ public final class QqMusicQrContractTest {
         public long getContentLengthLong() {return body.length;}
         public void disconnect() {disconnected=true;}
         public boolean usingProxy() {return false;}
+        String requestText() {return getRequestProperty("Cookie")==null?"":getRequestProperty("Cookie");}
     }
     private static final class Fixture implements QqMusicHttp.Opener {
         final List<Response> requests=new ArrayList<>();
@@ -86,6 +87,38 @@ public final class QqMusicQrContractTest {
             var response=new Response(uri,status,bytes,cookies,location);requests.add(response);return response;
         }
         QqMusicQrClient client() {return new QqMusicQrClient(CLOCK,new QqMusicHttp(this));}
+    }
+    private static final class RenewalFixture implements QqMusicHttp.Opener {
+        final List<Response> requests=new ArrayList<>();
+        final List<Map<String,Object>> bodies=new ArrayList<>();
+        int loginStatus=200,loginCode=0,enrollCode=0;
+        int loginCalls,failBefore;
+        boolean failEnroll,failLogin;
+        public HttpURLConnection open(URI uri,byte[] body) throws IOException {
+            var root=object(io.github.yghfv.saltneri.plugin.net.BoundedJson.parse(body));bodies.add(root);
+            var req=object(root.get("req_0"));String method=text(req,"method");Object data;int status=200;
+            if(failEnroll && method.equals("GetSession")) {status=loginStatus;data=Map.of();}
+            else if(method.equals("GetSession")) data=Map.of("session",Map.of("uid","900","sid","SID_SECRET"));
+            else if(failLogin || ++loginCalls<=failBefore) {status=loginStatus;data=Map.of("code",loginCode);}
+            else {
+                var fresh=new LinkedHashMap<String,Object>();
+                fresh.put("musicid","42");fresh.put("musickey","NEW_SECRET");fresh.put("keyExpiresIn",86400);
+                fresh.put("expired_at",CLOCK.instant().plusSeconds(86400).getEpochSecond());
+                fresh.put("refresh_token","REFRESH_SECRET");fresh.put("encrypt_uin","ENCRYPTED_SECRET");
+                data=fresh;
+            }
+            var response=new Response(uri,status,jsonBytes(Map.of("code",0,"req_0",Map.of("code",0,"data",data))),List.of(),null);
+            requests.add(response);return response;
+        }
+        QqMusicSessionRenewer renewer() {return new QqMusicSessionRenewer(CLOCK,new QqMusicHttp(this));}
+    }
+    private static AccountCredentials renewableAccount(Clock clock) throws IOException {
+        return new AccountCredentials(AccountPlatform.QQMUSIC,"42",List.of(
+                new ScopedCookies.Entry("qqmusic_key","OLD_SECRET","y.qq.com","/",false,true,clock.instant().plusSeconds(3600)),
+                new ScopedCookies.Entry("tmeLoginType","2","y.qq.com","/",false,true,clock.instant().plusSeconds(3600)),
+                new ScopedCookies.Entry("psrf_qqopenid","OPENID_SECRET","y.qq.com","/",false,true,clock.instant().plusSeconds(3600)),
+                new ScopedCookies.Entry("psrf_access_token_expiresAt",Long.toString(clock.instant().getEpochSecond()+7200),"y.qq.com","/",false,true,clock.instant().plusSeconds(3600))),
+                clock,new AccountCredentials.Profile("",null),QqMusicHttp.AGENT,clock.instant().minusSeconds(7200));
     }
     private static Map<String,Object> webCookie(String name,String value,String domain) {
         return Map.of("name",name,"value",value,"domain",domain,"path","/","session",true,"secure",true);
@@ -227,21 +260,46 @@ public final class QqMusicQrContractTest {
             var account=WindowsQqMusicWebLogin.verifyCookies(webCookies(scoped),CLOCK,c,r);
             check(account.userId().equals("42"));account.retire();
         }
-        for(int mode=0;mode<5;mode++) {
+        for(int mode=0;mode<4;mode++) {
             var rows=webFixture("qqmusic_key","tmeLoginType","2","uin","o00042");
             if(mode==0)rows.remove(2);
             if(mode==1)rows.add(webCookie("login_type","2","y.qq.com"));
             if(mode==2)rows.add(webCookie("qm_keyst","OTHER_SECRET","y.qq.com"));
             if(mode==3)rows.add(webCookie("musickey","OTHER_SECRET","y.qq.com"));
-            if(mode==4)rows.add(webCookie("psrf_access_token_expiresAt",Long.toString(CLOCK.instant().getEpochSecond()-1),"y.qq.com"));
             fails(()->QqMusicWebCookies.decode(webCookies(rows),CLOCK));
         }
         var bounded=webFixture("qm_keyst","tmeLoginType","2","uin","o00042");
         bounded.add(webCookie("psrf_access_token_expiresAt",Long.toString(CLOCK.instant().getEpochSecond()+60),"y.qq.com"));
         var browserAccount=QqMusicWebCookies.decode(webCookies(bounded),CLOCK);
-        check(browserAccount.cookieSnapshot().stream().allMatch(e->e.expiry().equals(CLOCK.instant().plusSeconds(60))));
+        var browserSnapshot=browserAccount.cookieSnapshot();
+        check(browserSnapshot.stream().filter(e->Set.of("psrf_access_token_expiresAt","psrf_qqaccess_token","access_token").contains(e.name()))
+                .allMatch(e->e.expiry().equals(CLOCK.instant().plusSeconds(60))));
+        check(browserSnapshot.stream().filter(e->!Set.of("psrf_access_token_expiresAt","psrf_qqaccess_token","access_token").contains(e.name()))
+                .allMatch(e->e.expiry().equals(CLOCK.instant().plusSeconds(30*86400L))));
         check(browserAccount.header(GATEWAY).contains("musickey=MUSIC_SECRET") && browserAccount.header(GATEWAY).contains("login_type=1"));
         browserAccount.retire();
+        var refreshRows=webFixture("qm_keyst","tmeLoginType","2","uin","o00042");
+        refreshRows.add(webCookie("psrf_qqrefresh_token","REFRESH_SECRET","y.qq.com"));
+        refreshRows.add(webCookie("psrf_access_token_expiresAt",Long.toString(CLOCK.instant().getEpochSecond()+60),"y.qq.com"));
+        var refreshAccount=QqMusicWebCookies.decode(webCookies(refreshRows),CLOCK);
+        var refreshSnapshot=refreshAccount.cookieSnapshot();
+        check(refreshSnapshot.stream().anyMatch(e->e.name().equals("refresh_token") && e.value().equals("REFRESH_SECRET")
+                && e.expiry().equals(CLOCK.instant().plusSeconds(30*86400L))));
+        check(refreshSnapshot.stream().filter(e->e.name().equals("refresh_token")).allMatch(e->e.expiry().isAfter(CLOCK.instant().plusSeconds(86400))));
+        check(!refreshAccount.header(GATEWAY).contains("REFRESH_SECRET"));
+        refreshAccount.retire();
+        var expiredAccess=webFixture("qqmusic_key","tmeLoginType","2","uin","42");
+        expiredAccess.add(webCookie("psrf_qqaccess_token","EXPIRED_SECRET","y.qq.com"));
+        expiredAccess.add(webCookie("psrf_access_token_expiresAt",Long.toString(CLOCK.instant().getEpochSecond()-1),"y.qq.com"));
+        var usable=QqMusicWebCookies.decode(webCookies(expiredAccess),CLOCK);
+        check(usable.isActive() && QqMusicLoginResponse.material(usable).access().isEmpty());
+        usable.retire();
+        var millisRows=webFixture("qm_keyst","tmeLoginType","2","uin","o00042");
+        millisRows.add(webCookie("psrf_access_token_expiresAt",Long.toString((CLOCK.instant().getEpochSecond()+60)*1000),"y.qq.com"));
+        var millisAccount=QqMusicWebCookies.decode(webCookies(millisRows),CLOCK);
+        check(millisAccount.cookieSnapshot().stream().anyMatch(e->e.name().equals("psrf_access_token_expiresAt")
+                && e.expiry().equals(CLOCK.instant().plusSeconds(60))));
+        millisAccount.retire();
         for(String unavailable:List.of("0","unavailable")) {
             var rows=webFixture("qm_keyst","tmeLoginType","2","uin","o00042");
             rows.add(webCookie("psrf_access_token_expiresAt",unavailable,"y.qq.com"));
@@ -301,6 +359,175 @@ public final class QqMusicQrContractTest {
                 }
             }
         }
+        for(String mode:List.of("musicid","str_musicid","loginType","key","mismatch","emptyIdentity","emptyKey")) {
+            var raw=new LinkedHashMap<String,Object>();
+            raw.put("musicid","42");raw.put("musickey","MUSIC_SECRET");raw.put("loginType",2);
+            if(mode.equals("musicid"))raw.put("musicid","bad");
+            if(mode.equals("str_musicid"))raw.put("str_musicid","bad");
+            if(mode.equals("loginType"))raw.put("loginType",3);
+            if(mode.equals("key"))raw.put("musicKey","");
+            if(mode.equals("mismatch"))raw.put("musicKey","OTHER_SECRET");
+            if(mode.equals("emptyIdentity"))raw.put("musicid","");
+            if(mode.equals("emptyKey"))raw.put("musickey","");
+            try {QqMusicLoginResponse.sessionValues(raw);throw new AssertionError("Invalid session metadata accepted: "+mode);}
+            catch(IOException rejected) {check(!String.valueOf(rejected.getMessage()).contains("SECRET"));}
+        }
+        var renewalFixture=new RenewalFixture();
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            String scope=account.accountScope(),revision=account.revision();
+            check(renewalFixture.renewer().renew(account,false,request));
+            check(account.qqMusicRotation()==1 && account.accountScope().equals(scope) && account.revision().equals(revision));
+            check(account.header(GATEWAY).contains("qqmusic_key=NEW_SECRET"));
+            var enrollComm=object(renewalFixture.bodies.getFirst().get("comm"));
+            var deviceComm=object(renewalFixture.bodies.get(1).get("comm"));
+            check(enrollComm.get("OpenUDID").equals(enrollComm.get("udid")) && enrollComm.get("udid").equals(enrollComm.get("OpenUDID2")));
+            check(enrollComm.get("OpenUDID").equals(deviceComm.get("OpenUDID")) && enrollComm.get("OpenUDID").equals(deviceComm.get("udid"))
+                    && enrollComm.get("OpenUDID").equals(deviceComm.get("OpenUDID2")));
+            check(renewalFixture.requests.get(1).getRequestProperty("User-Agent").equals(QqMusicHttp.PHONE_AGENT));
+            check(renewalFixture.requests.stream().allMatch(r->r.getRequestProperty("Cookie")==null));
+            check(account.cookieSnapshot().stream().anyMatch(entry->entry.name().equals("refresh_token") && entry.value().equals("REFRESH_SECRET")
+                    && entry.expiry().isAfter(CLOCK.instant().plusSeconds(80000))));
+            check(account.cookieSnapshot().stream().filter(entry->Set.of("psrf_access_token_expiresAt","psrf_qqaccess_token","access_token").contains(entry.name()))
+                    .allMatch(entry->entry.expiry().equals(CLOCK.instant().plusSeconds(86400))));
+            check(!renewalFixture.renewer().renew(account,false,request));
+            account.retire();
+        }
+        var backoffFixture=new RenewalFixture();backoffFixture.failEnroll=true;backoffFixture.failLogin=true;backoffFixture.loginCode=104604;
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            fails(()->backoffFixture.renewer().renew(account,false,request));
+            int used=backoffFixture.requests.size();
+            check(!backoffFixture.renewer().renew(account,false,request) && backoffFixture.requests.size()==used);
+            account.retire();
+        }
+        var debounceFixture=new RenewalFixture();
+        try(var request=new RequestScope(()->true)) {
+            var fresh=new AccountCredentials(AccountPlatform.QQMUSIC,"42",List.of(
+                    new ScopedCookies.Entry("qqmusic_key","FRESH_SECRET","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600)),
+                    new ScopedCookies.Entry("tmeLoginType","2","y.qq.com","/",false,true,CLOCK.instant().plusSeconds(3600))),CLOCK);
+            check(!debounceFixture.renewer().renew(fresh,false,request));
+            check(debounceFixture.requests.isEmpty());
+            fresh.retire();
+        }
+        var fallbackFixture=new RenewalFixture();fallbackFixture.failBefore=1;fallbackFixture.loginCode=104604;
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            check(fallbackFixture.renewer().renew(account,false,request));
+            check(fallbackFixture.requests.get(1).getRequestProperty("Cookie")==null);
+            check(fallbackFixture.requests.get(2).getRequestProperty("Cookie")!=null);
+            account.retire();
+        }
+        var qqFallback=new RenewalFixture();qqFallback.failBefore=2;qqFallback.loginCode=20261;
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            check(qqFallback.renewer().renew(account,false,request));
+            check(qqFallback.bodies.stream().anyMatch(body->textUnchecked(body).contains("QQLogin")));
+            account.retire();
+        }
+        var rejectedRenewal=new RenewalFixture();rejectedRenewal.failEnroll=true;rejectedRenewal.failLogin=true;rejectedRenewal.loginCode=20261;
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            fails(()->rejectedRenewal.renewer().renew(account,false,request));
+            check(!account.isActive());
+        }
+        var busyRenewal=new RenewalFixture();busyRenewal.failEnroll=true;busyRenewal.failLogin=true;busyRenewal.loginCode=104604;
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            fails(()->busyRenewal.renewer().renew(account,false,request));
+            check(account.isActive() && account.header(GATEWAY).contains("qqmusic_key=OLD_SECRET"));
+            account.retire();
+        }
+        {
+            var clock=CLOCK;
+            var account=renewableAccount(clock);
+            var data=new java.util.LinkedHashMap<String,Object>();
+            data.put("musicid","42");data.put("musickey","NEW_SECRET");data.put("key_expires_in","86400");
+            data.put("musickey_create_time",clock.instant().getEpochSecond());
+            data.put("encrypt_uin","ENCRYPTED_SECRET");
+            var entries=QqMusicLoginResponse.renewalEntries(QqMusicLoginResponse.material(account),data,clock);
+            check(entries.stream().anyMatch(entry->entry.name().equals("euin") && entry.value().equals("ENCRYPTED_SECRET")));
+            check(entries.stream().filter(entry->!Set.of("psrf_access_token_expiresAt","psrf_qqaccess_token","access_token").contains(entry.name()))
+                    .allMatch(entry->entry.expiry().isAfter(clock.instant().plusSeconds(80000))));
+            check(entries.stream().filter(entry->Set.of("psrf_access_token_expiresAt","psrf_qqaccess_token","access_token").contains(entry.name()))
+                    .allMatch(entry->!entry.expiry().isAfter(clock.instant().plusSeconds(7200))));
+            account.retire();
+        }
+        try(var request=new RequestScope(()->true)) {
+            var account=renewableAccount(CLOCK);
+            String before=account.revision();
+            fails(()->new QqMusicSessionRenewer(CLOCK,new QqMusicHttp((uri,body)->{
+                var root=object(io.github.yghfv.saltneri.plugin.net.BoundedJson.parse(body));
+                String method=text(object(root.get("req_0")),"method");
+                return new Response(uri,200,jsonBytes(Map.of("code",0,"req_0",Map.of("code",0,"data",
+                        method.equals("GetSession")?Map.of("session",Map.of("uid","900","sid","SID_SECRET")):Map.of("musicid","43","musickey","NEW_SECRET")))),List.of(),null);
+            })).renew(account,false,request));
+            check(account.isActive() && account.revision().equals(before) && account.header(GATEWAY).contains("qqmusic_key=OLD_SECRET"));
+            account.retire();
+        }
+        var controllerDirectory=java.nio.file.Files.createTempDirectory("salt-qq-renew-controller-");
+        var controllerStore=new EncryptedAccountStore(controllerDirectory,AuthLifecycleContractTest.protector(),CLOCK);
+        var controllerFixture=new RenewalFixture();
+        var controllerClient=new QrAuthClient() {
+            public Session create(RequestScope request){return new Session("qr",URI.create("https://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=qr"),"",CLOCK.instant().plusSeconds(180));}
+            public Poll poll(Session session,RequestScope request){return new Poll(State.WAITING_SCAN,null);}
+            public AccountCredentials verify(AccountCredentials saved,RequestScope request){return saved;}
+            public AccountCredentials verifyCookies(List<ScopedCookies.Entry> entries,Clock clock,RequestScope request)throws IOException{return renewableAccount(clock);}
+            public void close(){}
+        };
+        try(var controller=new AccountLoginController(AccountPlatform.QQMUSIC,()->controllerClient,()->true,controllerStore,()->{},CLOCK,10,
+                new QqMusicSessionRenewer(CLOCK,new QqMusicHttp(controllerFixture)))) {
+            controller.startCookieLogin("qqmusic_key=OLD_SECRET; tmeLoginType=2; qqmusic_uin=42; psrf_musickey_createtime="
+                    +CLOCK.instant().minusSeconds(7200).getEpochSecond(),true);
+            long until=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(4);
+            while(controller.credentials()==null && System.nanoTime()<until)Thread.sleep(10);
+            var seen=controller.credentials();check(seen!=null);
+            String scope=seen.accountScope(),revision=seen.revision();
+            long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(4);
+            while(seen.qqMusicRotation()==0 && System.nanoTime()<deadline)Thread.sleep(10);
+            check(seen.qqMusicRotation()==1 && seen.accountScope()!=null);
+            check(controller.credentials()==seen && controller.snapshot().phase()==AccountLoginController.Phase.LOGGED_IN);
+            boolean persisted=false;
+            deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(4);
+            while(!persisted && System.nanoTime()<deadline) {
+                AccountCredentials saved=null;
+                try {
+                    saved=controllerStore.load(AccountPlatform.QQMUSIC);
+                    persisted=saved.header(GATEWAY).contains("qqmusic_key=NEW_SECRET");
+                } catch(IOException notSavedYet) { }
+                finally { if(saved!=null) saved.retire(); }
+                if(!persisted) Thread.sleep(10);
+            }
+            check(persisted && seen.accountScope().equals(scope) && seen.revision().equals(revision));
+        }
+        var retryDirectory=java.nio.file.Files.createTempDirectory("salt-qq-renew-retry-");
+        var protectCalls=new java.util.concurrent.atomic.AtomicInteger();
+        var retryStore=new EncryptedAccountStore(retryDirectory,new EncryptedAccountStore.Protector() {
+            final EncryptedAccountStore.Protector delegate=AuthLifecycleContractTest.protector();
+            public byte[] protect(byte[] plain) throws IOException {
+                if(protectCalls.incrementAndGet()>1) throw new IOException("Fixture persist failure");
+                return delegate.protect(plain);
+            }
+            public byte[] unprotect(byte[] sealed) throws IOException {return delegate.unprotect(sealed);}
+        },CLOCK);
+        var retryFixture=new RenewalFixture();
+        try(var controller=new AccountLoginController(AccountPlatform.QQMUSIC,()->controllerClient,()->true,retryStore,()->{},CLOCK,10,
+                new QqMusicSessionRenewer(CLOCK,new QqMusicHttp(retryFixture)))) {
+            controller.startCookieLogin("qqmusic_key=OLD_SECRET; tmeLoginType=2; qqmusic_uin=42; psrf_musickey_createtime="
+                    +CLOCK.instant().minusSeconds(7200).getEpochSecond(),true);
+            long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(4);
+            while(controller.credentials()==null && System.nanoTime()<deadline)Thread.sleep(10);
+            var seen=controller.credentials();check(seen!=null);
+            deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(4);
+            while(seen.qqMusicRotation()==0 && System.nanoTime()<deadline)Thread.sleep(10);
+            check(seen.qqMusicRotation()==1);
+            long retryQuiet=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(500);
+            while(System.nanoTime()<retryQuiet)Thread.sleep(10);
+            int calls=protectCalls.get();
+            Thread.sleep(250);
+            check(protectCalls.get()==calls && calls==2);
+        }
         System.out.println("PASS: "+checks+" QQ QR/OAuth confirmation/session/cookie/identity/state/redaction checks; synthetic only");
     }
+    private static String textUnchecked(Map<String,Object> value) {return value.toString();}
 }

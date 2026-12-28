@@ -143,7 +143,7 @@ public final class QqMusicQrClient implements QrAuthClient {
         if(avatar.isBlank() && saved.profile().avatar()!=null)avatar=saved.profile().avatar().toString();
         check();request.check();
         return new AccountCredentials(AccountPlatform.QQMUSIC,saved.userId(),saved.cookieSnapshot(),clock,
-                AccountCredentials.Profile.from(AccountPlatform.QQMUSIC,name,avatar), saved.userAgent());
+                AccountCredentials.Profile.from(AccountPlatform.QQMUSIC,name,avatar), saved.userAgent(), saved.sessionChangedAt());
     }
     private Response send(URI uri,byte[] body,RequestScope request,int limit) throws IOException {
         check();String host=uri.getHost();
