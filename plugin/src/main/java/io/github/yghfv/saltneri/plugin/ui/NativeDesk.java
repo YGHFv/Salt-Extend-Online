@@ -29,12 +29,18 @@ public final class NativeDesk {
     public static final String APPLE_PLAYBACK_INFO="登录有订阅的 Apple Music 账号后，双击歌曲即可在 Salt 内播放。";
     private Consumer<String> errorToast = text -> {};
     private final Map<String,String> reportedErrors = new java.util.HashMap<>();
+    private boolean playbackErrorReported;
     public void errorToast(Consumer<String> notifier) { errorToast=Objects.requireNonNull(notifier); }
     public void error(String text) { if(permitted.getAsBoolean() && text!=null && !text.isBlank()) errorToast.accept(text); }
     private synchronized void report(String source,String text) {
+        if (source.equals("playback") && text != null && !text.isBlank()) {
+            if (playbackErrorReported) { reportedErrors.put(source,text); return; }
+            playbackErrorReported=true;
+        }
         String previous=reportedErrors.put(source,text);
         if(!text.equals(previous)) error(text);
     }
+    private synchronized void resetPlaybackError() { playbackErrorReported=false; reportedErrors.remove("playback"); }
     private Consumer<LibraryController.Playlist> playlistPlayer = list -> { throw new IllegalStateException("Playlist playback not configured"); };
     public void playlistPlayer(Consumer<LibraryController.Playlist> player) { playlistPlayer=Objects.requireNonNull(player); }
     private volatile SavedPlaylistController savedPlaylists;
@@ -64,7 +70,7 @@ public final class NativeDesk {
         check();if(platformPlaylists==null)throw new IllegalStateException("Platform playlists unavailable");
         platformPlaylists.subscribe(token,library.selection(token));
     }
-    public void playPlaylist(String token) {check();library.requestPlaylist(token);}
+    public void playPlaylist(String token) {check();resetPlaybackError();library.requestPlaylist(token);}
     private Supplier<CoverMode> coverMode=()->CoverMode.FIT;
     public void coverMode(Supplier<CoverMode> value) { coverMode=Objects.requireNonNull(value); }
     public CoverMode coverMode() { return coverMode.get(); }
@@ -112,12 +118,13 @@ public final class NativeDesk {
     public boolean back(AccountPlatform platform) { check(); return library.back(platform); }
     public void playRow(String token) {
         check();
+        resetPlaybackError();
         library.playRow(token, target -> player.playSelected(target, () -> {
             check(); actions.accept(target.platform(), Action.ARM);
         }));
     }
     public void insertRow(String token, OnlinePlaybackController.QueueAction action) {
-        check(); library.playRow(token, target -> {
+        check(); resetPlaybackError(); library.playRow(token, target -> {
             player.insertSelected(target, () -> {
             check(); actions.accept(target.platform(), Action.ARM);
         }, action);});

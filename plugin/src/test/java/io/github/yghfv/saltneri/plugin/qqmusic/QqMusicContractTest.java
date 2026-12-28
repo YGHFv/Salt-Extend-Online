@@ -34,7 +34,11 @@ public final class QqMusicContractTest {
         final byte[] bytes;final Map<String,String> headers;boolean disconnected;
         Response(URI uri,int status,byte[] bytes,Map<String,String> headers) throws IOException {super(uri.toURL());responseCode=status;this.bytes=bytes;this.headers=headers;}
         public void connect() {}
-        public int getResponseCode() {return responseCode;}
+        IOException networkFailure;
+        public int getResponseCode() throws IOException {
+            if (networkFailure != null) throw networkFailure;
+            return responseCode;
+        }
         public InputStream getInputStream() {return new ByteArrayInputStream(bytes);}
         public String getHeaderField(String key) {return headers.get(key);}
         public Map<String,List<String>> getHeaderFields() {return headers.containsKey("Set-Cookie")?Map.of("Set-Cookie",List.of(headers.get("Set-Cookie"))):Map.of();}
@@ -54,6 +58,7 @@ public final class QqMusicContractTest {
         List<String> sip=List.of("http://dl.stream.qqmusic.qq.com/");
         final Map<String,Integer> mediaStatuses=new HashMap<>();
         final Map<String,Integer> hostStatuses=new HashMap<>();
+        final Map<String,IOException> networkFailures=new HashMap<>();
         final Set<String> unavailableFormats=new HashSet<>();
         long size320;
         Map<String,Object> discoveryCover=Map.of("default_url","https://y.qq.com/cover.jpg");
@@ -136,7 +141,9 @@ public final class QqMusicContractTest {
             else {
                 status=hostStatuses.getOrDefault(uri.getHost(),mediaStatuses.getOrDefault(uri.getPath().substring(1,5),206));
                 headers.put("Content-Range","bytes 0-0/"+mediaSize);headers.put("Content-Length","1");
-                var response=new Response(uri,status,new byte[]{42},headers);requests.add(response);return response;
+                var response=new Response(uri,status,new byte[]{42},headers);
+                response.networkFailure=networkFailures.get(uri.getHost());
+                requests.add(response);return response;
             }
             var response=new Response(uri,status,jsonBytes(data),headers);requests.add(response);return response;
         }
@@ -234,6 +241,27 @@ public final class QqMusicContractTest {
         check(resolve(mirror,null,QqMusicClient.Quality.LOSSLESS).quality().equals("lossless"));
         check(mirror.requests.getLast().getURL().getHost().equals("sjy6.stream.qqmusic.qq.com"));
         check(mirror.requests.size()==4 && mirror.requests.stream().allMatch(r->r.disconnected));
+        for (IOException failure : List.of(new UnknownHostException(), new ConnectException(),
+                new NoRouteToHostException(), new SocketTimeoutException())) {
+            var unreachable = new Fixture();
+            unreachable.sip = mirror.sip;
+            unreachable.networkFailures.put("aqqmusic.tc.qq.com", failure);
+            check(resolve(unreachable, null, QqMusicClient.Quality.LOSSLESS).quality().equals("lossless"));
+            check(unreachable.requests.size() == 4 && unreachable.requests.stream().allMatch(r -> r.disconnected));
+            check(unreachable.requests.getLast().getURL().getHost().equals("sjy6.stream.qqmusic.qq.com"));
+            check(unreachable.requests.getLast().getURL().getFile().equals(unreachable.requests.get(2).getURL().getFile()));
+        }
+        var offline = new Fixture();
+        offline.sip = mirror.sip;
+        offline.networkFailures.put("aqqmusic.tc.qq.com", new SocketTimeoutException());
+        offline.hostStatuses.put("sjy6.stream.qqmusic.qq.com", 404);
+        try { resolve(offline, null, QqMusicClient.Quality.LOSSLESS); throw new AssertionError("Network failure expected"); }
+        catch (SocketTimeoutException expected) { check(offline.requests.size() == 4); }
+        var tls = new Fixture();
+        tls.sip = mirror.sip;
+        tls.networkFailures.put("aqqmusic.tc.qq.com", new javax.net.ssl.SSLHandshakeException("TLS"));
+        fails(() -> resolve(tls, null, QqMusicClient.Quality.LOSSLESS));
+        check(tls.requests.size() == 3);
         for(int status:List.of(401,403,412,429,500)) {
             var blocked=new Fixture();blocked.allQualities=true;blocked.sip=mirror.sip;
             blocked.mediaStatuses.put("F000",status);

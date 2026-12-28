@@ -132,19 +132,13 @@ public final class NeteaseClient {
         Metadata metadata = new Metadata(title, artist, label(album.get("name"), true), artist);
         long duration = positive(alias(song, "dt", "duration")); if (duration > 7L * 24 * 3600 * 1000) throw invalid();
         URI cover = cover(album.get("picUrl"));
-        Map<String, Object> parameters = new LinkedHashMap<>(); parameters.put("ids", "[" + target.songId() + "]");
-        parameters.put("level", quality.key()); parameters.put("encodeType", "flac");
-        Map<String, Object> data = exact(successful(json(AUDIO_API, NeteaseEapi.form(parameters), scope, session)).get("data"), target.songId());
-        long dataCode = BoundedJson.integer(data.get("code"));
-        if (dataCode == 404) throw new TrackUnavailable(dataCode);
-        if (dataCode != 200) throw new PlatformRejected(dataCode);
-        fee(data.get("fee"));
-        if (data.get("freeTrialInfo") != null || flag(data.get("isPreview")) || flag(data.get("isTrial"))) throw new TrackUnavailable(-1);
-        if (data.get("freeTrialPrivilege") != null) {
-            Map<String, Object> privilege = BoundedJson.object(data.get("freeTrialPrivilege"));
-            if (numberOrZero(privilege.get("cannotListenReason")) != 0 || flag(privilege.get("listenType"))) throw new TrackUnavailable(-1);
+        Map<String, Object> data = audioData(target, quality, scope, session);
+        if (data == null && quality != Quality.STANDARD) {
+            // A missing mix (e.g. sky) can still have a full stereo stream. Ask once at a lower tier.
+            quality = quality.ordinal() > Quality.LOSSLESS.ordinal() ? Quality.LOSSLESS : Quality.STANDARD;
+            data = audioData(target, quality, scope, session);
         }
-        if(data.get("url")==null) throw new TrackUnavailable(-1);
+        if (data == null) throw new TrackUnavailable(-110);
         long audioDuration = positive(data.get("time"));
         if (Math.abs(audioDuration - duration) > Math.max(2000, duration / 100)) throw new IOException("Incomplete or mismatched NetEase duration");
         long size = positive(data.get("size")); if (size > 2L * 1024 * 1024 * 1024) throw invalid();
@@ -169,6 +163,29 @@ public final class NeteaseClient {
         MediaLease lease = new MediaLease(MediaLease.Platform.NETEASE, probe.uri(), HEADERS, accountScope, probe.expiresAt(), probe.length());
         return new Resolved(TrackKey.netease(Long.toString(target.songId())), metadata, cover, audioDuration, kbps, level, mime, lease, probe.expiresAt());
         } finally { if (session != null) session.retire(); }
+    }
+    /** Only a matched song's explicit -110/null URL allows trying another quality. */
+    private Map<String, Object> audioData(NeteaseTarget target, Quality quality, RequestScope scope,
+                                          AccountCredentials session) throws IOException {
+        Map<String, Object> parameters = new LinkedHashMap<>();
+        parameters.put("ids", "[" + target.songId() + "]");
+        parameters.put("level", quality.key());
+        parameters.put("encodeType", "flac");
+        var response = successful(json(AUDIO_API, NeteaseEapi.form(parameters), scope, session));
+        var data = exact(response.get("data"), target.songId());
+        long code = BoundedJson.integer(data.get("code"));
+        if (code == 404) throw new TrackUnavailable(code);
+        boolean missing = code == -110 && data.containsKey("url") && data.get("url") == null;
+        if (code != 200 && !missing) throw new PlatformRejected(code);
+        if (!missing || data.get("fee") != null) fee(data.get("fee"));
+        if (data.get("freeTrialInfo") != null || flag(data.get("isPreview")) || flag(data.get("isTrial"))) throw new TrackUnavailable(-1);
+        if (data.get("freeTrialPrivilege") != null) {
+            var privilege = BoundedJson.object(data.get("freeTrialPrivilege"));
+            if (numberOrZero(privilege.get("cannotListenReason")) != 0 || flag(privilege.get("listenType"))) throw new TrackUnavailable(-1);
+        }
+        if (missing) return null;
+        if (data.get("url") == null) throw new TrackUnavailable(-1);
+        return data;
     }
     private Map<String, Object> json(URI uri, byte[] form, RequestScope scope, AccountCredentials session) throws IOException {
         boolean detail = "music.163.com".equals(uri.getHost()) && "/api/song/detail".equals(uri.getPath()) && form == null;

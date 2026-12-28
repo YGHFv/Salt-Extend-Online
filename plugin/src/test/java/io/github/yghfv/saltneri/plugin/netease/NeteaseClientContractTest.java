@@ -74,12 +74,18 @@ public final class NeteaseClientContractTest {
         Map<String, String> mediaHeaders = Map.of("Content-Length", "1", "Content-Range", "bytes 0-0/4096");
         byte[] mediaBytes = new byte[]{42, 77}; Consumer<URI> before = uri -> { };
         String redirect; boolean redirected;
-        String refreshedCookie;
+        String refreshedCookie, firstAudio;
         final List<Response> requests = new ArrayList<>(); final List<byte[]> forms = new ArrayList<>();
         public HttpURLConnection open(URI uri, byte[] form) throws IOException {
             before.accept(uri); forms.add(form);
             String json = switch (uri.getPath()) {
-                case "/api/song/detail" -> detail; case NeteaseEapi.PATH -> audio; case "/weapi/w/nuser/account/get" -> account; default -> null;
+                case "/api/song/detail" -> detail;
+                case NeteaseEapi.PATH -> {
+                    String response = firstAudio == null ? audio : firstAudio;
+                    firstAudio = null;
+                    yield response;
+                }
+                case "/weapi/w/nuser/account/get" -> account; default -> null;
             };
             byte[] bytes = json == null ? mediaBytes : json.getBytes(StandardCharsets.UTF_8);
             if (json != null && "gzip".equals(apiHeaders.get("Content-Encoding"))) {
@@ -150,7 +156,55 @@ public final class NeteaseClientContractTest {
             check(responses.size() == 3);
         }
     }
+    private static void missingQuality() throws Exception {
+        // A song with no sky mix can still have a full stereo stream.
+        String missing = """
+                {"code":200,"data":[{"id":123,"code":-110,"url":null,"fee":8,"size":0,"time":0,
+                 "level":null,"freeTrialInfo":null,"freeTrialPrivilege":{"cannotListenReason":null,"listenType":null}}]}
+                """;
+        var signed = credentials(true);
+        try (var request = new RequestScope(() -> true)) {
+            var fixture = new Fixture();
+            fixture.firstAudio = missing;
+            fixture.audio = AUDIO.replace("standard", "exhigh");
+            var result = fixture.client(signed).resolve(TARGET, NeteaseClient.Quality.SURROUND, signed.accountScope(), request);
+            check(result.level().equals("exhigh") && result.lease().belongsTo(signed.accountScope()));
+            check(fixture.requests.size() == 5 && fixture.requests.stream().allMatch(r -> r.disconnected));
+            check(decryptEapi(fixture.forms.get(2)).contains("\"level\":\"sky\""));
+            check(decryptEapi(fixture.forms.get(3)).contains("\"level\":\"lossless\""));
+            check(fixture.requests.get(3).getRequestProperty("Cookie").contains("COOKIE_SECRET"));
+            check(fixture.requests.getLast().getRequestProperty("Cookie") == null);
+        } finally { signed.retire(); }
+        var repeated = new Fixture();
+        repeated.audio = missing;
+        try { resolve(repeated, null); throw new AssertionError("Missing song accepted"); }
+        catch (NeteaseClient.TrackUnavailable denied) { check(denied.code() == -110); }
+        check(repeated.requests.size() == 3 && decryptEapi(repeated.forms.get(2)).contains("\"standard\""));
+        try (var request = new RequestScope(() -> true)) {
+            var standard = new Fixture();
+            standard.audio = missing;
+            fails(() -> standard.client(null).resolve(TARGET, NeteaseClient.Quality.STANDARD, "anonymous", request));
+            check(standard.requests.size() == 2);
+        }
+        for (String blocked : List.of(missing.replace("200", "-110"), missing.replace("123", "124"),
+                missing.replace("-110", "429"), missing.replace("\"url\":null", "\"url\":\"SECRET\""),
+                missing.replace("\"listenType\":null", "\"listenType\":1"))) {
+            var fixture = new Fixture();
+            fixture.firstAudio = blocked;
+            fails(() -> resolve(fixture, null));
+            check(fixture.requests.size() == 2);
+        }
+        for (String invalid : List.of(AUDIO.replace("standard", "exhigh"), AUDIO.replace("120000", "30000"),
+                AUDIO.replace("\"freeTrialInfo\":null", "\"freeTrialInfo\":{}"))) {
+            var fixture = new Fixture();
+            fixture.firstAudio = missing;
+            fixture.audio = invalid;
+            fails(() -> resolve(fixture, null));
+            check(fixture.requests.size() == 3);
+        }
+    }
     public static void main(String[] args) throws Exception {
+        missingQuality();
         history();
         // Test production factory dispatch without connecting, not just fake HTTP protocol responses.
         for (String endpoint : List.of("https://interface.music.163.com" + NeteaseEapi.PATH, "https://music.163.com/weapi/w/nuser/account/get?csrf_token=fixture")) {

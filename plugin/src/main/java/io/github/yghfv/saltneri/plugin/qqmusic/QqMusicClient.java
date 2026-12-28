@@ -10,7 +10,11 @@ import io.github.yghfv.saltneri.plugin.library.*;
 import io.github.yghfv.saltneri.plugin.net.*;
 import io.github.yghfv.saltneri.plugin.transport.MediaLease;
 import java.io.IOException;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.CancellationException;
@@ -149,6 +153,7 @@ public final class QqMusicClient {
                                     RequestScope request,Set<URI> attempted) throws IOException {
         Instant expiry=leaseExpiry(address.data());
         MediaRangeProbe.Rejected missing=null;
+        IOException unreachable = null;
         for(URI candidate:candidates(address.data(),address.purl())) {
             if(!attempted.add(candidate))continue;
             try {
@@ -158,8 +163,13 @@ public final class QqMusicClient {
                 if(rejected.status()!=404 && rejected.status()!=410)throw rejected;
                 missing=rejected;
                 request.check();
+            } catch (UnknownHostException | ConnectException | NoRouteToHostException | SocketTimeoutException failure) {
+                // Try the other mirrors of this signed file before reporting a network failure.
+                request.check();
+                unreachable = failure;
             }
         }
+        if (unreachable != null) throw unreachable;
         return new ProbeOutcome(null,missing);
     }
     private static LinkedHashSet<URI> candidates(Map<String,Object> data,String purl) throws IOException {

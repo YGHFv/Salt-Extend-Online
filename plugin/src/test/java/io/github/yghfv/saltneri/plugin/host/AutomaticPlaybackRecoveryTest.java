@@ -63,9 +63,9 @@ public final class AutomaticPlaybackRecoveryTest {
             hooks.get("com.xuncorp.voxzen.service.PlaybackController.play").before(new EngineLinkContractTest.Call(null,null,null));
             fail(recovery,"b","REJECTED");check(calls.size()==4 && calls.getLast().equals("next"),"Platform rejection retried");
             recovery.succeeded("b",recovery.started("b"));selection.set(selected("b","Idle",true,List.of()));
-            fail(recovery,"b","REJECTED");check(calls.size()==4 && messages.size()==3,"Endless/end-of-queue skip");
+            fail(recovery,"b","REJECTED");check(calls.size()==4 && messages.size()==1,"Endless/end-of-queue skip");
             recovery.tick();Thread.sleep(850);recovery.tick();
-            check(messages.size()==3,"Terminal native error repeatedly notified");
+            check(messages.size()==1,"Terminal native error repeatedly notified");
             hooks.get("com.xuncorp.voxzen.service.PlaybackController.play").before(new EngineLinkContractTest.Call(null,null,null));
             selection.set(selected("b","Ready",false,List.of("c")));
             long ticket=recovery.started("b");recovery.succeeded("b",ticket);
@@ -101,9 +101,9 @@ public final class AutomaticPlaybackRecoveryTest {
                 hooks.get(Salt1193EngineLink.PLAYER+".\u0529").before(new EngineLinkContractTest.Call(null,null,null));
                 fail(recovery,"track"+selected.get(),"REJECTED");
             }
-            check(advances.get()==5 && notices.get()==6,"Asynchronous native commands reset continuous skip budget");
+            check(advances.get()==5 && notices.get()==1,"Asynchronous native commands reset continuous skip budget");
             recovery.tick();Thread.sleep(850);recovery.tick();
-            check(advances.get()==5 && notices.get()==6,"Skip limit did not stay terminal");
+            check(advances.get()==5 && notices.get()==1,"Skip limit did not stay terminal");
         }
     }
     private static AutomaticPlaybackRecovery.Selection selected(String id,String state,boolean error,List<String> next) {

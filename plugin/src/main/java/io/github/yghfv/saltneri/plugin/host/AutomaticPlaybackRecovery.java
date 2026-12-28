@@ -26,6 +26,7 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
     private String watchedId;
     private long healthySince;
     private int retries,skips;
+    private boolean noticeShown;
     private boolean enabled=true;
     private volatile boolean closed;
     public AutomaticPlaybackRecovery(Host host,Salt1193EngineLink.HookInstaller installer,BooleanSupplier active,
@@ -102,7 +103,7 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
                 if(selected.state().equals("Ready") && !selected.error()) {
                     if(healthySince==0)healthySince=System.nanoTime();
                     // A handle opening successfully is not proof of sustained playback.
-                    if(System.nanoTime()-healthySince>=10_000_000_000L) {failedId=null;retries=0;skips=0;}
+                    if(System.nanoTime()-healthySince>=10_000_000_000L) {failedId=null;retries=0;skips=0;noticeShown=false;}
                     return;
                 }
                 healthySince=0;
@@ -125,16 +126,17 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
                         host.retry();
                     } else if(skips<5 && !selected.plan().next().isEmpty()
                             && !selected.plan().next().getFirst().equals(selected.id())) {
-                        skips++;toast.accept("\u6b4c\u66f2\u64ad\u653e\u5931\u8d25\uff0c\u5df2\u8df3\u8fc7 ["+failure.reason()+"]");
+                        skips++;notifyOnce("\u6b4c\u66f2\u64ad\u653e\u5931\u8d25\uff0c\u5df2\u8df3\u8fc7 ["+failure.reason()+"]");
                         host.next();
                     } else {
                         enabled=false; // One terminal notice; do not rediscover the same native error forever.
-                        toast.accept("\u64ad\u653e\u5931\u8d25\uff0c\u5df2\u505c\u6b62\u81ea\u52a8\u91cd\u8bd5 ["+failure.reason()+"]");
+                        notifyOnce("\u64ad\u653e\u5931\u8d25\uff0c\u5df2\u505c\u6b62\u81ea\u52a8\u91cd\u8bd5 ["+failure.reason()+"]");
                     }
                 } finally {internal.remove();}
             }
         } catch(Exception | LinkageError ignored) { /* Never let a recovery worker mutate an unknown native state. */ }
     }
+    private void notifyOnce(String message) { if (!noticeShown) { noticeShown=true; toast.accept(message); } }
     public static Host nativeHost(ClassLoader loader,Salt1193Probe.Result profile) throws ReflectiveOperationException {
         var access=Salt1193EngineLink.nativeHost(loader,profile);
         var type=Class.forName(Salt1193EngineLink.PLAYER,false,loader);
