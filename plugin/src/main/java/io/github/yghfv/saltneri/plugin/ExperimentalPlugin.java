@@ -559,7 +559,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         finally {
             try {
                 if (nativeUi != null) { nativeUi.close(); nativeUi = null; }
-                desk = null;
+                if (desk != null) { desk.close(); desk = null; }
                 if (library != null) { library.close(); library = null; }
                 if (online != null) { online.close(); online = null; }
                 if (savedTracks != null) {savedTracks.close();savedTracks=null;}

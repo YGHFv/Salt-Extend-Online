@@ -5,6 +5,8 @@ import io.github.yghfv.saltneri.plugin.library.*;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Native presentation boundary. No URLs, cookies or credentials in catalog/playback state. */
 public final class NativeDesk {
@@ -42,6 +44,11 @@ public final class NativeDesk {
     }
     private synchronized void resetPlaybackError() { playbackErrorReported=false; reportedErrors.remove("playback"); }
     private Consumer<LibraryController.Playlist> playlistPlayer = list -> { throw new IllegalStateException("Playlist playback not configured"); };
+    private final ExecutorService playlistWorker = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "salt-neri-playlist-submit");
+        thread.setDaemon(true);
+        return thread;
+    });
     public void playlistPlayer(Consumer<LibraryController.Playlist> player) { playlistPlayer=Objects.requireNonNull(player); }
     private volatile SavedPlaylistController savedPlaylists;
     public void savedPlaylists(SavedPlaylistController controller) {savedPlaylists=controller;}
@@ -87,8 +94,16 @@ public final class NativeDesk {
     private void check() { if (!permitted.getAsBoolean()) throw new SecurityException("Native desk unavailable"); }
     public State snapshot(AccountPlatform platform) {
         check(); var catalog=library.snapshot(platform); var pending=library.takePlaylist();
-        if(pending!=null) try {playlistPlayer.accept(pending);}
-        catch(RuntimeException failure) {error("\u64ad\u653e\u5168\u90e8\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u6388\u6743\u540e\u91cd\u8bd5");}
+        if(pending!=null) {
+            try {
+                playlistWorker.execute(() -> {
+                    try { playlistPlayer.accept(pending); }
+                    catch(RuntimeException failure) { error("\u64ad\u653e\u5168\u90e8\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u6388\u6743\u540e\u91cd\u8bd5"); }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                error("\u64ad\u653e\u5168\u90e8\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u6388\u6743\u540e\u91cd\u8bd5");
+            }
+        }
         var playback=player.snapshot();
         report("catalog:"+platform,(String)catalog.getOrDefault("error",""));
         report("playback",Boolean.TRUE.equals(playback.get("active"))?(String)playback.getOrDefault("error",""):"");
@@ -111,6 +126,8 @@ public final class NativeDesk {
     public void page(int direction) { check(); library.turn(direction); }
     public void loadMore(AccountPlatform platform,String token) {check();library.loadMore(platform,token);}
     public void choose(String token) { check(); library.choose(token); }
+    /** Starts resolving a track as soon as it is selected, without submitting it to Salt. */
+    public void prepareRow(String token) { check(); library.playRow(token, player::prepare); }
     public void author(String token) { check(); library.author(token); }
     public void authorTab(boolean collections) { check(); library.authorTab(collections); }
     public void authorAudio() { check(); library.authorAudio(); }
@@ -149,4 +166,5 @@ public final class NativeDesk {
     public boolean currentRow(String token) { return permitted.getAsBoolean() && library.currentRow(token); }
     public void leave() { library.cancelPendingPlayback(); player.invalidate("Page left; unsubmitted playback cancelled, catalog retained"); }
     public void action(AccountPlatform platform, Action action) { check(); actions.accept(platform, action); }
+    public void close() { playlistWorker.shutdownNow(); }
 }

@@ -646,6 +646,8 @@ private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,
             if(row["enabled"]==true && ui.nativeContextMenuAvailable() && event.buttons.isSecondaryPressed) {
                 event.changes.forEach {it.consume()}
                 memory.selectedRow=token; menu=true
+            } else if (track && row["enabled"]==true && event.buttons.isPrimaryPressed) {
+                ui.desk().prepareRow(token)
             }
         }
         .combinedClickable(enabled=row["enabled"]==true,onDoubleClick=if(track) ({action {ui.desk().playRow(token);memory.selectedRow=token}}) else null,onClick=click)

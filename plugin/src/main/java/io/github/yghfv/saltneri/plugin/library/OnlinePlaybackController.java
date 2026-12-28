@@ -72,6 +72,7 @@ public final class OnlinePlaybackController implements AutoCloseable {
     private final java.util.Set<MediaLease> transferred=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private record PlayIntent(String token, Runnable setup, long deadline, QueueAction action) { }
     private PlayIntent intent;
+    private Target preparedTarget;
     private final ExecutorService playbackWorker;
     public OnlinePlaybackController(Function<AccountPlatform, AccountCredentials> accounts, BooleanSupplier authorized, BooleanSupplier armed, Player player) {
         this(accounts, authorized, armed, player, Clock.systemUTC(), null);
@@ -183,10 +184,12 @@ public final class OnlinePlaybackController implements AutoCloseable {
     }
     public synchronized void prepare(Target target) {
         beginSelection(target);
+        preparedTarget = target;
         resolver.start(target, "default");
     }
     private void beginSelection(Target target) {
         invalidate("Preparing selected track; no queue changes."); platform = target.platform(); selected = accounts.apply(platform);
+        preparedTarget = target;
         token = UUID.randomUUID().toString();
     }
     public synchronized java.util.Map<String, Object> snapshot() {
@@ -204,9 +207,20 @@ public final class OnlinePlaybackController implements AutoCloseable {
         submitSelected(target, setup, action);
     }
     private void submitSelected(Target target, Runnable setup, QueueAction action) {
-        beginSelection(target);
+        boolean reuse = target.equals(preparedTarget) && !token.isEmpty() && !consumed
+                && !resolver.snapshot().failed() && resolver.snapshot().resolved() != null;
+        if (!reuse) beginSelection(target);
+        else {
+            submissionFailed = false;
+            diagnosticFailure = DiagnosticFailure.NONE;
+            diagnosticFailureDetail = DiagnosticFailureDetail.NONE;
+        }
         PlayIntent pending = new PlayIntent(token, java.util.Objects.requireNonNull(setup), System.nanoTime() + TimeUnit.SECONDS.toNanos(30), action);
         intent = pending;
+        if (reuse) {
+            playbackWorker.execute(() -> dispatchPlayIntent(pending));
+            return;
+        }
         if(armed.getAsBoolean()) {
             AccountCredentials account=selected;
             playbackWorker.execute(()->submitCachedOrResolve(target,account,pending));
@@ -347,6 +361,7 @@ public final class OnlinePlaybackController implements AutoCloseable {
     }
     public synchronized void invalidate(String detail) {
         intent = null; token = ""; consumed = false; submissionFailed = false;
+        preparedTarget = null;
         diagnosticFailure=DiagnosticFailure.NONE;diagnosticFailureDetail=DiagnosticFailureDetail.NONE;
         resolver.invalidate(detail); status = detail;
     }
