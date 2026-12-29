@@ -144,11 +144,11 @@ public final class PlaybackVideoRenderTest {
             var locals=new ArrayList<ProvidedValue<?>>(Arrays.asList(values));
             locals.add(propertiesLocal.provides(properties));locals.add(stateLocal.provides(windowState));
             locals.addAll(Arrays.asList(Host120Composition.values()));
-            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u09ae").getMethod("\u037f").invoke(null))
+            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u10ac").getMethod("\u037f").invoke(null))
                     .provides(new com.moriafly.salt.ui.material.GlassSource()));
-            Object navigation=Class.forName("androidx.compose.ui.\u0c3d").getConstructor(boolean.class,Function1.class)
+            Object navigation=Class.forName("androidx.compose.ui.\u05e2").getConstructor(boolean.class,Function1.class)
                     .newInstance(false,(Function1<Boolean,Unit>)v->Unit.INSTANCE);
-            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0d26").getMethod("\u037f").invoke(null)).provides(navigation));
+            locals.add(((ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0199").getMethod("\u037f").invoke(null)).provides(navigation));
             locals.add((ProvidedValue<?>)Class.forName("androidx.compose.ui.\u052f").getMethod("\u037f",androidx.lifecycle.ViewModelStoreOwner.class)
                     .invoke(null,(androidx.lifecycle.ViewModelStoreOwner)()->modelStore));
             return locals.toArray(ProvidedValue[]::new);
@@ -219,7 +219,7 @@ public final class PlaybackVideoRenderTest {
     }
     private static void verifyFloatingCover(Hooks hooks, SaltVideoBindings video, MutableState<SaltVideoBindings.View> viewState,
             Function3<PlaybackVideoHostFixture,Composer,Integer,Unit> renderPlayer) throws Exception {
-        String cover="androidx.compose.ui.\u0aa7", floatCover="androidx.compose.ui.\u0e87";
+        String cover="androidx.compose.ui.\u0646", floatCover="androidx.compose.ui.\u0115";
         var parameters=List.of("kotlin.jvm.functions.Function0","boolean","boolean","boolean","androidx.compose.ui.Modifier");
         if (hooks.sites.stream().anyMatch(site -> !site.after() && site.owner().equals(cover) && site.caller().equals(floatCover)))
             throw new AssertionError("Salt's MV hook competes with AMLL's floating cover replacement");
@@ -316,7 +316,7 @@ public final class PlaybackVideoRenderTest {
                         SaltVideoBindings.CONDITIONAL_PARAMETERS, 50, new ComposableHook() {
                             @Override public void Content(UiHookCall call, Composer composer, int flags) { }
                         }, false),
-                new PlaybackVideoHostFixture.Site(93, "androidx.compose.ui.\u0aa7", "\u037f", "androidx.compose.ui.\u0e87",
+                new PlaybackVideoHostFixture.Site(93, "androidx.compose.ui.\u0646", "\u037f", "androidx.compose.ui.\u0115",
                         List.of("kotlin.jvm.functions.Function0","boolean","boolean","boolean","androidx.compose.ui.Modifier"), 50,
                         new ComposableHook() {
                             @Override public void Content(UiHookCall call, Composer composer, int flags) { }
@@ -483,7 +483,7 @@ public final class PlaybackVideoRenderTest {
         // AOT fixture properties use zero volume; no track is submitted to the audio engine.
         System.setProperty("isAotTraining","true");
         System.setProperty("compose.application.resources.dir",Path.of(System.getProperty("skiko.library.path"),"resources").toString());
-        Class<?> nativePaths=Class.forName("com.xuncorp.pisces.\u078f");
+        Class<?> nativePaths=Class.forName("com.xuncorp.pisces.\u0790");
         String[] setters={"\u037f","\u0528","\u0529","\u052a","\u052b","\u052c"};
         String[] libraries={"bass.dll","bass_fx.dll","bassmix.dll","basswasapi.dll","bassasio.dll","basscd.dll"};
         for(int i=0;i<setters.length;i++)nativePaths.getMethod(setters[i],String.class).invoke(null,
@@ -500,12 +500,12 @@ public final class PlaybackVideoRenderTest {
                 SaltVideoBindings.TRANSPORT_PARAMETERS)!=null);
         Path output=Path.of(System.getProperty("java.io.tmpdir")).resolve("playback-video");Files.createDirectories(output);
         var profile=Salt1193Probe.inspect(host,"1.19.3","STEAM");check(profile.matched());
-        Class<?> monitor=Class.forName("com.xuncorp.pisces.\u0795"),item=Class.forName("com.xuncorp.pisces.PiscesMediaItem");
+        Class<?> monitor=Class.forName("com.xuncorp.pisces.\u0796"),item=Class.forName("com.xuncorp.pisces.PiscesMediaItem");
         Method current=monitor.getMethod("\u037f",item);
         Object original=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u0528").invoke(null)).getValue();
-        Class<?> progress=Class.forName("com.xuncorp.pisces.\u0794$\u0528");
+        Class<?> progress=Class.forName("com.xuncorp.pisces.\u0795$\u0528");
         Method updateProgress=monitor.getMethod("\u037f",progress);
-        Object originalProgress=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u052a").invoke(null)).getValue();
+        Object originalProgress=((kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u052b").invoke(null)).getValue();
         Hooks hooks=new Hooks();
         var toasts=new ArrayList<String>();
         var playing=(kotlinx.coroutines.flow.StateFlow<?>)monitor.getMethod("\u0529").invoke(null);
@@ -531,7 +531,7 @@ public final class PlaybackVideoRenderTest {
             Object bottom=sheet.getConstructor(sheetValue,Density.class,Class.forName("androidx.compose.animation.core.AnimationSpec"),Function1.class)
                     .newInstance(expanded,DensityKt.Density(1f,1f),animation,(Function1<Object,Boolean>)v->true);
             Object playerSheet=Class.forName("com.xuncorp.voxzen.ui.component.PlayerSheetState").getConstructor(sheet).newInstance(bottom);
-            var local=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0149").getMethod("\u037f").invoke(null);
+            var local=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0117").getMethod("\u037f").invoke(null);
             Class<?> windowInfo=Class.forName("com.moriafly.salt.ui.window.SaltWindowInfo"),alignment=Class.forName("com.moriafly.salt.ui.window.CaptionButtonsAlign");
             Object caption=windowInfo.getConstructor(float.class,alignment,float.class,kotlin.jvm.internal.DefaultConstructorMarker.class)
                     .newInstance(44f,alignment.getField("End").get(null),144f,null);
@@ -919,7 +919,11 @@ public final class PlaybackVideoRenderTest {
             current.invoke(null,profile.mediaFactory().create("next","Next","","","",output.resolve("next.mp3").toString()));
             await(()->video.view().player()==null && !video.view().requested());
             }finally {stream.close();nativeSurface.close();}
-        }finally{current.invoke(null,original);updateProgress.invoke(null,originalProgress);setPlaying.invoke(null,originalPlaying);}
+        } finally {
+            current.invoke(null, original);
+            if (originalProgress != null) updateProgress.invoke(null, originalProgress);
+            setPlaying.invoke(null, originalPlaying);
+        }
         SwingUtilities.invokeAndWait(()->{});
         check(hooks.removed==hooks.installed && uncaught.get()==null);
         System.out.println("PASS: "+checks+" playback video hook, native bottom controls, pointer recovery, caption render, selection and disposal checks; "+output);

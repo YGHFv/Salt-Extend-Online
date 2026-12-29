@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.27 · 开发预览** · Windows / Steam Salt 1.20.0
+**1.0.29 · 开发预览** · Windows / Steam Salt 1.21.0
 
 </div>
 
@@ -81,6 +81,10 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 
 ## 版本与兼容
 
+**1.0.29** 修复 Salt 1.21.0 在线播放前的适配器启用失败（`ADAPTER_SETUP`）。
+
+**1.0.28** 适配 Salt 1.21.0 的原生导航、侧栏、搜索、菜单及播放接口。
+
 **1.0.27** QQ 音乐支持自动续期。网页播放地址缺失或对应音质的文件返回 404/410 时，已登录账号会尝试手机端接口。开启“记住登录”后，新凭据通过 Windows DPAPI 加密保存。[续期与播放回退说明](docs/QQMUSIC_RENEWAL_1.0.27.md)
 **1.0.26** Bilibili 音频接入远程收藏和关联投稿视频。音频右键可收藏到 B 站收藏夹，收藏夹中的音频可直接播放并识别重复收藏。音频详情包含关联投稿时，按其 BVID／AV 和 CID 定位对应分 P，沿用「播放记录上报」开关、15 秒心跳与暂停／切歌／播完结算；音乐视频入口使用现有原生视频窗口，画面静音并跟随 Salt 音频进度、暂停和倍速。没有关联投稿或无法定位对应分 P 时不显示视频入口、不发送视频心跳；音频播放和收藏保持可用。已添加模拟接口与离屏原生会话回归，真实账号的收藏及历史记录入账待测试。
 
@@ -126,7 +130,7 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 
 0.9.10 的全界面点击修复见 [窗口点击修复](docs/WINDOW_INPUT_FIX_0.9.10.md)。视频胶囊背景同步隐藏与输入锁修复见 [0.9.9 修复记录](docs/VIDEO_INPUT_FIX_0.9.9.md)。0.9.8 的视频初始化和右上角按钮修复见 [宿主钩子修复](docs/VIDEO_HOOK_FIX_0.9.8.md)。菜单定位、标题栏注册与视频缓冲回收修复见 [0.9.6 修复记录](docs/MENU_VIDEO_FIX_0.9.6.md)。逐源代理、视频和切歌续播见 [0.9.5 功能说明](docs/PROXY_VIDEO_0.9.5.md)。视频流畅度见 [0.9.4 修复记录](docs/VIDEO_PACING_0.9.4.md)。MusicKit → PCM → Salt 的实现和实际订阅歌曲待验收状态见 [Apple Music 原生播放](docs/APPLE_NATIVE_0.8.51.md)。其他历史修复见 [更新记录](docs/HISTORY.md)。
 
-实际回归基线为 **Windows / Steam Salt 1.20.0**。1.0.8 针对新版内部接口适配；仍使用 Salt 1.19.3 的用户请保留插件 1.0.7。模组使用官方插件接口及部分原生 UI／播放内部绑定，按所需接口结构检查兼容性；未来宿主更新可能影响部分功能。
+实际回归基线为 **Windows / Steam Salt 1.21.0**。Salt 1.20.0 请使用插件 1.0.27，Salt 1.19.3 请使用插件 1.0.7。模组使用官方插件接口及部分原生 UI／播放内部绑定，按所需接口结构检查兼容性；未来宿主更新可能影响部分功能。
 
 自动回归覆盖原生界面、播放生命周期、封面和登录协议，并验证本机独立 Edge 启动。远端用户账号风控、会员内容及真实连续发声仍需实机验证。
 

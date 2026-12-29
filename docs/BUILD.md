@@ -25,7 +25,7 @@ Windows、PowerShell、Python 3、JDK 25：
 
 ## 完整构建
 
-需要合法安装 Windows / Steam Salt 1.20.0。PowerShell 脚本从安装配置读取宿主 classpath，检查包路径位于安装 `app` 内，不修改安装目录。
+需要合法安装 Windows / Steam Salt 1.21.0。PowerShell 脚本从安装配置读取宿主 classpath，检查包路径位于安装 `app` 内，不修改安装目录。
 
 ```powershell
 ./scripts/setup-native-ui.ps1
@@ -74,8 +74,8 @@ gradle :core:check :plugin:check -PsaltHostPackage='D:\path\to\Salt\app\host-arc
 
 ### 启用自动打包
 
-1. 准备支持 Node.js 24 Actions 的新版专用 Windows x64 runner，安装合法 Salt 1.20.0、JDK 25、Python 3 和 PowerShell 7；不要使用保存日常账号的个人桌面作为公共 PR runner。
-2. 在本仓库注册 self-hosted runner，增加调度标签 `salt-1.19.3`（沿用已注册机器标签，实际安装需为 1.20.0）；不要把 Salt 安装在 runner checkout 工作目录中。
+1. 准备支持 Node.js 24 Actions 的新版专用 Windows x64 runner，安装合法 Salt 1.21.0、JDK 25、Python 3 和 PowerShell 7；不要使用保存日常账号的个人桌面作为公共 PR runner。
+2. 在本仓库注册 self-hosted runner，增加调度标签 `salt-1.19.3`（沿用已注册机器标签，实际安装需为 1.21.0）；不要把 Salt 安装在 runner checkout 工作目录中。
 3. 在 GitHub Settings → Environments 创建 `salt-build`，部署分支限制为 main；按需要添加人工审批。
 4. 在此环境 Variables 中配置 `SALT_HOME`（Salt 安装目录）和 `SALT_JDK_HOME`（JDK 25 目录）。路径直接传参，不拼成待执行命令。
 5. 在仓库 Settings → Secrets and variables → Actions → Variables 设置 `SALT_PACKAGE_ENABLED=true`。此开关必须是仓库变量，不能仅放在 environment 中。

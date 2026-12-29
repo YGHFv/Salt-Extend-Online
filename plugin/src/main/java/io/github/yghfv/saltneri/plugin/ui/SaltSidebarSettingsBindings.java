@@ -12,7 +12,7 @@ import kotlin.jvm.functions.Function4;
 
 /** Narrow native render boundaries: no global route mutation or second settings persistence. */
 public final class SaltSidebarSettingsBindings implements AutoCloseable {
-    public static final String SCREEN="androidx.compose.ui.\u10a9", GROUP="androidx.compose.ui.\u076a";
+    public static final String SCREEN="androidx.compose.ui.\u0495", GROUP="androidx.compose.ui.\u04ef";
     private final Method route, group, groupItems, itemKey, collapse, switchWidget, actionWidget, settingsScreen, settingsCaption, settingsColumn;
     private final Method popup, popupItem, popupText;
     private final Object arrow;
@@ -27,7 +27,7 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
         Class<?> screen=Class.forName(SCREEN,false,host),g=Class.forName(GROUP,false,host);
         group=screen.getDeclaredMethod("\u0528",g,String.class,Composer.class,int.class);
         groupItems=g.getMethod("\u0529");
-        itemKey=Class.forName("androidx.compose.ui.\u0179$\u052b",false,host).getMethod("\u037f");
+        itemKey=Class.forName("androidx.compose.ui.\u0118$\u052b",false,host).getMethod("\u037f");
         groupConstructor=g.getConstructor(String.class,String.class,String.class,List.class);
         switchConstructor=itemKey.getDeclaringClass().getConstructor(String.class,String.class,String.class,String.class,boolean.class,String.class);
         switchWidget=Arrays.stream(Class.forName("com.moriafly.salt.ui.ItemKt",false,host).getMethods())
@@ -44,18 +44,18 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
         popupItem=SaltPopupBindings.class.getMethod("item",Object.class,
                 kotlin.jvm.functions.Function0.class,boolean.class,Function2.class);
         popupText=popup.getDeclaringClass().getMethod("text",String.class,Modifier.class,Function2.class,boolean.class,Composer.class,int.class,int.class);
-        settingsScreen=Class.forName("androidx.compose.ui.\u062b",false,host).getMethod("\u037f",
+        settingsScreen=Class.forName("androidx.compose.ui.\u05e6",false,host).getMethod("\u037f",
                 Modifier.class,Function2.class,String.class,String.class,Function2.class,Function4.class,
                 Class.forName("com.moriafly.salt.ui.screen.BasicScreenStyle",false,host),Function4.class,Composer.class,int.class,int.class);
         settingsCaption=Class.forName("com.moriafly.salt.ui.ItemOuterKt",false,host).getMethod("ItemOuterTitle",
                 String.class,Modifier.class,Composer.class,int.class,int.class);
         settingsColumn=Class.forName("com.moriafly.salt.ui.RoundedColumnKt",false,host).getMethod("RoundedColumn-cf5BqRc",
                 Modifier.class,PaddingValues.class,long.class,Function3.class,Composer.class,int.class,int.class);
-        listConstructor=Class.forName("androidx.compose.ui.\u0179$\u0529",false,host).getConstructor(
+        listConstructor=Class.forName("androidx.compose.ui.\u0118$\u0529",false,host).getConstructor(
                 String.class,String.class,String.class,String.class,List.class,List.class,String.class,String.class);
         configPath=g.getDeclaredField("\u0529");
-        collapse=Class.forName("androidx.compose.ui.\u0c3d",false,host).getMethod("\u052c");
-        captionHeight=(float)Class.forName("androidx.compose.ui.\u021a",false,host).getMethod("\u0529").invoke(null);
+        collapse=Class.forName("androidx.compose.ui.\u05e2",false,host).getMethod("\u052c");
+        captionHeight=(float)Class.forName("androidx.compose.ui.\u029b",false,host).getMethod("\u0529").invoke(null);
         if(!Float.isFinite(captionHeight) || captionHeight<16 || captionHeight>100)throw new NoSuchMethodException("Unsupported caption height");
         Class<?> node=Class.forName("androidx.compose.ui.node.LayoutNode",false,host);
         node.getMethod("getChildren$org_jetbrains_compose_ui_ui");node.getMethod("getParent$org_jetbrains_compose_ui_ui");
@@ -64,7 +64,7 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
         Class.forName("androidx.compose.ui.node.NodeCoordinator",false,host).getMethod("getLayoutNode");
         for(AccessibleObject a:List.of(route,group,configPath)) if(!a.trySetAccessible())throw new IllegalAccessException("Native sidebar settings inaccessible");
         try {
-            handles.add(hooks.hookMethod("androidx.compose.ui.\u07d2","\u037f",List.of(),new MethodHook() {
+            handles.add(hooks.hookMethod("androidx.compose.ui.\u04b7","\u037f",List.of(),new MethodHook() {
                 @Override public void before(MethodHookParam call) {if(ui.available())ui.sidebarViewModel(call.getThisObject());}
             }));
             handles.add(hooks.afterComposable(SaltSidebarBindings.CAPTION,"\u037f",SaltSidebarBindings.TOGGLE,
@@ -78,7 +78,7 @@ public final class SaltSidebarSettingsBindings implements AutoCloseable {
                     (ComposableHook)Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltSidebarSettingsContent")
                             .getConstructor(SaltSidebarSettingsBindings.class,SaltNativeUi.class).newInstance(this,ui)));
             for(String setter:List.of("\u0528","\u0529")) {
-                handles.add(hooks.hookMethod("androidx.compose.ui.\u0c3d",setter,List.of("boolean"),new MethodHook() {
+                handles.add(hooks.hookMethod("androidx.compose.ui.\u05e2",setter,List.of("boolean"),new MethodHook() {
                     @Override public void before(MethodHookParam call) {
                         // Block only preview entry; hover exit still clears native state and explicit clicks remain native.
                         if(Boolean.TRUE.equals(call.getArgs()[0]) && ui.available() && ui.hiddenSidebar()) call.setResult(null);

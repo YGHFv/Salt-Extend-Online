@@ -42,22 +42,26 @@ public final class AmllPlaybackSourceTest {
     private static final String[] CONTROL = {"java.lang.String", "long", "java.lang.String", "java.lang.String", "long"};
     private static int checks;
 
-    public static void main(String[] args) throws Exception {
+    static void configureNativeLibraries() throws ReflectiveOperationException {
         System.setProperty("isAotTraining", "true");
         var resources = Path.of(System.getProperty("skiko.library.path"), "resources");
         System.setProperty("compose.application.resources.dir", resources.toString());
-        var nativePaths = Class.forName("com.xuncorp.pisces.\u078f");
+        var nativePaths = Class.forName("com.xuncorp.pisces.\u0790");
         String[] setters = {"\u037f", "\u0528", "\u0529", "\u052a", "\u052b", "\u052c"};
         String[] libraries = {"bass.dll", "bass_fx.dll", "bassmix.dll", "basswasapi.dll", "bassasio.dll", "basscd.dll"};
         for (int i = 0; i < setters.length; i++) {
             nativePaths.getMethod(setters[i], String.class).invoke(null, resources.resolve(libraries[i]).toString());
         }
+    }
+
+    public static void main(String[] args) throws Exception {
+        configureNativeLibraries();
         var host = AmllPlaybackSourceTest.class.getClassLoader();
-        var profile = Salt1193Probe.inspect(host, "1.20.0", "Steam");
+        var profile = Salt1193Probe.inspect(host, "1.21.0", "Steam");
         check(profile.matched(), "Steam host profile");
-        var monitor = Class.forName("com.xuncorp.pisces.\u0795");
+        var monitor = Class.forName("com.xuncorp.pisces.\u0796");
         var itemType = Class.forName("com.xuncorp.pisces.PiscesMediaItem");
-        var progressType = Class.forName("com.xuncorp.pisces.\u0794$\u0528");
+        var progressType = Class.forName("com.xuncorp.pisces.\u0795$\u0528");
         var progress = progressType.getConstructor(long.class, long.class);
         var select = monitor.getMethod("\u037f", itemType);
         var setProgress = monitor.getMethod("\u037f", progressType);
@@ -70,7 +74,7 @@ public final class AmllPlaybackSourceTest {
             return null;
         });
         var allowed = new AtomicBoolean(true);
-        var libraryType = Class.forName("androidx.compose.ui.\u0240");
+        var libraryType = Class.forName("androidx.compose.ui.\u0a8c");
         var root = Files.createTempDirectory("salt-amll-playback-");
         var caller = new PluginWrapper(new DefaultPluginManager(root), new DefaultPluginDescriptor(), root, host);
         var library = (WorkshopApi.Library) libraryType.getConstructors()[0].newInstance(

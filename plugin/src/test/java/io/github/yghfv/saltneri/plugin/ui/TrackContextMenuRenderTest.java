@@ -83,7 +83,7 @@ public final class TrackContextMenuRenderTest {
                 check(ui.nativeContextMenuAvailable(),"Native track menu binding unavailable");
                 Class<?> singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 var cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
-                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
+                var style=Class.forName("androidx.compose.ui.\u04d7").getMethod("\u037f",Composer.class);
                 var hazeValues=Host120Composition.values();
                 for(var platform:List.of(AccountPlatform.BILIBILI,AccountPlatform.NETEASE,AccountPlatform.QQMUSIC)) for(String layout:List.of("CARDS","SINGLE","DOUBLE")) {
                     desk.browse(platform,Catalog.View.DISCOVER);

@@ -303,8 +303,8 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
             if(!authorized.getAsBoolean())return null;
             if(coverAccess==null) {
                 coverAccess=Salt1193EngineLink.nativeHost(loader,profile);
-                coverCurrent=Class.forName(Salt1193EngineLink.PLAYER,false,loader).getMethod("\u0796");
-                coverState=Class.forName(Salt1193EngineLink.PLAYER,false,loader).getMethod("\u0798");
+                coverCurrent=Class.forName(Salt1193EngineLink.PLAYER,false,loader).getMethod("\u0797");
+                coverState=Class.forName(Salt1193EngineLink.PLAYER,false,loader).getMethod("\u0799");
             }
             Object player=coverAccess.player(coverAccess.service());
             if(player==null || !((Enum<?>)coverState.invoke(player)).name().equals("Ready"))return null;
@@ -407,7 +407,7 @@ public final class Salt1193PlaybackSession implements AutoCloseable {
                            BooleanSupplier authorized) throws ReflectiveOperationException {
         if (!authorized.getAsBoolean()) throw new SecurityException("Queue permission revoked");
         if (!media.isInstance(item)) throw new IllegalArgumentException("Not a native media item");
-        Class<?> position = Class.forName("androidx.compose.ui.\u0f4b$\u037f", false, media.getClassLoader());
+        Class<?> position = Class.forName("androidx.compose.ui.\u10c1$\u037f", false, media.getClassLoader());
         String field = switch (action) {
             case AFTER_CURRENT -> "\u037f";
             case AFTER_LAST_ADDED -> "\u0528";

@@ -145,10 +145,10 @@ public final class Salt1193StreamAdapter implements StreamBinding {
         Class<?> player = bassPlayer.getClass();
         if (!player.getName().equals("com.xuncorp.pisces.\u0529")) throw new IllegalArgumentException("Unsupported audio engine");
         Object properties = read(bassPlayer, player.getDeclaredField("\u0528"));
-        // 1.20 moved the Morvanium stream factory into its playback coordinator.
-        Object coordinator = read(bassPlayer, player.getDeclaredField("\u0786"));
+        // Salt 1.21.0 stores the Morvanium coordinator and audio hash factory in these fields.
+        Object coordinator = read(bassPlayer, player.getDeclaredField("\u0788"));
         Object morvanium = read(coordinator, coordinator.getClass().getDeclaredField("\u0528"));
-        Object hash = read(bassPlayer, player.getDeclaredField("\u0789"));
+        Object hash = read(bassPlayer, player.getDeclaredField("\u078b"));
         ReversibleInterceptorLists transaction = ReversibleInterceptorLists.install(List.of(
                 ReversibleInterceptorLists.field(properties, properties.getClass().getDeclaredField("\u052f")),
                 ReversibleInterceptorLists.field(morvanium, morvanium.getClass().getDeclaredField("\u0529")),

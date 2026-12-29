@@ -28,7 +28,7 @@ public final class SavedStartupPreparationTest {
                 """);
         write(sources,files,"PlaybackService.java","""
                 package com.xuncorp.voxzen.service;
-                public class PlaybackService extends androidx.compose.ui.\\u0cbd {
+                public class PlaybackService extends androidx.compose.ui.\\u0f47 {
                     public final com.xuncorp.pisces.PiscesPlayer player=new com.xuncorp.pisces.RecordingPlayer();
                     public com.xuncorp.pisces.PiscesPlayer getPlayer(){return player;}
                 }
@@ -37,9 +37,9 @@ public final class SavedStartupPreparationTest {
                 package com.xuncorp.pisces;
                 public class RecordingPlayer extends PiscesPlayer {}
                 """);
-        write(sources,files,"\u0cbd.java","""
+        write(sources,files,"\u0f47.java","""
                 package androidx.compose.ui;
-                public class \\u0cbd {
+                public class \\u0f47 {
                     public com.xuncorp.pisces.PiscesPlayer getPlayer(){throw new AssertionError("Base player");}
                 }
                 """);
@@ -90,7 +90,7 @@ public final class SavedStartupPreparationTest {
                 synchronized(getClassLoadingLock(name)){
                     if(name.equals(SavedStartupPreparation.RESTORE)||name.equals(Salt1193EngineLink.PLAYER)
                             ||name.equals(Salt1193EngineLink.SERVICE)||name.equals("com.xuncorp.pisces.RecordingPlayer")
-                            ||name.equals("androidx.compose.ui.\u0cbd")
+                            ||name.equals("androidx.compose.ui.\u0f47")
                             ||name.startsWith("com.xuncorp.voxzen.workshop.hooks.Workshop")){
                         Class<?> found=findLoadedClass(name);
                         if(found==null)found=name.equals(SavedStartupPreparation.RESTORE)?defineClass(name,restore,0,restore.length):

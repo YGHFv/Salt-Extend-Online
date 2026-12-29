@@ -133,7 +133,7 @@ public final class SavedPlaylistArtworkContractTest {
                         .invoke(tags.getField("INSTANCE").get(null),originalPath,96,96);
                 kotlin.ResultKt.throwOnFailure(image);
                 var bitmap=androidx.compose.ui.graphics.SkiaImageAsset_skikoKt.asSkiaBitmap((androidx.compose.ui.graphics.ImageBitmap)image);
-                try {check(bitmap.getColor(12,12)==0xffdd5500,"Original persistent image decode failed");}
+                try {check(PlaybackCoverContractTest.matchesThumbnailColor(bitmap.getColor(12,12), 0xffdd5500),"Original persistent image decode failed");}
                 finally {bitmap.close();}
                 int before=resolves.get();queue.select(entry);
                 await(()->!queue.ui.isEmpty());queue.drain();

@@ -49,7 +49,7 @@ public final class AutomaticPlaybackRecoveryTest {
             Thread.sleep(850);check(calls.size()==3,"Explicit pause lost to recovery");
             fail(recovery,"b","AUDIO_RESOLUTION");check(calls.size()==3,"New failed attempt after pause restarted playback");
             long old=recovery.started("b");
-            hooks.get(Salt1193EngineLink.PLAYER+".\u0860").before(new EngineLinkContractTest.Call(null,null,null));
+            hooks.get(Salt1193EngineLink.PLAYER+".\u0861").before(new EngineLinkContractTest.Call(null,null,null));
             recovery.failed("b",old,"AUDIO_RESOLUTION");Thread.sleep(850);check(calls.size()==3,"Cancelled in-flight error resurrected playback");
             selection.set(selected("b","Ready",false,List.of("c")));
             fail(recovery,"b","AUDIO_RESOLUTION");check(calls.size()==3,"Ready song reloaded");
@@ -69,7 +69,7 @@ public final class AutomaticPlaybackRecoveryTest {
             hooks.get("com.xuncorp.voxzen.service.PlaybackController.play").before(new EngineLinkContractTest.Call(null,null,null));
             selection.set(selected("b","Ready",false,List.of("c")));
             long ticket=recovery.started("b");recovery.succeeded("b",ticket);
-            hooks.get(Salt1193EngineLink.PLAYER+".\u07fe").before(new EngineLinkContractTest.Call(null,null,null));
+            hooks.get(Salt1193EngineLink.PLAYER+".\u07ff").before(new EngineLinkContractTest.Call(null,null,null));
             selection.set(selected("b","Idle",true,List.of("c")));
             recovery.tick();Thread.sleep(850);recovery.tick();
             check(calls.size()==5 && calls.getLast().equals("retry"),"Native error after handle creation did not recover");

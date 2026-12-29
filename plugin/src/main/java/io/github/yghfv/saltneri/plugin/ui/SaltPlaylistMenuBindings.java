@@ -13,8 +13,8 @@ final class SaltPlaylistMenuBindings {
     SaltPlaylistMenuBindings(ClassLoader host) throws ReflectiveOperationException {
         Class<?> popup=Class.forName("com.moriafly.salt.ui.popup.PopupState",false,host);
         Class<?> playlist=Class.forName("com.xuncorp.voxzen.data.entity.Playlist",false,host);
-        Class<?> vm=Class.forName("androidx.compose.ui.\u07d2",false,host);
-        item=Class.forName("androidx.compose.ui.\u02ad$\u0529",false,host).getConstructor(playlist);
+        Class<?> vm=Class.forName("androidx.compose.ui.\u04b7",false,host);
+        item=Class.forName("androidx.compose.ui.\u0b61$\u0529",false,host).getConstructor(playlist);
         rememberPopup=Class.forName("com.moriafly.salt.ui.popup.PopupStateKt",false,host).getMethod("rememberPopupState",boolean.class,Composer.class,int.class,int.class);
         show=popup.getMethod("expend");dismiss=popup.getMethod("dismiss");
         Class<?> sidebar=Class.forName(SaltNativeUi.SIDEBAR,false,host);

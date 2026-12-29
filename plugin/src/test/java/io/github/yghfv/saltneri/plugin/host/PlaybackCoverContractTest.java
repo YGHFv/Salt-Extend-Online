@@ -14,6 +14,14 @@ public final class PlaybackCoverContractTest {
         long end=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
         while(!done.getAsBoolean() && System.nanoTime()<end)Thread.sleep(5);check(done.getAsBoolean());
     }
+    static boolean matchesThumbnailColor(int actual, int expected) {
+        // Salt decodes the native thumbnail before resizing. Allow small RGB rounding errors.
+        if (actual >>> 24 != expected >>> 24) return false;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            if (Math.abs((actual >>> shift & 0xff) - (expected >>> shift & 0xff)) > 2) return false;
+        }
+        return true;
+    }
     public static byte[] png() throws IOException {
         return png(96);
     }
@@ -50,7 +58,7 @@ public final class PlaybackCoverContractTest {
             Object image = tags.getMethod("readImage-0E7RQCE",String.class,int.class,int.class).invoke(parser,cover.path(),96,96);
             kotlin.ResultKt.throwOnFailure(image); check(image instanceof androidx.compose.ui.graphics.ImageBitmap);
             var bitmap = androidx.compose.ui.graphics.SkiaImageAsset_skikoKt.asSkiaBitmap((androidx.compose.ui.graphics.ImageBitmap)image);
-            try { check(bitmap.getWidth()==96 && bitmap.getHeight()==96); check(bitmap.getColor(12,12)==0xffdd5500); }
+            try { check(bitmap.getWidth()==96 && bitmap.getHeight()==96); check(matchesThumbnailColor(bitmap.getColor(12,12), 0xffdd5500)); }
             finally { bitmap.close(); }
             try (PlaybackCoverFile second = PlaybackCoverFile.create(png)) { check(!second.path().equals(cover.path())); }
         }
@@ -60,7 +68,7 @@ public final class PlaybackCoverContractTest {
             Object image = tags.getMethod("readImage-0E7RQCE",String.class,int.class,int.class).invoke(parser,cover.path(),800,800);
             kotlin.ResultKt.throwOnFailure(image);
             var bitmap = androidx.compose.ui.graphics.SkiaImageAsset_skikoKt.asSkiaBitmap((androidx.compose.ui.graphics.ImageBitmap)image);
-            try { check(bitmap.getWidth() >= 800 && bitmap.getHeight() >= 800); check(bitmap.getColor(12,12) == 0xffdd5500); }
+            try { check(bitmap.getWidth() >= 800 && bitmap.getHeight() >= 800); check(matchesThumbnailColor(bitmap.getColor(12,12), 0xffdd5500)); }
             finally { bitmap.close(); }
         }
         byte[] wrongSize = png.clone(); java.nio.ByteBuffer.wrap(wrongSize,16,4).putInt(2048);

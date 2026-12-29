@@ -146,7 +146,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
         if (startupHome != null) { startupHome.close(); startupHome = null; }
     }
     private void ensureStartupPreparation() {
-        if(startupPreparation!=null || !"1.20.0".equals(getPluginContext().getSpwVersion()) || !granted())return;
+        if(startupPreparation!=null || !"1.21.0".equals(getPluginContext().getSpwVersion()) || !granted())return;
         try {
             Object owner=generation;
             startupPreparation=new io.github.yghfv.saltneri.plugin.host.SavedStartupPreparation(

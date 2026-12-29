@@ -60,8 +60,8 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
         Object site=type.getConstructors()[0].newInstance(spec.id,target);
         if(!spec.after) {
             Method method=(Method)target.getClass().getMethod("\u0528").invoke(target);
-            Class<?> analyzer=Class.forName("com.xuncorp.voxzen.workshop.hooks.\u0528"),companion=Class.forName(analyzer.getName()+"$\u0528"),reader=Class.forName("androidx.compose.ui.\u0222");
-            String descriptor=(String)Class.forName("androidx.compose.ui.\u0c06").getMethod("\u037f",Method.class).invoke(null,method);
+            Class<?> analyzer=Class.forName("com.xuncorp.voxzen.workshop.hooks.\u0528"),companion=Class.forName(analyzer.getName()+"$\u0528"),reader=Class.forName("androidx.compose.ui.as");
+            String descriptor=(String)Class.forName("androidx.compose.ui.aR").getMethod("\u037f",Method.class).invoke(null,method);
             Object analysis=companion.getMethod("\u037f",int.class,String.class,String.class,String.class,boolean.class,reader)
                     .invoke(analyzer.getField("\u037f").get(null),java.lang.reflect.Modifier.isStatic(method.getModifiers())?184:182,
                             method.getDeclaringClass().getName().replace('.','/'),method.getName(),descriptor,method.getDeclaringClass().isInterface(),reader.getConstructor(byte[].class).newInstance(bytes(method.getDeclaringClass())));
@@ -108,7 +108,7 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
             transformed.put(owner,(byte[])transformer.getMethod("\u037f",String.class,byte[].class).invoke(transform,owner.getName(),previous));
         }
         Agent.instrumentation.redefineClasses(transformed.entrySet().stream().map(e->new ClassDefinition(e.getKey(),e.getValue())).toArray(ClassDefinition[]::new));
-        surface=Class.forName(SaltVideoBindings.TRANSPORT_CALLER).getMethod("\u037f",Class.forName("androidx.compose.ui.\u0177"),boolean.class,Class.forName("androidx.compose.ui.\u05d4"),Composer.class,int.class);
+        surface=Class.forName(SaltVideoBindings.TRANSPORT_CALLER).getMethod("\u037f",Class.forName("androidx.compose.ui.\u0299"),boolean.class,Class.forName("androidx.compose.ui.\u0769"),Composer.class,int.class);
         fullscreen=Class.forName(SaltVideoBindings.FULLSCREEN).getMethod("\u037f",Function0.class,boolean.class,Modifier.class,boolean.class,Composer.class,int.class,int.class);
         captionButtons=Class.forName(SaltVideoBindings.WINDOW_FRAME).getDeclaredMethod("WindowsSaltWindowFrame$lambda$3$18$1",
                 Class.forName(SaltVideoBindings.WINDOW_PROPERTIES),BoxScope.class,androidx.compose.ui.window.WindowState.class,
@@ -178,7 +178,7 @@ public final class PlaybackVideoHostFixture implements AutoCloseable {
     void listen(Composer composer) {
         try {
             Object navigator=composer.consume((CompositionLocal<?>)Class.forName("com.xuncorp.voxzen.ui.navigation.AppNavigationKt").getMethod("getLocalNavigator").invoke(null));
-            Object sheet=composer.consume((CompositionLocal<?>)Class.forName("androidx.compose.ui.\u0149").getMethod("\u037f").invoke(null));
+            Object sheet=composer.consume((CompositionLocal<?>)Class.forName("androidx.compose.ui.\u0117").getMethod("\u037f").invoke(null));
             var events=(kotlinx.coroutines.flow.Flow)navigator.getClass().getMethod("getPlayerSheetEvents$Voxzen_composeApp").invoke(navigator);
             EffectsKt.LaunchedEffect(navigator,(scope,continuation)->events.collect((event,next)->{
                 try{return sheet.getClass().getMethod(event.toString().equals("Expand")?"\u037f":"\u0528",kotlin.coroutines.Continuation.class).invoke(sheet,next);}

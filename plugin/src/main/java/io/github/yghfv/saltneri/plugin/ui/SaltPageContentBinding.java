@@ -8,9 +8,10 @@ import kotlin.jvm.functions.Function3;
 /** Reversible update of one existing page lambda, not a replacement Compose runtime or method Hook. */
 public final class SaltPageContentBinding implements AutoCloseable {
     public static final String SINGLETON = "com.xuncorp.voxzen.ui.navigation.ComposableSingletons$AppNavigation_desktopKt";
-    public static final String GETTER = "getLambda$-2079794870$Voxzen_composeApp";
+    public static final String GETTER = "getLambda$-853549079$Voxzen_composeApp";
     private final Object slot;
     private final Field block;
+    private final Class<?> arity;
     private final Method update;
     private final Function<Object, Object> factory;
     private final BooleanSupplier active;
@@ -19,11 +20,12 @@ public final class SaltPageContentBinding implements AutoCloseable {
     private volatile String failure = "none";
 
     public SaltPageContentBinding(ClassLoader host, Function<Object, Object> factory, BooleanSupplier active) throws Exception {
-        this(host, SINGLETON, GETTER, factory, active);
+        this(host, SINGLETON, GETTER, Function3.class, factory, active);
     }
-    SaltPageContentBinding(ClassLoader host, String singleton, String getter, Function<Object, Object> factory,
+    SaltPageContentBinding(ClassLoader host, String singleton, String getter, Class<?> arity,
+                           Function<Object, Object> factory,
                            BooleanSupplier active) throws ReflectiveOperationException {
-        this.factory = factory; this.active = active;
+        this.factory = factory; this.active = active; this.arity = arity;
         Class<?> owner = Class.forName(singleton, true, host);
         slot = owner.getMethod(getter).invoke(owner.getField("INSTANCE").get(null));
         Class<?> lambda = Class.forName("androidx.compose.runtime.internal.ComposableLambdaImpl", false, host);
@@ -43,9 +45,9 @@ public final class SaltPageContentBinding implements AutoCloseable {
                 if (current != installed) throw new IllegalStateException("Page content changed by another owner");
                 return;
             }
-            if (!(current instanceof Function3)) throw new IllegalStateException("Unsupported page content arity");
+            if (!arity.isInstance(current)) throw new IllegalStateException("Unsupported page content arity");
             Object replacement = callableBlock(factory.apply(current));
-            if (!(replacement instanceof Function3)) throw new IllegalStateException("Invalid native page content");
+            if (!arity.isInstance(replacement)) throw new IllegalStateException("Invalid native page content");
             original = current;
             update.invoke(slot, replacement);
             installed = replacement;
@@ -53,7 +55,7 @@ public final class SaltPageContentBinding implements AutoCloseable {
     }
     public Object callableBlock(Object content) {
         try {
-            // Compose emits a multi-arity container; _block expects the raw arity-3 body, not that container.
+            // Compose emits a multi-arity container; _block expects the raw composable body, not that container.
             return block.getDeclaringClass().isInstance(content) ? block.get(content) : content;
         } catch (IllegalAccessException error) { throw new IllegalStateException("Native content body inaccessible"); }
     }

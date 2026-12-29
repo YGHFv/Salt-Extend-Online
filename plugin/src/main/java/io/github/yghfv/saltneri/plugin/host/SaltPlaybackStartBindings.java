@@ -18,11 +18,11 @@ final class SaltPlaybackStartBindings implements AutoCloseable {
         this.authorized=authorized;
         host=Salt1193EngineLink.nativeHost(loader,profile);
         Class<?> player=Class.forName(Salt1193EngineLink.PLAYER,false,loader);
-        current=player.getMethod("\u0796");play=player.getMethod("\u07fe");
+        current=player.getMethod("\u0797");play=player.getMethod("\u07ff");
         identity=Class.forName("com.xuncorp.pisces.PiscesMediaItem",false,loader).getMethod("\u037f");
-        player.getDeclaredMethod("\u07a3");
+        player.getDeclaredMethod("\u07a4");
         try {
-            handles.add(hooks.hookMethod(Salt1193EngineLink.PLAYER,"\u07a3",List.of(),new MethodHook() {
+            handles.add(hooks.hookMethod(Salt1193EngineLink.PLAYER,"\u07a4",List.of(),new MethodHook() {
                 @Override public void after(MethodHookParam call) {
                     if(call.getThrowable()!=null)return;
                     try {
@@ -44,7 +44,7 @@ final class SaltPlaybackStartBindings implements AutoCloseable {
             handles.add(hooks.hookMethod(CONTROLLER,"seekTo",List.of("long"),cancel));
             handles.add(hooks.hookMethod(CONTROLLER,"seekToQueued",List.of("long"),cancel));
             // A queued native pause/stop also wins if it reaches the player after submission.
-            for(String action:List.of("\u07ff","\u0860"))
+            for(String action:List.of("\u0860","\u0861"))
                 handles.add(hooks.hookMethod(Salt1193EngineLink.PLAYER,action,List.of(),cancel));
             handles.add(hooks.hookMethod(Salt1193EngineLink.PLAYER,"\u052a",List.of("long"),cancel));
         } catch(RuntimeException | LinkageError failure) {close();throw failure;}

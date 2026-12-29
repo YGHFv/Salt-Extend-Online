@@ -80,7 +80,7 @@ public final class HeaderSearchRenderTest {
         var click=SemanticsActions.INSTANCE.getOnClick();
         var search=find(scene,searching?"\u5173\u95ed\u641c\u7d22B\u7ad9":"\u641c\u7d22B\u7ad9",click); check(search!=null);
         var searchBounds=search.getBoundsInRoot();
-        float size=searching?32:36;
+        float size=36;
         if(Math.abs(searchBounds.getWidth()-size)>=1 || Math.abs(searchBounds.getHeight()-size)>=1) throw new AssertionError("Search button bounds: "+searchBounds);
         check(Math.abs(searchBounds.getWidth()-size)<1 && Math.abs(searchBounds.getHeight()-size)<1);
         if(!searching) check(find(scene,"\u641c\u7d22B\u7ad9\u5b98\u65b9\u56fe\u6807",null)!=null);
@@ -200,7 +200,7 @@ public final class HeaderSearchRenderTest {
                 Class<?> singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 Function3<Object,Composer,Integer,Object> cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
                 Object route=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID+"/native/BILIBILI");
-                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
+                var style=Class.forName("androidx.compose.ui.\u04d7").getMethod("\u037f",Composer.class);
                 for(int width:new int[]{740,420}) {
                     login.set(signedIn("revision-"+width)); lastAction.set(null); queried.set(null);
                     SwingUtilities.invokeAndWait(()->{

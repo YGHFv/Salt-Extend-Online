@@ -133,14 +133,14 @@ public final class SidebarOptimizationRenderTest {
                 }
             };
             try { new SaltSidebarBindings(hidden); throw new AssertionError("Missing capability"); } catch(ClassNotFoundException expected) { checks++; }
-            Class<?> stateType = Class.forName("androidx.compose.ui.\u0c3d");
+            Class<?> stateType = Class.forName("androidx.compose.ui.\u05e2");
             AtomicInteger toggles = new AtomicInteger();
             Object state = stateType.getConstructor(boolean.class,Function1.class).newInstance(true,(Function1<Boolean,Unit>)v->{toggles.incrementAndGet();return Unit.INSTANCE;});
             var stack = new androidx.navigation3.runtime.NavBackStack<androidx.navigation3.runtime.NavKey>();
             Object initial = binding.entries().getFirst().route(); stack.add((androidx.navigation3.runtime.NavKey)initial);
             Object nav = Class.forName("com.xuncorp.voxzen.ui.navigation.Navigator").getConstructors()[0].newInstance(initial,
                     new HashSet<>(binding.entries().stream().map(SaltSidebarBindings.Entry::route).toList()),stack,sheet());
-            var localState = (ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0d26").getMethod("\u037f").invoke(null);
+            var localState = (ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0199").getMethod("\u037f").invoke(null);
             var localNav = (ProvidableCompositionLocal<Object>)Class.forName("com.xuncorp.voxzen.ui.navigation.AppNavigationKt").getMethod("getLocalNavigator").invoke(null);
             var hostValues=Host120Composition.values();
             ComposableHook content = (ComposableHook)Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltSidebarContent")

@@ -18,16 +18,16 @@ final class SaltSearchBindings {
     private final Constructor<?> decorator;
     private final Method close, transition;
     SaltSearchBindings(ClassLoader host) throws ReflectiveOperationException {
-        decorator = Class.forName("com.xuncorp.voxzen.ui.component.\u0790$\u037f", false, host)
+        decorator = Class.forName("com.xuncorp.voxzen.ui.component.\u0792$\u037f", false, host)
                 .getDeclaredConstructor(TextFieldState.class, State.class, FocusRequester.class);
         decorator.setAccessible(true);
-        Class<?> search = Class.forName("com.xuncorp.voxzen.ui.component.\u0790", false, host);
+        Class<?> search = Class.forName("com.xuncorp.voxzen.ui.component.\u0792", false, host);
         transition = search.getDeclaredMethod("\u037f", AnimatedContentTransitionScope.class);
         transition.setAccessible(true);
         if (!TextFieldDecorator.class.isAssignableFrom(decorator.getDeclaringClass())
                 || transition.getReturnType() != ContentTransform.class) throw new NoSuchMethodException("Unsupported native search visuals");
-        // ScreenSearchBar.CloseButton supplies the host glass, circle and theme colors.
-        close = search.getDeclaredMethod("\u0529", Function0.class, Composer.class, int.class);
+        // ScreenSearchBar.Collapse supplies the native search toolbar control.
+        close = search.getDeclaredMethod("\u037f", Function0.class, Composer.class, int.class);
         close.setAccessible(true);
         if (close.getReturnType() != void.class) throw new NoSuchMethodException("Unsupported native search close button");
     }

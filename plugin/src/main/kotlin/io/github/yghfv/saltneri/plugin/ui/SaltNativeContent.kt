@@ -89,13 +89,13 @@ class SaltNativeContent(private val ui: SaltNativeUi) : ComposableHook() {
         @JvmStatic
         @Suppress("UNCHECKED_CAST")
         fun startupProvider(home: StartupHomeNavigation, original: Any): Any {
-            val display = original as @Composable (Any) -> Unit
-            val content: @Composable (Any) -> Unit = { scope ->
+            val display = original as @Composable () -> Unit
+            val content: @Composable () -> Unit = {
                 val navigator = home.navigator(currentComposer)
                 if (home.showContent(navigator, currentComposer)) {
                     val route = navigator.navBackStack.lastOrNull()
                     LaunchedEffect(navigator, route) { home.remember(navigator, route) }
-                    display(scope)
+                    display()
                 }
             }
             return content

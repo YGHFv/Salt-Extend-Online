@@ -19,14 +19,18 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
 
+val hostComposeMetadata = configurations.create("hostComposeMetadata") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
 dependencies {
     implementation(project(":core"))
     compileOnly("com.github.Moriafly:spw-workshop-api:0.1.0-dev22")
     testCompileOnly("com.github.Moriafly:spw-workshop-api:0.1.0-dev22")
     annotationProcessor("com.github.Moriafly:spw-workshop-api:0.1.0-dev22")
-    // Compile-only metadata; the emitted bytecode is checked against the actual host by the local build.
-    compileOnly("org.jetbrains.compose.foundation:foundation-desktop:1.10.3")
-    compileOnly("androidx.compose.runtime:runtime-desktop:1.10.5")
+    add(hostComposeMetadata.name, "org.jetbrains.compose.foundation:foundation-desktop:1.10.3")
+    add(hostComposeMetadata.name, "androidx.compose.runtime:runtime-desktop:1.10.5")
     providers.gradleProperty("saltHostPackage").orNull?.let {
         compileOnly(files(it))
         testCompileOnly(files(it))
@@ -35,6 +39,14 @@ dependencies {
 }
 
 kotlin { jvmToolchain(25) }
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    // Match the local build: read the pinned Compose metadata before the host classes.
+    libraries.setFrom(
+        hostComposeMetadata,
+        providers.gradleProperty("saltHostPackage").map { file(it) },
+        sourceSets.main.get().compileClasspath
+    )
+}
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     doFirst {
         require(providers.gradleProperty("saltHostPackage").isPresent) {
@@ -44,6 +56,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 val contractMatrix = groovy.json.JsonSlurper().parse(rootProject.file("scripts/contract-tests.json")) as Map<*, *>
+tasks.test {
+    // Contract tests are registered as JavaExec tasks from the matrix.
+    failOnNoDiscoveredTests.set(false)
+}
 (contractMatrix["tests"] as List<*>).forEach { value ->
     val entry = value as Map<*, *>
     val testClass = entry["class"] as String
@@ -66,7 +82,11 @@ val contractMatrix = groovy.json.JsonSlurper().parse(rootProject.file("scripts/c
         else {
             jvmArgs("--enable-native-access=ALL-UNNAMED")
             providers.gradleProperty("saltHostPackage").orNull?.let {
-                jvmArgs("-Dskiko.library.path=" + file(it).parentFile.absolutePath)
+                val appDirectory = file(it).parentFile
+                jvmArgs(
+                    "-Djava.library.path=" + appDirectory.resolve("../runtime/bin").normalize().absolutePath,
+                    "-Dskiko.library.path=" + appDirectory.absolutePath
+                )
             }
         }
     }

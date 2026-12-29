@@ -23,9 +23,9 @@ import kotlin.jvm.functions.Function3;
 /** Capability-checked host-only bindings. No second Compose runtime or invented host classes. */
 public final class SaltNativeUi implements AutoCloseable {
     public static final String PLUGIN_ID = "io.github.yghfv.saltneri.online";
-    public static final String SIDEBAR = "androidx.compose.ui.\u09dd";
+    public static final String SIDEBAR = "androidx.compose.ui.\u03eb";
     public static final String SIDEBAR_CALL = SIDEBAR + "$\u052f";
-    public static final String ROUTE_ITEM = "androidx.compose.ui.\u02ad$\u052a";
+    public static final String ROUTE_ITEM = "androidx.compose.ui.\u0b61$\u052a";
     public static final String MOD_ROUTE = "com.xuncorp.voxzen.ui.navigation.ScreenRoute$ModConfigContent";
     public record Palette(TextStyle main, TextStyle sub, long text, long secondary, long background, long pageBackground,
                           long accent, Shape shape, float padding) { }
@@ -216,10 +216,10 @@ public final class SaltNativeUi implements AutoCloseable {
         musicLibrary = type(host, "com.xuncorp.voxzen.ui.navigation.ScreenRoute$MusicLibrary").getField("INSTANCE").get(null);
         localNavigator = type(host, "com.xuncorp.voxzen.ui.navigation.AppNavigationKt").getMethod("getLocalNavigator");
         navigate = type(host, "com.xuncorp.voxzen.ui.navigation.Navigator").getMethod("navigate", type(host, "com.xuncorp.voxzen.ui.navigation.ScreenRoute"));
-        nativeRow = Arrays.stream(type(host, "androidx.compose.ui.\u060b").getMethods())
+        nativeRow = Arrays.stream(type(host, "androidx.compose.ui.\u04d7").getMethods())
                 .filter(m -> m.getName().equals("\u037f") && m.getParameterCount() == 11).findFirst().orElseThrow();
-        styleLocal = (ProvidableCompositionLocal<Object>)type(host, "androidx.compose.ui.\u060b").getMethod("\u037f").invoke(null);
-        defaultSidebarStyle = type(host, "androidx.compose.ui.\u060b").getMethod("\u037f", Composer.class);
+        styleLocal = (ProvidableCompositionLocal<Object>)type(host, "androidx.compose.ui.\u04d7").getMethod("\u037f").invoke(null);
+        defaultSidebarStyle = type(host, "androidx.compose.ui.\u04d7").getMethod("\u037f", Composer.class);
         text = type(host, "androidx.compose.foundation.text.BasicTextKt").getMethod("BasicText-4YKlhWE",
                 String.class, Modifier.class, TextStyle.class, Function1.class, int.class, boolean.class,
                 int.class, int.class, Composer.class, int.class, int.class);
@@ -267,7 +267,7 @@ public final class SaltNativeUi implements AutoCloseable {
     private static Class<?> type(ClassLoader loader, String name) throws ClassNotFoundException { return Class.forName(name, false, loader); }
     public static void verify(ClassLoader host) throws Exception {
         Properties pins = new Properties();
-        try (InputStream input = SaltNativeUi.class.getResourceAsStream("/host-profiles/windows-steam-1.20.0-ui.properties")) {
+        try (InputStream input = SaltNativeUi.class.getResourceAsStream("/host-profiles/windows-steam-1.21.0-ui.properties")) {
             if (input == null) throw new IOException("Missing native UI profile"); pins.load(input);
         }
         if (pins.size() != 21) throw new IOException("Incomplete native UI profile");

@@ -16,11 +16,11 @@ CLASSES = (
     "com.xuncorp.pisces.PiscesPlayer$Properties",
     "com.xuncorp.pisces.\u0529",
     "com.xuncorp.pisces.bass.BassStreamInterceptor",
-    "androidx.compose.ui.\u0931",
-    "androidx.compose.ui.\u0f54",
+    "androidx.compose.ui.\u03c4",
+    "androidx.compose.ui.\u0294",
     "com.xuncorp.voxzen.service.PlaybackController",
     "com.xuncorp.voxzen.service.PlaybackService",
-    "androidx.compose.ui.\u0cbd",
+    "androidx.compose.ui.\u0f47",
     "com.xuncorp.voxzen.cast.HttpRangeBassStream",
     "com.xuncorp.voxzen.cast.HttpRangeSource",
     "com.xuncorp.voxzen.cast.HttpRangeStreamOwner",
@@ -28,9 +28,9 @@ CLASSES = (
     "com.xuncorp.spc.v.Vri",
     "com.xuncorp.spw.workshop.api.WorkshopApi",
     "com.xuncorp.spw.workshop.api.hook.HookRegistrar",
-    "androidx.compose.ui.\u0f66",
-    "androidx.compose.ui.\u0f4b$\u0529",
-    "androidx.compose.ui.\u0f4b",
+    "androidx.compose.ui.\u0cbd",
+    "androidx.compose.ui.\u10c1$\u0529",
+    "androidx.compose.ui.\u10c1",
 )
 
 
@@ -172,8 +172,8 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=True) + "\n", encoding="ascii")
     if args.fingerprints:
-        if report["spwVersion"] != "1.20.0" or report["channel"] != "Steam":
-            raise ValueError("Only the inspected Steam 1.20.0 profile can be pinned by this script")
+        if report["spwVersion"] != "1.21.0" or report["channel"] != "Steam":
+            raise ValueError("Only the inspected Steam 1.21.0 profile can be pinned by this script")
         lines = [
             "# Generated fingerprints only; no host implementation is redistributed.",
             "profile.id=" + report["profileId"],

@@ -56,7 +56,7 @@ public final class SavedPlaylistContractTest {
                 entry.cover().replace(png);paths.add(entry.path());ids.add(entry.trackId());
                 check(Files.size(Path.of(entry.path()))>42,"Saved cover not materialized");
                 Object track=gateway.nativeTrack(entry);
-                var nativeItems=(List<?>)Class.forName("androidx.compose.ui.\u0840").getMethod("\u037f",Collection.class).invoke(null,List.of(track));
+                var nativeItems=(List<?>)Class.forName("androidx.compose.ui.\u045c").getMethod("\u037f",Collection.class).invoke(null,List.of(track));
                 String[] values=profile.mediaFactory().read(nativeItems.getFirst());
                 check(values[0].equals(entry.trackId()) && values[5].equals(entry.path()),"Native playlist conversion lost stable ID/path");
                 check((long)track.getClass().getMethod("getDuration").invoke(track)==120000,"Native duration lost");
@@ -88,7 +88,7 @@ public final class SavedPlaylistContractTest {
             for(var entry:store.entries()) {
                 check(paths.contains(entry.path()) && ids.contains(entry.trackId()),"Restart changed logical identity");
                 Object nativeTrack=gateway.nativeTrack(entry);
-                Object item=((List<?>)Class.forName("androidx.compose.ui.\u0840").getMethod("\u037f",Collection.class).invoke(null,List.of(nativeTrack))).getFirst();
+                Object item=((List<?>)Class.forName("androidx.compose.ui.\u045c").getMethod("\u037f",Collection.class).invoke(null,List.of(nativeTrack))).getFirst();
                 int before=calls.get();check(open(adapter,item).equals(321) && calls.get()==before+1,"Native saved song did not resolve");
                 check(open(adapter,item).equals(321) && calls.get()==before+1,"Saved replay did not reuse lease");
                 now.updateAndGet(t->t.plusSeconds(601));check(open(adapter,item).equals(321) && calls.get()==before+2,"Expired saved URL not renewed");

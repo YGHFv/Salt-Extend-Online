@@ -11,11 +11,11 @@ final class NativePlaybackMonitor {
 
     NativePlaybackMonitor(ClassLoader loader, Salt1193Probe.MediaFactory media) throws ReflectiveOperationException {
         this.media = media;
-        Class<?> monitor = Class.forName("com.xuncorp.pisces.\u0795", false, loader);
+        Class<?> monitor = Class.forName("com.xuncorp.pisces.\u0796", false, loader);
         selection = (StateFlow<?>) monitor.getMethod("\u0528").invoke(null);
-        progress = (StateFlow<?>) monitor.getMethod("\u052a").invoke(null);
+        progress = (StateFlow<?>) monitor.getMethod("\u052b").invoke(null);
         playing = (StateFlow<?>) monitor.getMethod("\u0529").invoke(null);
-        Class<?> progressType = Class.forName("com.xuncorp.pisces.\u0794$\u0528", false, loader);
+        Class<?> progressType = Class.forName("com.xuncorp.pisces.\u0795$\u0528", false, loader);
         position = progressType.getMethod("\u037f");
         duration = progressType.getMethod("\u0528");
     }

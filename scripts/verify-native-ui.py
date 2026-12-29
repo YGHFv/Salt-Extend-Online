@@ -57,7 +57,7 @@ def references(data):
 
 
 def verify(host_package, classes):
-    profile = json.loads((ROOT / "profiles/windows-steam-1.20.0-ui.json").read_text())
+    profile = json.loads((ROOT / "profiles/windows-steam-1.21.0-ui.json").read_text())
     with zipfile.ZipFile(host_package) as host:
         for pinned in profile["classes"]:
             path = pinned["name"].replace(".", "/") + ".class"

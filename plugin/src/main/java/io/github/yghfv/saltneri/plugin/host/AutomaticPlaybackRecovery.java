@@ -59,12 +59,12 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
             hooks.add(installer.install(controller,"playMusicAt",List.of("int","boolean"),start));
             hooks.add(installer.install(controller,"seekTo",List.of("long"),cancel));
             hooks.add(installer.install(controller,"seekToQueued",List.of("long"),cancel));
-            for(String name:List.of("\u07ff","\u0860","\u0861"))
+            for(String name:List.of("\u0860","\u0861","\u0862"))
                 hooks.add(installer.install(Salt1193EngineLink.PLAYER,name,List.of(),cancel));
             // releaseAndAwait is a suspend method: Salt's ordinary-method resolver rejects it.
             // The synchronous release/stop commands above already invalidate recovery.
-            hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u07fe",List.of(),nativePlay));
-            for(String name:List.of("\u0862","\u0863"))
+            hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u07ff",List.of(),nativePlay));
+            for(String name:List.of("\u0863","\u0864"))
                 hooks.add(installer.install(Salt1193EngineLink.PLAYER,name,List.of(),nativeStart));
             hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u052a",List.of("long"),cancel));
             hooks.add(installer.install(Salt1193EngineLink.PLAYER,"\u0529",List.of("com.xuncorp.pisces.PiscesMediaItem"),nativeStart));
@@ -140,10 +140,10 @@ public final class AutomaticPlaybackRecovery implements AutoCloseable {
     public static Host nativeHost(ClassLoader loader,Salt1193Probe.Result profile) throws ReflectiveOperationException {
         var access=Salt1193EngineLink.nativeHost(loader,profile);
         var type=Class.forName(Salt1193EngineLink.PLAYER,false,loader);
-        var current=type.getMethod("\u0796");var state=type.getMethod("\u0798");var error=type.getMethod("\u0799");
-        var next=type.getMethod("\u0863");
+        var current=type.getMethod("\u0797");var state=type.getMethod("\u0799");var error=type.getMethod("\u079a");
+        var next=type.getMethod("\u0864");
         var service=Class.forName(Salt1193EngineLink.SERVICE,false,loader);
-        var prepare=type.getMethod("\u0529",long.class);var play=type.getMethod("\u07fe");var queue=service.getMethod("getPlaybackQueueState");
+        var prepare=type.getMethod("\u0529",long.class);var play=type.getMethod("\u07ff");var queue=service.getMethod("getPlaybackQueueState");
         return new Host() {
             public Selection selection() throws Exception {
                 Object s=access.service(),p=access.player(s),item=current.invoke(p);

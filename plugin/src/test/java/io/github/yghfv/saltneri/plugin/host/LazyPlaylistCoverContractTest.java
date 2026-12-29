@@ -126,7 +126,10 @@ public final class LazyPlaylistCoverContractTest {
                     Object image=tags.getMethod("readImage-0E7RQCE",String.class,int.class,int.class).invoke(parser,selected[5],160,90);
                     kotlin.ResultKt.throwOnFailure(image);
                     var bitmap=androidx.compose.ui.graphics.SkiaImageAsset_skikoKt.asSkiaBitmap((androidx.compose.ui.graphics.ImageBitmap)image);
-                    try { check(bitmap.getWidth()==160 && bitmap.getHeight()==90); check(bitmap.getColor(0,0)==0xff22dd02); }
+                    try {
+                        check(bitmap.getWidth()==160 && bitmap.getHeight()==90);
+                        check(PlaybackCoverContractTest.matchesThumbnailColor(bitmap.getColor(0,0), 0xff22dd02));
+                    }
                     finally { bitmap.close(); }
                     allowed.set(false);
                     try { open(adapter,nativeItem.get()); throw new AssertionError("Retired account opened"); }

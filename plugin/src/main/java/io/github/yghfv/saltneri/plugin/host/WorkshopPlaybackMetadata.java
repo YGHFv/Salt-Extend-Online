@@ -22,10 +22,10 @@ final class WorkshopPlaybackMetadata implements AutoCloseable {
             throws ReflectiveOperationException {
         this.library = library;
         this.current = current;
-        // On Steam 1.20.0 getCurrentMediaItem and getCoverById use this same suspend lookup
+        // On Steam 1.21.0 getCurrentMediaItem and getCoverById use this same suspend lookup
         // inside Workshop's LIBRARY_READ checks. Enumeration has its own independent queries.
         Class<?> type = library.getClass();
-        if (!type.getName().equals("androidx.compose.ui.\u0240"))
+        if (!type.getName().equals("androidx.compose.ui.\u0a8c"))
             throw new NoSuchFieldException("Unsupported Workshop library");
         lookup = type.getDeclaredField("\u052b");
         if (!(lookup.getGenericType() instanceof ParameterizedType signature)

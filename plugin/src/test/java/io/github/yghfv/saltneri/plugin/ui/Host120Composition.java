@@ -11,7 +11,7 @@ final class Host120Composition {
     @SuppressWarnings("unchecked")
     static ProvidedValue<?>[] values() {
         try {
-            var local=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u0aa4").getMethod("\u037f").invoke(null);
+            var local=(ProvidableCompositionLocal<Object>)Class.forName("androidx.compose.ui.\u01e9").getMethod("\u037f").invoke(null);
             var dialog=(ProvidableCompositionLocal<Object>)Class.forName("com.xuncorp.voxzen.ui.component.\u052c").getMethod("\u037f").invoke(null);
             return new ProvidedValue<?>[]{local.provides(glass),dialog.provides(new dev.chrisbanes.haze.HazeState())};
         } catch(ReflectiveOperationException failure){throw new AssertionError(failure);}

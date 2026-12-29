@@ -193,7 +193,7 @@ public final class NavigationUiRenderTest {
     private static void styleParity(SaltNativeUi ui,Object nav,Object route,Function3<Object,Composer,Integer,Object> cached,
                                     ProvidableCompositionLocal<Object> local) throws Exception {
         var theme=Class.forName("com.moriafly.salt.ui.SaltThemeKt").getMethod("ChangeSaltThemeIsDark",boolean.class,Function2.class,Composer.class,int.class);
-        var screen=Class.forName("androidx.compose.ui.\u062b").getMethod("\u037f",
+        var screen=Class.forName("androidx.compose.ui.\u05e6").getMethod("\u037f",
                 androidx.compose.ui.Modifier.class,Function2.class,String.class,String.class,Function2.class,Function4.class,
                 Class.forName("com.moriafly.salt.ui.screen.BasicScreenStyle"),Function4.class,Composer.class,int.class,int.class);
         var caption=Class.forName("com.moriafly.salt.ui.ItemOuterKt").getMethod("ItemOuterTitle",String.class,androidx.compose.ui.Modifier.class,Composer.class,int.class,int.class);
@@ -283,13 +283,13 @@ public final class NavigationUiRenderTest {
         var local = com.xuncorp.voxzen.ui.navigation.AppNavigationKt.getLocalNavigator();
         List<?> stack = nav.getNavBackStack();
         Class<?> singleton = Class.forName(StartupHomeNavigation.SINGLETON);
-        var slot = (Function3<Object,Composer,Integer,Object>)singleton.getMethod(StartupHomeNavigation.GETTER)
+        var slot = (Function2<Composer,Integer,Unit>)singleton.getMethod(StartupHomeNavigation.GETTER)
                 .invoke(singleton.getField("INSTANCE").get(null));
         var block = slot.getClass().getDeclaredField("_block");
         block.setAccessible(true);
         Object original = block.get(slot);
         Method update = slot.getClass().getMethod("update",Object.class);
-        Function3<Object,Composer,Integer,Unit> display = (scope,composer,flags) -> {
+        Function2<Composer,Integer,Unit> display = (composer,flags) -> {
             rendered.add(stack.getLast());
             return Unit.INSTANCE;
         };
@@ -304,7 +304,7 @@ public final class NavigationUiRenderTest {
             SwingUtilities.invokeAndWait(()->{
                 scene.set(new ImageComposeScene(64,64,DensityKt.Density(1f,1f),LayoutDirection.Ltr,Dispatchers.getUnconfined(),(c,f)->{
                     CompositionLocalKt.CompositionLocalProvider(new ProvidedValue[]{local.provides(nav)},(cc,ff)->{
-                        slot.invoke(Unit.INSTANCE,cc,ff);
+                        slot.invoke(cc,ff);
                         return Unit.INSTANCE;
                     },c,0);
                     return Unit.INSTANCE;

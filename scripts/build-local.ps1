@@ -78,7 +78,7 @@ function Invoke-Contract([string]$Test, [switch]$BaseOnly) {
     # Override inherited JVM options too: routine builds never create screen fixtures.
     $arguments += "-Dsalt.test.interactiveDesktop=$(([bool]$InteractiveDesktopTests).ToString().ToLowerInvariant())"
     if ($BaseOnly) { $arguments += @('--limit-modules=java.base', '-classpath', "$tests;$classes") }
-    else { $arguments += @('--enable-native-access=ALL-UNNAMED', "-Dskiko.library.path=$(Join-Path $salt 'app')", '-classpath', "$tests;$classes;$hostPackage") }
+    else { $arguments += @('--enable-native-access=ALL-UNNAMED', "-Djava.library.path=$(Join-Path $salt 'runtime/bin')", "-Dskiko.library.path=$(Join-Path $salt 'app')", '-classpath', "$tests;$classes;$hostPackage") }
     $start = [Diagnostics.ProcessStartInfo]::new($java)
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
@@ -120,7 +120,7 @@ New-Item -ItemType Directory -Path $meta -Force | Out-Null
 $pluginClass = if ($Experimental) { 'ExperimentalPlugin' } else { 'MainPlugin' }
 $pluginVersion = if ($Experimental) { $pluginMetadata.version } else { $pluginMetadata.passiveVersion }
 $pluginName = $pluginMetadata.name
-$pluginDescription = if ($Experimental) { 'Native Salt sidebar/catalog/QR UI and explicit playback preview; unverified.' } else { 'Passive Steam 1.20.0 host inspection; no online playback.' }
+$pluginDescription = if ($Experimental) { 'Native Salt sidebar/catalog/QR UI and explicit playback preview; unverified.' } else { 'Passive Steam 1.21.0 host inspection; no online playback.' }
 $permissionLine = if ($Experimental) { "Plugin-Permissions: class-transform`n" } else { '' }
 $manifest = @"
 Manifest-Version: 1.0

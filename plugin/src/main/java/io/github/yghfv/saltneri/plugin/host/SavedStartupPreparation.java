@@ -8,7 +8,7 @@ import java.util.function.BooleanSupplier;
 
 /** Restore an online selection without decoding its artwork-only FLAC as local audio. */
 public final class SavedStartupPreparation implements AutoCloseable {
-    public static final String RESTORE = "com.xuncorp.voxzen.service.PlaybackService$initFromDisk$1$1$1$1";
+    public static final String RESTORE = "com.xuncorp.voxzen.service.PlaybackService$loadLocalQueueFromDisk$1$1$1$1";
     public record Selection(String id, String path) { }
     public interface Host {
         Selection selection(Object restore) throws ReflectiveOperationException;

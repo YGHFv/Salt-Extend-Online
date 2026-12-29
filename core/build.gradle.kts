@@ -12,6 +12,11 @@ tasks.register<JavaExec>("contractTest") {
     mainClass.set("io.github.yghfv.saltneri.core.CoreContractTest")
 }
 
+tasks.test {
+    // Core contract tests run through the JavaExec entry point above.
+    failOnNoDiscoveredTests.set(false)
+}
+
 tasks.check {
     dependsOn("contractTest")
 }

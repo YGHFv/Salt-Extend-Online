@@ -79,7 +79,7 @@ public final class PlaylistRenderTest {
                 boolean expanded=label.equals("\u641c\u7d22\u5408\u96c6") && find(scene,"\u5173\u95ed"+label,SemanticsActions.INSTANCE.getOnClick())!=null;
                 var node=find(scene,expanded?"\u5173\u95ed"+label:label,SemanticsActions.INSTANCE.getOnClick()); check(node!=null); var bounds=node.getBoundsInRoot();
                 check(!hasText(node));
-                float size=(expanded?32:36)*density;
+                float size=36*density;
                 if(Math.abs(bounds.getWidth()-size)>1 || Math.abs(bounds.getHeight()-size)>1) throw new AssertionError("Search/toolbar bounds: "+bounds);
                 check(Math.abs(bounds.getWidth()-size)<=1 && Math.abs(bounds.getHeight()-size)<=1);
                 if(!expanded && !label.equals("\u5168\u90e8\u64ad\u653e")) check(unmerged(scene,label+"\u5b98\u65b9\u56fe\u6807",null)!=null);
@@ -124,7 +124,7 @@ public final class PlaylistRenderTest {
                 var singleton=Class.forName(SaltPageContentBinding.SINGLETON);
                 var cached=(Function3<Object,Composer,Integer,Object>)singleton.getMethod(SaltPageContentBinding.GETTER).invoke(singleton.getField("INSTANCE").get(null));
                 Object route=Class.forName(SaltNativeUi.MOD_ROUTE).getConstructor(String.class).newInstance(SaltNativeUi.PLUGIN_ID+"/native/BILIBILI");
-                var style=Class.forName("androidx.compose.ui.\u060b").getMethod("\u037f",Composer.class);
+                var style=Class.forName("androidx.compose.ui.\u04d7").getMethod("\u037f",Composer.class);
                 for(float density:new float[]{1f,1.5f}) for(int logicalWidth:new int[]{740,580,420}) {
                     int width=Math.round(logicalWidth*density), height=Math.round(820*density);
                     library.browse(AccountPlatform.BILIBILI,Catalog.View.MINE); submitted.set(null); Thread.sleep(100);

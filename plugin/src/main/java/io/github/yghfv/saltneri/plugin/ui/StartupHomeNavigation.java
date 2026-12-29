@@ -14,11 +14,12 @@ import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import kotlin.Unit;
+import kotlin.jvm.functions.Function2;
 
 /** Choose the initial entry before Salt composes its navigation display or starts a transition. */
 public final class StartupHomeNavigation implements AutoCloseable {
     static final String SINGLETON = "com.xuncorp.voxzen.ui.navigation.ComposableSingletons$AppNavigationKt";
-    static final String GETTER = "getLambda$1922821038$Voxzen_composeApp";
+    static final String GETTER = "getLambda$1545829164$Voxzen_composeApp";
     private final SaltPageContentBinding binding;
     private final BooleanSupplier active;
     private final Predicate<String> playlistExists;
@@ -42,7 +43,7 @@ public final class StartupHomeNavigation implements AutoCloseable {
         this.playlistExists = playlistExists;
         var provider = Class.forName("io.github.yghfv.saltneri.plugin.ui.SaltNativeContent")
                 .getMethod("startupProvider", StartupHomeNavigation.class, Object.class);
-        binding = new SaltPageContentBinding(host, SINGLETON, GETTER, original -> {
+        binding = new SaltPageContentBinding(host, SINGLETON, GETTER, Function2.class, original -> {
             try { return provider.invoke(null, this, original); }
             catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
         }, active);

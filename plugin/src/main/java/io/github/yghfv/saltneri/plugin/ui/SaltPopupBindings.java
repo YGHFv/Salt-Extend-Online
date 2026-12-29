@@ -24,10 +24,10 @@ public final class SaltPopupBindings {
         } catch(ReflectiveOperationException failure) {throw new IllegalStateException("Native popup unavailable",failure);}
     }
     public static void item(Object scope,Function0<Unit> click,boolean enabled,Function2<Composer,Integer,Unit> label) {
-        ((PopupMenuScope)scope).item(label,click,Modifier.Companion,null,null,enabled,true);
+        ((PopupMenuScope)scope).item(label,click,Modifier.Companion,null,null,null,enabled,true);
     }
     public static void submenu(Object scope,Function1<PopupMenuScope,Unit> children,boolean enabled,Function2<Composer,Integer,Unit> label) {
-        ((PopupMenuScope)scope).submenu(label,Modifier.Companion,null,enabled,children);
+        ((PopupMenuScope)scope).submenu(label,Modifier.Companion,null,null,enabled,children);
     }
     public static void text(String label,Modifier modifier,Function2<?,?,?> icon,boolean selected,Composer composer,int changed,int defaults) {
         try {

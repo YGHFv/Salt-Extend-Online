@@ -57,7 +57,7 @@ public final class DeferredPlaybackRecoveryTest {
     }
 
     private static void runtimeRemainsPlayable() throws Exception {
-        var profile=Salt1193Probe.inspect(DeferredPlaybackRecoveryTest.class.getClassLoader(),"1.20.0","Steam");
+        var profile=Salt1193Probe.inspect(DeferredPlaybackRecoveryTest.class.getClassLoader(),"1.21.0","Steam");
         var prepared=new AtomicBoolean();var submitted=new AtomicInteger();var closed=new AtomicBoolean();
         var queue=new Salt1193PlaybackSession.QueueSink() {
             public void prepareStart() {prepared.set(true);}

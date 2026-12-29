@@ -26,21 +26,21 @@ import kotlinx.coroutines.flow.StateFlow;
 
 /** One muted host mpv surface, driven by Salt's existing audio clock and selection. */
 public final class SaltVideoBindings implements AutoCloseable {
-    public static final String TITLE="androidx.compose.ui.\u04b9",WINDOW="androidx.compose.ui.\u090e";
-    public static final List<String> TITLE_PARAMETERS=List.of("androidx.compose.ui.\u10fa","androidx.compose.ui.\u0177",
-            "androidx.compose.ui.\u05d4","androidx.compose.ui.Modifier");
-    public static final String TRANSPORT="com.xuncorp.voxzen.ui.player.mini.\u052b",TRANSPORT_CALLER="androidx.compose.ui.\u044f";
+    public static final String TITLE="androidx.compose.ui.\u045b",WINDOW="androidx.compose.ui.\u0aaf";
+    public static final List<String> TITLE_PARAMETERS=List.of("androidx.compose.ui.\u075e","androidx.compose.ui.\u0299",
+            "androidx.compose.ui.\u0769","androidx.compose.ui.Modifier");
+    public static final String TRANSPORT="com.xuncorp.voxzen.ui.player.mini.\u052b",TRANSPORT_CALLER="androidx.compose.ui.\u09a4";
     public static final List<String> TRANSPORT_PARAMETERS=List.of("kotlin.jvm.functions.Function0","androidx.compose.ui.Modifier",
-            "long","androidx.compose.ui.\u0177","com.xuncorp.voxzen.ui.player.mini.\u05ef");
-    public static final String SCREEN="androidx.compose.ui.\u0248";
-    public static final List<String> SCREEN_PARAMETERS=List.of("kotlin.jvm.functions.Function0","boolean","androidx.compose.ui.\u05d4","androidx.compose.ui.Modifier");
+            "long","androidx.compose.ui.\u0299","com.xuncorp.voxzen.ui.player.mini.\u05ef");
+    public static final String SCREEN="androidx.compose.ui.\u0463";
+    public static final List<String> SCREEN_PARAMETERS=List.of("kotlin.jvm.functions.Function0","boolean","androidx.compose.ui.\u0769","androidx.compose.ui.Modifier");
     static final String SHEET_SCAFFOLD="com.moriafly.salt.ui.BottomSheetScaffoldKt",
             SHEET_SCAFFOLD_METHOD="BottomSheetScaffold-GHTll3U";
     static final List<String> SHEET_SCAFFOLD_PARAMETERS=List.of("kotlin.jvm.functions.Function3","androidx.compose.ui.Modifier",
             "com.moriafly.salt.ui.BottomSheetState","boolean","float","androidx.compose.ui.input.nestedscroll.NestedScrollConnection",
             "boolean","kotlin.jvm.functions.Function3");
-    public static final String FULLSCREEN="androidx.compose.ui.\u01cd";
-    private static final String FULL_SCREEN_COVER="androidx.compose.ui.\u0aa7";
+    public static final String FULLSCREEN="androidx.compose.ui.\u0686";
+    private static final String FULL_SCREEN_COVER="androidx.compose.ui.\u0646";
     private static final String SHARED_TRANSITION="androidx.compose.animation.SharedTransitionScopeKt";
     static final String SALT_ICON="com.moriafly.salt.ui.IconKt";
     static final List<String> FULLSCREEN_ICON_PARAMETERS=List.of("androidx.compose.ui.graphics.painter.Painter",
@@ -172,14 +172,14 @@ public final class SaltVideoBindings implements AutoCloseable {
         this.discoveries=new VideoDiscoveryCache(accounts,()->!closed && active.getAsBoolean(),
                 (target,credentials,request)->requests.discover(new MusicVideoClient.Source(target,""),credentials,request));
         this.playbackAction=playbackAction;
-        Class<?> monitor=type("com.xuncorp.pisces.\u0795");
+        Class<?> monitor=type("com.xuncorp.pisces.\u0796");
         current=(StateFlow<?>)monitor.getMethod("\u0528").invoke(null);
-        progress=(StateFlow<?>)monitor.getMethod("\u052a").invoke(null);
+        progress=(StateFlow<?>)monitor.getMethod("\u052b").invoke(null);
         isPlaying=(StateFlow<?>)monitor.getMethod("\u0529").invoke(null);
-        videoState=(StateFlow<?>)type("androidx.compose.ui.\u023d").getMethod("\u037f").invoke(null);
+        videoState=(StateFlow<?>)type("androidx.compose.ui.\u0aa2").getMethod("\u037f").invoke(null);
         Class<?> item=type("com.xuncorp.pisces.PiscesMediaItem");
         itemId=item.getMethod("\u037f");itemPath=item.getMethod("\u052c");
-        progressPosition=type("com.xuncorp.pisces.\u0794$\u0528").getMethod("\u037f");
+        progressPosition=type("com.xuncorp.pisces.\u0795$\u0528").getMethod("\u037f");
         Class<?> mpv=type("org.openani.mediamp.mpv.\u0588"),nativeHandle=type("org.openani.mediamp.mpv.\u052b");
         playerConstructor=mpv.getConstructor(Object.class,CoroutineContext.class);
         handleGetter=mpv.getMethod("\u052b");
@@ -419,7 +419,7 @@ public final class SaltVideoBindings implements AutoCloseable {
     }
     public boolean isExpanded(Composer composer) {
         try {
-            var local=(CompositionLocal<?>)type("androidx.compose.ui.\u0149").getMethod("\u037f").invoke(null);
+            var local=(CompositionLocal<?>)type("androidx.compose.ui.\u0117").getMethod("\u037f").invoke(null);
             Object state=composer.consume(local);
             boolean open=(boolean)state.getClass().getMethod("\u0528").invoke(state);
             expanded.setValue(open);return open;
