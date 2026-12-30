@@ -41,7 +41,7 @@ public final class BulkSavedQueueContractTest {
             start=System.nanoTime();check(store.saveAll(AccountPlatform.NETEASE,rows,()->true).equals(entries),"Repeat changed identities");warm=(System.nanoTime()-start)/1000000;
             check(files(root)==1,"Warm queue wrote another batch");
             entries.getFirst().cover().replace(PlaybackCoverContractTest.png());entries.getFirst().cover().ensureFile();
-            check(Files.size(Path.of(paths.getFirst()))>42,"Ensure erased retained cover");
+            check(entries.getFirst().cover().hasPicture(),"Ensure erased retained cover");
         }
         try(var store=new SavedTrackStore(root)) {
             check(store.entries().size()==1000 && files(root)==2,"Restart eagerly materialized covers or lost identities");
@@ -178,7 +178,10 @@ public final class BulkSavedQueueContractTest {
                 })) {
             store.entries().forEach(session::register);var fields=profile.mediaFactory().read(queued.getFirst());
             check(!Files.exists(Path.of(fields[5])) && PlaybackCoverFile.isPath(fields[5]),"Unopened restored path rejected");
-            check(binding.pending.get(fields[5]).resolve()!=null && Files.size(Path.of(fields[5]))==42,"Restored unopened song failed to materialize on open");
+            check(binding.pending.get(fields[5]).resolve()!=null && Files.isRegularFile(Path.of(fields[5])),"Restored unopened song failed to materialize on open");
+            var tags=com.xuncorp.voxzen.tag.TagParser.INSTANCE.readAudioTag(com.xuncorp.spc.v.Vri.\u037f.\u037f(fields[5]));
+            check(tags.getTitle().equals(fields[1]) && tags.getArtist().equals(fields[2]) && tags.getDuration()==1000,
+                    "Batch track lost metadata on native rescan");
         }
     }
 }

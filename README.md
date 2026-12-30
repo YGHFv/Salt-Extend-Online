@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.29 · 开发预览** · Windows / Steam Salt 1.21.0
+**1.0.30 · 开发预览** · Windows / Steam Salt 1.21.0
 
 </div>
 
@@ -80,6 +80,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.30** 修复在线歌曲加入本地歌单后，重新扫描时歌名变成哈希值、专辑显示为 `saved-online-tracks`、歌手和时长丢失的问题。启动时会根据已有的模组记录自动恢复受影响的歌曲。先播放再加入歌单时，也会补齐曲目列表提供的作者和时长。
 
 **1.0.29** 修复 Salt 1.21.0 在线播放前的适配器启用失败（`ADAPTER_SETUP`）。
 

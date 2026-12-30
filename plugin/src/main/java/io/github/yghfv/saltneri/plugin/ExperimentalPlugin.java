@@ -20,6 +20,7 @@ import io.github.yghfv.saltneri.plugin.ui.SaltNativeUi;
 import io.github.yghfv.saltneri.plugin.ui.StartupHomeNavigation;
 import io.github.yghfv.saltneri.plugin.host.Salt1193DiagnosticRuntime;
 import io.github.yghfv.saltneri.plugin.host.Salt1193Probe;
+import io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway;
 import io.github.yghfv.saltneri.plugin.library.*;
 import io.github.yghfv.saltneri.plugin.auth.AccountCredentials;
 import io.github.yghfv.saltneri.plugin.transport.MediaLease;
@@ -262,13 +263,15 @@ public final class ExperimentalPlugin extends SpwPlugin {
         if(generation!=started || !granted())return;
         profile = Salt1193Probe.inspect(WorkshopApi.class.getClassLoader(),
                 getPluginContext().getSpwVersion(), getPluginContext().getSpwChannel().name());
+        SaltPlaylistGateway restoreGateway = null;
         try {
             var store=new io.github.yghfv.saltneri.plugin.host.SavedTrackStore(configManager.getConfig().getConfigPath().getParent().resolve("saved-online-tracks"));
             synchronized(this) {
                 if(generation!=started || !granted()){store.close();return;}
                 savedTracks=store;
             }
-            var gateway=new io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway(WorkshopApi.class.getClassLoader());
+            var gateway=new SaltPlaylistGateway(WorkshopApi.class.getClassLoader());
+            restoreGateway = gateway;
             savedPlaylists=new SavedPlaylistController(new SavedPlaylistController.Gateway() {
                 public java.util.List<io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway.Choice> choices() throws Exception {return gateway.choices();}
                 public void add(OnlinePlaybackController.Target target,Catalog.Item row,io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway.Choice choice,java.util.function.BooleanSupplier valid) throws Exception {
@@ -307,6 +310,12 @@ public final class ExperimentalPlugin extends SpwPlugin {
                     }
                 }
             },0,1,java.util.concurrent.TimeUnit.SECONDS);
+            }
+            if (restoreGateway != null && profile.matched()) {
+                try { restoreGateway.restoreMetadata(savedTracks, () -> generation == started && granted()); }
+                catch (Exception | LinkageError failure) {
+                    if (generation == started) status="Saved playlist metadata restore failed ("+failure.getClass().getSimpleName()+")";
+                }
             }
         }
     }

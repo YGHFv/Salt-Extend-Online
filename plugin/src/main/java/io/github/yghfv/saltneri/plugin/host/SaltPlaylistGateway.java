@@ -1,7 +1,12 @@
 package io.github.yghfv.saltneri.plugin.host;
 
+import androidx.room.RoomDatabase;
+import androidx.room.util.DBUtil;
+import com.xuncorp.voxzen.data.entity.Track;
+import java.io.IOException;
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.EmptyCoroutineContext;
 import kotlinx.coroutines.BuildersKt;
@@ -58,21 +63,87 @@ public final class SaltPlaylistGateway {
         long now=System.currentTimeMillis();
         Class<?> gain=constructor.getParameterTypes()[21]; Object companion=gain.getField("Companion").get(null);
         Object empty=companion.getClass().getMethod("getEmpty").invoke(companion);
-        return constructor.newInstance(entry.trackId(),entry.title(),entry.artist(),"","","",0,0,false,0,0,entry.path(),true,
+        return constructor.newInstance(entry.trackId(),entry.title(),entry.artist(),entry.target().platform().label(),"","",0,0,false,0,0,entry.path(),true,
                 java.nio.file.Files.size(java.nio.file.Path.of(entry.path())),now,now,0,entry.duration(),0,0,0f,empty,"");
     }
-    public void add(SavedTrackStore.Entry entry,Choice choice,java.util.function.BooleanSupplier valid) throws Exception {
+    /** Upgrade only library rows with a matching saved identity. Queue-only paths stay lazy. */
+    public void restoreMetadata(SavedTrackStore store, BooleanSupplier valid) throws Exception {
+        if (!valid.getAsBoolean()) return;
+        var db = (RoomDatabase) database.invoke(repository(trackRepo));
+        record LibraryRow(SavedTrackStore.Entry entry, boolean fallback) { }
+        List<LibraryRow> library = BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE, (scope, continuation) ->
+                DBUtil.performSuspending(db, true, false, connection -> {
+                    var entries = new ArrayList<LibraryRow>();
+                    try (var rows = connection.prepare("SELECT id, path, title, album FROM Track WHERE id GLOB 'saltneri:saved:*'")) {
+                        while (rows.step()) {
+                            var entry = store.find(rows.getText(0), rows.getText(1));
+                            if (entry != null) entries.add(new LibraryRow(entry, fallback(entry, rows.getText(2), rows.getText(3))));
+                        }
+                    }
+                    return entries;
+                }, continuation));
+        // File I/O must run outside Room's transaction and connection pool.
+        var repairs = new ArrayList<SavedTrackStore.Entry>();
+        for (var row : library) {
+            if (!valid.getAsBoolean()) return;
+            if (row.fallback()) repairs.add(row.entry());
+            try { row.entry().cover().ensureFile(); }
+            catch (IOException ignored) { /* A locked cover can be retried on playback. */ }
+        }
+        repairRows(db, repairs, valid);
+    }
+    private static boolean fallback(SavedTrackStore.Entry entry, String title, String album) {
+        return entry.id().equals(title) || "saved-online-tracks".equals(album);
+    }
+    private static void repairRows(RoomDatabase db, List<SavedTrackStore.Entry> entries, BooleanSupplier valid) throws Exception {
+        if (entries.isEmpty() || !valid.getAsBoolean()) return;
+        // Check the fallback values again at write time so a concurrent user edit wins.
+        String sql = """
+                UPDATE Track SET
+                    title = CASE WHEN title IN ('', ?1) THEN ?2 ELSE title END,
+                    artist = CASE WHEN artist = '' THEN ?3 ELSE artist END,
+                    album = CASE WHEN album IN ('', 'saved-online-tracks') THEN ?4 ELSE album END,
+                    duration = CASE WHEN duration = 0 THEN ?5 ELSE duration END
+                WHERE id = ?6 AND path = ?7 AND (title = ?1 OR album = 'saved-online-tracks')
+                """;
+        BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE, (scope, continuation) ->
+                DBUtil.performSuspending(db, false, true, connection -> {
+                    try (var update = connection.prepare(sql)) {
+                        for (var entry : entries) {
+                            if (!valid.getAsBoolean()) throw new java.util.concurrent.CancellationException();
+                            update.bindText(1, entry.id());
+                            update.bindText(2, entry.title());
+                            update.bindText(3, entry.artist());
+                            update.bindText(4, entry.target().platform().label());
+                            update.bindLong(5, entry.duration());
+                            update.bindText(6, entry.trackId());
+                            update.bindText(7, entry.path());
+                            update.step();
+                            update.reset();
+                        }
+                    }
+                    return kotlin.Unit.INSTANCE;
+                }, continuation));
+    }
+    public void add(SavedTrackStore.Entry entry,Choice choice,BooleanSupplier valid) throws Exception {
         if(!valid.getAsBoolean()) throw new java.util.concurrent.CancellationException();
         // Refresh identity before writing, so a removed playlist cannot be recreated by a stale menu.
         Choice current=choices().stream().filter(p->p.id().equals(choice.id())).findFirst().orElseThrow(()->new IllegalStateException("Playlist removed"));
-        Object repository=repository(trackRepo), existing=suspend(find,repository,entry.trackId());
+        Object repository=repository(trackRepo);
+        Track existing=(Track)suspend(find,repository,entry.trackId());
         if(existing==null) {
             if(!valid.getAsBoolean()) throw new java.util.concurrent.CancellationException();
             suspend(insert,trackDao.invoke(database.invoke(repository)),List.of(nativeTrack(entry)));
-            existing=suspend(find,repository,entry.trackId());
+            existing=(Track)suspend(find,repository,entry.trackId());
+        } else if (entry.path().equals(existing.getPath())) {
+            entry.cover().ensureFile();
+            if (fallback(entry, existing.getTitle(), existing.getAlbum())) {
+                repairRows((RoomDatabase) database.invoke(repository), List.of(entry), valid);
+                existing=(Track)suspend(find,repository,entry.trackId());
+            }
         }
         if(existing==null) throw new IllegalStateException("Native track insertion did not persist the saved ID");
-        if(!entry.path().equals(track.getMethod("getPath").invoke(existing))) throw new IllegalStateException("Saved track path conflict");
+        if(!entry.path().equals(existing.getPath())) throw new IllegalStateException("Saved track path conflict");
         if(!valid.getAsBoolean()) throw new java.util.concurrent.CancellationException();
         suspend(add,repository(playlistRepo),List.of(existing),current.nativePlaylist());
     }

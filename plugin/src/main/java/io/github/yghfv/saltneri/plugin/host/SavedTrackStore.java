@@ -11,21 +11,26 @@ import java.util.*;
 /** Durable logical targets only: never cookies, account identities or expiring media URLs. */
 public final class SavedTrackStore implements AutoCloseable {
     public static final class Entry {
-        private final String id,title;
-        private final Target target;
-        private volatile String artist;
-        private final long duration;
+        private volatile Record metadata;
         private final PlaybackCoverFile cover;
         public Entry(String id,Target target,String title,String artist,long duration,PlaybackCoverFile cover) {
-            this.id=id;this.target=target;this.title=title;this.artist=artist;this.duration=duration;this.cover=cover;
+            this(new Record(id,target,title,artist,duration),cover);
         }
-        public String id(){return id;}
-        public Target target(){return target;}
-        public String title(){return title;}
-        public String artist(){return artist;}
-        public long duration(){return duration;}
+        private Entry(Record value, PlaybackCoverFile cover) {
+            this.cover=cover;
+            update(value);
+        }
+        private void update(Record value) {
+            cover.tags(value);
+            metadata=value;
+        }
+        public String id(){return metadata.id();}
+        public Target target(){return metadata.target();}
+        public String title(){return metadata.title();}
+        public String artist(){return metadata.artist();}
+        public long duration(){return metadata.duration();}
         public PlaybackCoverFile cover(){return cover;}
-        public String trackId() { return "saltneri:saved:" + id; }
+        public String trackId() { return "saltneri:saved:" + id(); }
         public String path() { return cover.path(); }
     }
     private final Path root;
@@ -33,7 +38,17 @@ public final class SavedTrackStore implements AutoCloseable {
     private final Object publication=new Object();
     private volatile Map<String,Entry> published=Map.of();
     private volatile boolean closed;
-    private record Record(String id,Target target,String title,String artist,long duration) { }
+    private record Record(String id,Target target,String title,String artist,long duration) implements PlaybackCoverFile.Tags {
+        public String album() { return target.platform().label(); }
+        // A direct play can reserve the identity before the catalog supplies artist or duration.
+        Record enrich(String candidateArtist, long candidateDuration) {
+            boolean addArtist = artist.isBlank() && !text(candidateArtist).isBlank();
+            boolean addDuration = duration == 0 && candidateDuration > 0;
+            if (!addArtist && !addDuration) return this;
+            return new Record(id,target,title,addArtist ? candidateArtist : artist,
+                    addDuration ? Math.min(86400000, candidateDuration) : duration);
+        }
+    }
     public SavedTrackStore(Path directory) throws IOException {
         Files.createDirectories(directory);
         root = directory.toRealPath();
@@ -83,7 +98,7 @@ public final class SavedTrackStore implements AutoCloseable {
                 for(var value:batch.values()) {
                     Entry existing=entries.get(value.id());
                     if(existing==null) entries.put(value.id(),entry(value));
-                    else if(existing.artist().isBlank() && !value.artist().isBlank()) existing.artist=value.artist();
+                    else existing.update(existing.metadata.enrich(value.artist(), value.duration()));
                 }
             }
         }
@@ -109,8 +124,8 @@ public final class SavedTrackStore implements AutoCloseable {
         Target target=canonical(input); String id=id(target);
         if(entries.containsKey(id)) {
             Entry existing=entries.get(id);
-            if(existing.artist().isBlank() && !text(row.subtitle()).isBlank())
-                saveAll(target.platform(),List.of(new Catalog.Item(Catalog.Kind.TRACK,target.id(),existing.title(),row.subtitle(),existing.duration(),true)),()->true);
+            if(existing.metadata.enrich(row.subtitle(),row.count()) != existing.metadata)
+                saveAll(target.platform(),List.of(new Catalog.Item(Catalog.Kind.TRACK,target.id(),existing.title(),row.subtitle(),row.count(),true)),()->true);
             return existing;
         }
         if(entries.size()>=10000) throw new IOException("Saved track limit reached");
@@ -138,9 +153,13 @@ public final class SavedTrackStore implements AutoCloseable {
             if(row.kind()!=Catalog.Kind.TRACK || !row.enabled()) throw new IllegalArgumentException("Unplayable row");
             Target target=canonical(new Target(platform,row.target()));String id=id(target);ids.add(id);
             Entry existing=entries.get(id);
-            if(existing==null && !pending.containsKey(id)) pending.put(id,new Record(id,target,text(row.title()),text(row.subtitle()),Math.max(0,Math.min(86400000,row.count()))));
-            else if(existing!=null && existing.artist().isBlank() && !text(row.subtitle()).isBlank())
-                pending.putIfAbsent(id,new Record(id,target,existing.title(),row.subtitle(),existing.duration()));
+            Record current=pending.get(id);
+            if(current==null && existing!=null) current=existing.metadata;
+            if(current==null) pending.put(id,new Record(id,target,text(row.title()),text(row.subtitle()),Math.max(0,Math.min(86400000,row.count()))));
+            else {
+                Record enriched=current.enrich(row.subtitle(),row.count());
+                if(enriched!=current) pending.put(id,enriched);
+            }
         }
         if(entries.size()+pending.keySet().stream().filter(id->!entries.containsKey(id)).count()>10000) throw new IOException("Saved track limit reached");
         if(!pending.isEmpty()) {
@@ -167,7 +186,7 @@ public final class SavedTrackStore implements AutoCloseable {
                 check(active);if(closed)throw new IOException("Saved tracks closed");
                 Files.move(next,file,StandardCopyOption.ATOMIC_MOVE);
                 entries.putAll(added);
-                for(var value:pending.values()) if(entries.get(value.id()).artist().isBlank()) entries.get(value.id()).artist=value.artist();
+                for(var value:pending.values()) if(!added.containsKey(value.id())) entries.get(value.id()).update(value);
                 if(closed)throw new IOException("Saved tracks closed");
                 publish();
                 committed=true;
@@ -179,7 +198,7 @@ public final class SavedTrackStore implements AutoCloseable {
         check(active);return ids.stream().map(entries::get).toList();
     }
     private Entry entry(Record value) throws IOException {
-        return new Entry(value.id(),value.target(),value.title(),value.artist(),value.duration(),PlaybackCoverFile.reservePersistent(root,value.id()));
+        return new Entry(value,PlaybackCoverFile.reservePersistent(root,value.id()));
     }
     private static void check(java.util.function.BooleanSupplier active) {
         if(!active.getAsBoolean() || Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException("Playlist retired");

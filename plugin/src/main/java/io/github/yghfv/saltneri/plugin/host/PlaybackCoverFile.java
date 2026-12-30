@@ -1,6 +1,7 @@
 package io.github.yghfv.saltneri.plugin.host;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,6 +9,16 @@ import java.util.concurrent.ConcurrentHashMap;
 /** A metadata-only FLAC for Salt's existing artwork reader. Audio always comes from the stream map. */
 public final class PlaybackCoverFile implements AutoCloseable {
     public static final int MAX_PNG_BYTES = 5 * 1024 * 1024;
+    // Two saved strings of at most 4096 UTF-16 units, plus platform and Vorbis framing.
+    private static final int MAX_COMMENT_BYTES = 32768;
+    private static final long LEGACY_FORMAT = (44100L << 44) | (1L << 41) | (15L << 36);
+    interface Tags {
+        String title();
+        String artist();
+        String album();
+        long duration();
+    }
+    private volatile Tags tags;
     private static final ConcurrentHashMap<String,PlaybackCoverFile> reserved = new ConcurrentHashMap<>();
     private final Path directory, file;
     private volatile boolean closed;
@@ -27,6 +38,7 @@ public final class PlaybackCoverFile implements AutoCloseable {
     private boolean persistent;
     private PlaybackCoverFile(Path directory, Path file) { this.directory = directory; this.file = file; }
     public String path() { return file.toString(); }
+    void tags(Tags value) { tags = value; }
     /** Reserve stable queue identity without downloading artwork or creating one file/directory per row. */
     public static PlaybackCoverFile reserve() throws IOException {
         Path parent = Path.of(System.getProperty("java.io.tmpdir")).toRealPath();
@@ -66,16 +78,62 @@ public final class PlaybackCoverFile implements AutoCloseable {
         if(materialized && (!directory.toRealPath().equals(directory) || Files.exists(file,LinkOption.NOFOLLOW_LINKS)
                 && (!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS) || !file.toRealPath().equals(file)))) throw new IOException("Artwork retired");
         if(!Files.exists(file,LinkOption.NOFOLLOW_LINKS)) replace(null);
+        else if(tags!=null) upgradeFile(tags);
+    }
+    /** Recognize our legacy files and incomplete tags from a play before a playlist save. */
+    private void upgradeFile(Tags expected) throws IOException {
+        long size = Files.size(file);
+        if (size < 42 || size > MAX_PNG_BYTES + MAX_COMMENT_BYTES + 128) return;
+        byte[] picture = null;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(file), 512))) {
+            if (in.readInt() != 0x664c6143) return;
+            int header = in.readInt();
+            if ((header & 0x7fffffff) != 34) return;
+            in.skipNBytes(10);
+            long format = in.readLong();
+            in.skipNBytes(16);
+            long remaining = size - 42;
+            if (format != LEGACY_FORMAT) {
+                if (header < 0 || remaining < 4) return;
+                header = in.readInt();
+                int length = header & 0xffffff;
+                if (((header >>> 24) & 127) != 4 || length > MAX_COMMENT_BYTES) return;
+                if (!incompleteTags(expected, format, in.readNBytes(length))) return;
+                remaining -= 4 + length;
+            }
+            // The top bit marks the last metadata block. Reject unexpected blocks and trailing audio.
+            if (header < 0) {
+                if (remaining != 0) return;
+            } else {
+                if (remaining <= 4 || remaining > MAX_PNG_BYTES + 45) return;
+                int block = in.readInt();
+                if (block >>> 24 != 0x86 || (block & 0xffffff) != remaining - 4) return;
+                picture = new byte[block & 0xffffff];
+                in.readFully(picture);
+            }
+        }
+        publish(picture, () -> true);
+    }
+    private static boolean incompleteTags(Tags expected, long format, byte[] old) throws IOException {
+        boolean missingDuration = format == streamInfo(0) && expected.duration() > 0;
+        if (!missingDuration && format != streamInfo(expected.duration())) return false;
+        // Only fill gaps in the exact comment block we generated, leaving edited tags alone.
+        if (!expected.artist().isBlank() && java.util.Arrays.equals(old, comments(expected, ""))) return true;
+        return missingDuration && java.util.Arrays.equals(old, comments(expected, expected.artist()));
     }
     public synchronized boolean hasPicture() {
         picturePresent=false;
         try {
             if(closed || !directory.toRealPath().equals(directory) || !Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)
-                    || !file.toRealPath().equals(file) || Files.size(file)<=46 || Files.size(file)>MAX_PNG_BYTES+128) return false;
+                    || !file.toRealPath().equals(file) || Files.size(file)<=46 || Files.size(file)>MAX_PNG_BYTES+128+MAX_COMMENT_BYTES) return false;
             try(var in=new DataInputStream(Files.newInputStream(file))) {
                 if(in.readInt()!=0x664c6143 || in.readInt()!=34)return false;
                 in.skipNBytes(34);
                 int block=in.readInt();
+                if (block >>> 24 == 4) {
+                    in.skipNBytes(block & 0xffffff);
+                    block=in.readInt();
+                }
                 picturePresent=((block>>>24)&127)==6 && (block&0xffffff)>0;
                 return picturePresent;
             }
@@ -96,11 +154,36 @@ public final class PlaybackCoverFile implements AutoCloseable {
             return bytes.toByteArray();
         }
     }
-    private static void write(Path file,byte[] picture) throws IOException {
+    private static void comment(DataOutputStream out, String text) throws IOException {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        out.writeInt(Integer.reverseBytes(bytes.length)); // Vorbis lengths are little-endian byte counts.
+        out.write(bytes);
+    }
+    private static byte[] comments(Tags tags, String artist) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        var data = new DataOutputStream(bytes);
+        comment(data, "Salt-Extend");
+        data.writeInt(Integer.reverseBytes(3));
+        comment(data, "TITLE=" + tags.title());
+        comment(data, "ARTIST=" + artist);
+        comment(data, "ALBUM=" + tags.album());
+        if (bytes.size() > MAX_COMMENT_BYTES) throw new IOException("Saved tags too large");
+        return bytes.toByteArray();
+    }
+    private static long streamInfo(long durationMs) {
+        // Salt derives duration from STREAMINFO. At 48 kHz every millisecond is exact.
+        return (48000L << 44) | (1L << 41) | (15L << 36) | (durationMs * 48);
+    }
+    private static void write(Path file,byte[] picture,Tags tags) throws IOException {
         try (var out = new DataOutputStream(Files.newOutputStream(file, StandardOpenOption.CREATE_NEW))) {
-            out.writeBytes("fLaC"); out.writeInt(picture==null?0x80000022:34);
+            out.writeBytes("fLaC"); out.writeInt(picture==null && tags==null?0x80000022:34);
             out.writeShort(4096); out.writeShort(4096); out.write(new byte[6]);
-            out.writeLong((44100L << 44) | (1L << 41) | (15L << 36)); out.write(new byte[16]);
+            out.writeLong(tags==null ? LEGACY_FORMAT : streamInfo(tags.duration())); out.write(new byte[16]);
+            if(tags!=null) {
+                byte[] comments = comments(tags,tags.artist());
+                out.writeInt((picture==null?0x84000000:0x04000000) | comments.length);
+                out.write(comments);
+            }
             if(picture!=null) { out.writeInt(0x86000000 | picture.length); out.write(picture); }
         }
     }
@@ -110,7 +193,9 @@ public final class PlaybackCoverFile implements AutoCloseable {
     }
     synchronized void replace(byte[] png,java.util.function.BooleanSupplier valid) throws IOException {
         if(closed) throw new IOException("Artwork retired");
-        byte[] picture=png==null?null:picture(png);
+        publish(png==null?null:picture(png),valid);
+    }
+    private void publish(byte[] picture,java.util.function.BooleanSupplier valid) throws IOException {
         if(!materialized) {
             if(!directory.getParent().toRealPath().equals(directory.getParent())) throw new IOException("Artwork parent changed");
             Files.createDirectory(directory);
@@ -120,10 +205,10 @@ public final class PlaybackCoverFile implements AutoCloseable {
                 && (!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS) || !file.toRealPath().equals(file))) throw new IOException("Artwork retired");
         Path next=directory.resolve(UUID.randomUUID()+".tmp");
         try {
-            write(next,picture);
+            write(next,picture,tags);
             if(closed || !valid.getAsBoolean())throw new IOException("Artwork retired");
             Files.move(next,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-            picturePresent=png!=null;pictureRevision++;
+            picturePresent=picture!=null;pictureRevision++;
         } finally { Files.deleteIfExists(next); }
     }
     public void clear() {
