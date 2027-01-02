@@ -57,7 +57,8 @@ public final class DeferredPluginStartupTest {
         permissionLatency();
         pendingActions();
         supportIsolation();
-        realStartup();
+        realStartup(true);
+        realStartup(false);
         System.out.println("PASS: " + checks + " deferred startup/UI responsiveness and loader retirement checks");
     }
     private static void until(java.util.function.BooleanSupplier done) throws Exception {
@@ -192,7 +193,7 @@ public final class DeferredPluginStartupTest {
             active.set(null,previous);apiField.set(null,previousApi);
         }
     }
-    private static void realStartup() throws Exception {
+    private static void realStartup(boolean initiallyEnabled) throws Exception {
         java.nio.file.Path directory=java.nio.file.Files.createTempDirectory("salt-fast-start-");
         var configs=new java.util.concurrent.ConcurrentHashMap<String,com.xuncorp.spw.workshop.api.config.ConfigHelper>();
         var manager=(com.xuncorp.spw.workshop.api.WorkshopApi.Manager)java.lang.reflect.Proxy.newProxyInstance(
@@ -247,19 +248,36 @@ public final class DeferredPluginStartupTest {
         var plugin=new io.github.yghfv.saltneri.plugin.ExperimentalPlugin(new com.xuncorp.spw.workshop.api.PluginContext(
                 "io.github.yghfv.saltneri.online","1.0.5","fixture","1.19.3",com.xuncorp.spw.workshop.api.Channel.values()[0]));
         var ready=plugin.getClass().getDeclaredField("startupReady");ready.setAccessible(true);
+        var config = com.xuncorp.voxzen.util.AppConfig.INSTANCE;
+        var state = SaltPowerSaving.findState(host);
+        boolean original = config.getPowerSaving();
+        var preferences = java.util.prefs.Preferences.userRoot().node("com/xuncorp/voxzen");
+        String saved = preferences.get("power_saving", null);
         long began=System.nanoTime();
         try {
+            state.setValue(initiallyEnabled);
+            check(config.getPowerSaving() == initiallyEnabled);
             field.set(null,api);
             SwingUtilities.invokeAndWait(plugin::start);
             await(sidebar);await(support); // Real UI is installed before the deliberately blocked playback hook.
             check(ready.getBoolean(plugin) && hold.getCount()==1);
+            check(!config.getPowerSaving());
+            check(java.util.Objects.equals(saved, preferences.get("power_saving", null)));
+            plugin.start();
             long millis=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-began);
             var returned=new CountDownLatch(1);
             SwingUtilities.invokeLater(()->{io.github.yghfv.saltneri.plugin.ExperimentalPlugin.showStatus();returned.countDown();});
             await(returned);check(toasts.get()>0 && hold.getCount()==1);
             SwingUtilities.invokeAndWait(plugin::stop);check(closedHooks.get()>0 && !ready.getBoolean(plugin));
             SwingUtilities.invokeAndWait(()->{});
+            check(config.getPowerSaving() == initiallyEnabled);
+            check(java.util.Objects.equals(saved, preferences.get("power_saving", null)));
             System.out.println("Startup fixture: real platform hooks ready before blocked playback support ("+millis+" ms, synthetic manager/hooks)");
-        } finally {hold.countDown();plugin.stop();field.set(null,previous);}
+        } finally {
+            hold.countDown();
+            plugin.stop();
+            field.set(null,previous);
+            state.setValue(original);
+        }
     }
 }

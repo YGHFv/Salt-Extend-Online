@@ -21,6 +21,7 @@ import io.github.yghfv.saltneri.plugin.ui.StartupHomeNavigation;
 import io.github.yghfv.saltneri.plugin.host.Salt1193DiagnosticRuntime;
 import io.github.yghfv.saltneri.plugin.host.Salt1193Probe;
 import io.github.yghfv.saltneri.plugin.host.SaltPlaylistGateway;
+import io.github.yghfv.saltneri.plugin.host.SaltPowerSaving;
 import io.github.yghfv.saltneri.plugin.library.*;
 import io.github.yghfv.saltneri.plugin.auth.AccountCredentials;
 import io.github.yghfv.saltneri.plugin.transport.MediaLease;
@@ -43,6 +44,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
     private volatile Object generation;
     private io.github.yghfv.saltneri.plugin.host.DeferredPluginStartup startup;
     private volatile io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation nativeActivation;
+    private SaltPowerSaving powerSaving;
     private io.github.yghfv.saltneri.plugin.host.DeferredPluginStartup supportStartup;
     private boolean retiring;
     private volatile boolean supportReady;
@@ -171,6 +173,7 @@ public final class ExperimentalPlugin extends SpwPlugin {
                         if(snapshot.attempts()==30)toast(status,WorkshopApi.Ui.ToastType.Warning);
                         if(nativeActivation!=null && nativeActivation.finished())startupReady=true;
                     } else if(snapshot.phase()==io.github.yghfv.saltneri.plugin.host.DeferredNativeActivation.Phase.READY) {
+                        if (powerSaving == null) powerSaving = SaltPowerSaving.suspend(WorkshopApi.class.getClassLoader());
                         startupReady=true;
                         if(supportStartup==null) supportStartup=new io.github.yghfv.saltneri.plugin.host.DeferredPluginStartup(
                                 this,()->{},()->initializeSupport(started),
@@ -535,6 +538,10 @@ public final class ExperimentalPlugin extends SpwPlugin {
             if(retiring || stopped)return;
             retiring=true;
             stopped=true;generation=null;startupReady=false;supportReady=false;
+            if (powerSaving != null) {
+                powerSaving.close();
+                powerSaving = null;
+            }
             initial=startup;startup=null;
             support=supportStartup;supportStartup=null;
             activation=nativeActivation;nativeActivation=null;

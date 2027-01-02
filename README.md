@@ -10,7 +10,7 @@
 [![下载模组](https://img.shields.io/badge/GitHub-下载模组-24292f?logo=github&logoColor=white)](https://github.com/YGHFv/Salt-Extend-Online/releases)
 [![构建状态](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/YGHFv/Salt-Extend-Online/actions/workflows/build.yml)
 
-**1.0.31 · 开发预览** · Windows / Steam Salt 1.21.0
+**1.0.32 · 开发预览** · Windows / Steam Salt 1.21.0
 
 </div>
 
@@ -80,6 +80,8 @@ Apple Music 入口支持热门、搜索、我的专辑和我的歌单；点击�
 音质以当前账号的官方权限为准，只播放可访问的完整音轨，不提供试听替代、会员或风控绕过。B站搜索需要登录，网易云部分匿名接口也可能要求登录。
 
 ## 版本与兼容
+
+**1.0.32** 为减少最小化时的后台播放卡顿，模组启用后临时关闭 Salt 原生「节能」，停用时恢复原设置。原本已关闭「节能」的用户无需调整。启用期间后台功耗可能增加。
 
 **1.0.31** 优化在线列表的搜索、排序、连续滚动追加和封面加载。本地操作完成后立即更新页面，复用展示行与可见行样式，并减少封面轮询开销。尺寸合适的 JPEG/PNG 保留原始压缩数据，最终位图直接由 Skia 解码；合成 JPEG 480×480 的完整处理从 55.65 ms 降至 3.26 ms。布局切换的文字排版仍有优化空间，性能数据不包含真实网络下载。[性能与验证记录](docs/PERFORMANCE_RENDER_1.0.31.md)
 
