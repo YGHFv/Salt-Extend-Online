@@ -57,14 +57,25 @@ public final class CoverLoader implements AutoCloseable {
     }
     /** Cache hits bypass worker queues, including when another page currently occupies every worker. */
     public synchronized byte[] requestSource(String token,URI known,Source source,Source fallback,BooleanSupplier valid) {
-        entries.entrySet().removeIf(row -> { if (!row.getValue().active()) { row.getValue().cancel(); return true; } return false; });
-        worker.purge();
-        if (closed || source == null || !valid.getAsBoolean()) return null;
+        if (closed || source == null) return null;
+        Entry entry = entries.get(token);
+        if (entry != null && !entry.active()) {
+            entries.remove(token);
+            entry.cancel();
+            worker.purge();
+            entry = null;
+        }
+        if (!valid.getAsBoolean()) return null;
         URI original=CoverSource.original(known);
         byte[] cached=original==null?null:cached(original);
         if(cached!=null) return cached;
-        Entry entry = entries.get(token);
         if (entry != null) return entry.png;
+        // Polling a visible row must not revalidate every other row under the loader lock.
+        if (entries.values().removeIf(row -> {
+            if (row.active()) return false;
+            row.cancel();
+            return true;
+        })) worker.purge();
         if (entries.size() >= MAX_ENTRIES) {
             var retired=entries.entrySet().iterator();
             while(retired.hasNext()) {
@@ -193,6 +204,7 @@ public final class CoverLoader implements AutoCloseable {
             }
         } finally { scope.release(connection); }
         scope.check();
+        if (edge == LIST_EDGE) return listThumbnail(encoded, scope);
         if (encoded.length >= 12 && encoded[0] == 'R' && encoded[1] == 'I' && encoded[2] == 'F' && encoded[3] == 'F'
                 && encoded[8] == 'W' && encoded[9] == 'E' && encoded[10] == 'B' && encoded[11] == 'P') return webp(encoded, edge, scope);
         try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(encoded))) {
@@ -216,6 +228,48 @@ public final class CoverLoader implements AutoCloseable {
                     if (!ImageIO.write(thumbnail, "png", png)) throw invalid(); scope.check(); return png.toByteArray();
                 } finally { thumbnail.flush(); }
             } finally { reader.dispose(); }
+        }
+    }
+    /** Validate on the worker, retaining compact JPEG/PNG bytes when the CDN already sized the image. */
+    private static byte[] listThumbnail(byte[] encoded, RequestScope scope) throws IOException {
+        try (var data = org.jetbrains.skia.Data.Companion.makeFromBytes(encoded, 0, encoded.length);
+             var codec = org.jetbrains.skia.Codec.Companion.makeFromData(data);
+             var bitmap = new org.jetbrains.skia.Bitmap()) {
+            var format = codec.getEncodedImageFormat();
+            if (format != org.jetbrains.skia.EncodedImageFormat.JPEG
+                    && format != org.jetbrains.skia.EncodedImageFormat.PNG
+                    && format != org.jetbrains.skia.EncodedImageFormat.WEBP) throw invalid();
+            int width = codec.getWidth(), height = codec.getHeight();
+            dimensions(width, height);
+            scope.check();
+            if (!bitmap.allocN32Pixels(width, height, false)) throw invalid();
+            codec.readPixels(bitmap);
+            scope.check();
+            if (width <= LIST_EDGE && height <= LIST_EDGE) {
+                if (format != org.jetbrains.skia.EncodedImageFormat.WEBP) return encoded;
+                return png(bitmap, scope);
+            }
+            double scale = (double) LIST_EDGE / Math.max(width, height);
+            try (var reduced = new org.jetbrains.skia.Bitmap()) {
+                if (!reduced.allocN32Pixels(Math.max(1, (int)Math.round(width * scale)),
+                        Math.max(1, (int)Math.round(height * scale)), false)) throw invalid();
+                try (var source = bitmap.peekPixels(); var target = reduced.peekPixels()) {
+                    if (!source.scalePixels(target, org.jetbrains.skia.SamplingMode.Companion.getCATMULL_ROM())) throw invalid();
+                }
+                scope.check();
+                return png(reduced, scope);
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            scope.check();
+            throw invalid();
+        }
+    }
+    private static byte[] png(org.jetbrains.skia.Bitmap bitmap, RequestScope scope) throws IOException {
+        try (var image = org.jetbrains.skia.Image.Companion.makeFromBitmap(bitmap.setImmutable());
+             var data = image.encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG, 100, 0)) {
+            if (data == null) throw invalid();
+            scope.check();
+            return data.getBytes();
         }
     }
     private static void dimensions(int width, int height) throws IOException {

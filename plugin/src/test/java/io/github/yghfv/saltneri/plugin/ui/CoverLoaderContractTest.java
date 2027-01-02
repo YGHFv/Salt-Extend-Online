@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import javax.imageio.ImageIO;
 
-/** Synthetic PNG/JPEG only, fake HTTPS, real decoder; never requests a user's image or audio. */
+/** Synthetic images, fake HTTPS, real decoders; never requests a user's image or audio. */
 public final class CoverLoaderContractTest {
     private static int checks;
     private static void check(boolean value) { checks++; if (!value) throw new AssertionError("Cover check " + checks); }
@@ -72,6 +72,7 @@ public final class CoverLoaderContractTest {
             check(CoverSource.parse(AccountPlatform.BILIBILI, input) == null);
             check(CoverSource.parse(AccountPlatform.NETEASE, input) == null);
         }
+        compactThumbnails();
         byte[] fixture = png(); Response response = new Response(SOURCE, fixture);
         URI album=URI.create("https://y.qq.com/music/photo_new/T002R800x800M00000123456789abc.jpg");
         URI albumCdn=URI.create("https://y.gtimg.cn/music/photo_new/T002R800x800M00000123456789abc.jpg");
@@ -266,6 +267,7 @@ public final class CoverLoaderContractTest {
             check(loader.request("stale", SOURCE, () -> true) == null && cancelledOpens.get() == 1);
         } finally { release.countDown(); }
         parallelCovers(fixture);
+        pendingRows();
         scrollingCovers(fixture);
         retainedCovers(fixture);
         sharedCovers(fixture);
@@ -358,6 +360,83 @@ public final class CoverLoaderContractTest {
             check(result!=null && loader.request("slow",SOURCE,()->true)==null);
             loader.clear(); unblock.countDown();
         } finally { unblock.countDown(); }
+    }
+    private static void pendingRows() throws Exception {
+        var started = new CountDownLatch(CoverLoader.PARALLEL_LOADS);
+        var release = new CountDownLatch(1);
+        var replacement = new CountDownLatch(1);
+        var queuedChecks = new AtomicInteger();
+        var queued = new AtomicBoolean(true);
+        try (var loader = new CoverLoader(uri -> { throw new AssertionError("Unexpected HTTP"); })) {
+            for (int i = 0; i < CoverLoader.PARALLEL_LOADS; i++) {
+                loader.requestSource("running-" + i, scope -> {
+                    started.countDown();
+                    try { release.await(); }
+                    catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    return null;
+                }, () -> true);
+            }
+            check(started.await(2, TimeUnit.SECONDS));
+            // Keep the observed row queued so only the polling thread can check it.
+            loader.requestSource("queued", scope -> null, () -> {
+                queuedChecks.incrementAndGet();
+                return queued.get();
+            });
+            int before = queuedChecks.get();
+            check(loader.requestSource("running-0", scope -> null, () -> true) == null);
+            check(queuedChecks.get() == before);
+            queued.set(false);
+            loader.requestSource("queued", scope -> {
+                replacement.countDown();
+                return null;
+            }, () -> true);
+            release.countDown();
+            check(replacement.await(2, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+        }
+    }
+    private static void compactThumbnails() throws Exception {
+        for (String format : List.of("png", "jpeg")) {
+            byte[] fixture = picture(240, 120, format);
+            try (var loader = new CoverLoader(uri -> {
+                var response = new Response(uri, fixture); response.type = "image/" + format; return response;
+            }); var scope = new RequestScope(() -> true)) {
+                check(Arrays.equals(fixture, loader.load(SOURCE, scope)));
+                byte[] playback = loader.loadPlayback(SOURCE, scope);
+                check(playback[0] == (byte)0x89 && playback[1] == 'P' && playback[2] == 'N' && playback[3] == 'G');
+            }
+            byte[] truncated = Arrays.copyOf(fixture, fixture.length / 2);
+            try (var loader = new CoverLoader(uri -> {
+                var response = new Response(uri, truncated); response.type = "image/" + format; return response;
+            }); var scope = new RequestScope(() -> true)) {
+                rejects(() -> loader.load(SOURCE, scope));
+            }
+        }
+        var transparent = new BufferedImage(960, 480, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 480; y++) for (int x = 0; x < 960; x++) transparent.setRGB(x, y, 0x804080c0);
+        var bytes = new ByteArrayOutputStream(); ImageIO.write(transparent, "png", bytes); transparent.flush();
+        try (var loader = new CoverLoader(uri -> new Response(uri, bytes.toByteArray()));
+             var scope = new RequestScope(() -> true)) {
+            var image = ImageIO.read(new ByteArrayInputStream(loader.load(SOURCE, scope)));
+            check(image.getWidth() == 480 && image.getHeight() == 240);
+            check((image.getRGB(240,120) >>> 24) == 128);
+            check(Math.abs((image.getRGB(240,120) & 255) - 192) <= 1);
+        }
+        var gifBytes = new ByteArrayOutputStream();
+        var gif = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB); ImageIO.write(gif, "gif", gifBytes); gif.flush();
+        try (var loader = new CoverLoader(uri -> new Response(uri, gifBytes.toByteArray()));
+             var scope = new RequestScope(() -> true)) { rejects(() -> loader.load(SOURCE, scope)); }
+        var opens = new AtomicInteger();
+        byte[] padded = Arrays.copyOf(jpeg(), 1048576);
+        try (var loader = new CoverLoader(uri -> {
+            opens.incrementAndGet(); var response = new Response(uri, padded); response.type = "image/jpeg"; return response;
+        }); var scope = new RequestScope(() -> true)) {
+            for (int i = 0; i < 50; i++) loader.load(URI.create("https://i0.hdslb.com/compact-" + i + ".jpg"), scope);
+            check(opens.get() == 50);
+            loader.load(URI.create("https://i0.hdslb.com/compact-49.jpg"), scope); check(opens.get() == 50);
+            loader.load(URI.create("https://i0.hdslb.com/compact-0.jpg"), scope); check(opens.get() == 51);
+        }
     }
     private static void retainedCovers(byte[] fixture) throws Exception {
         var opens=new AtomicInteger();var started=new CountDownLatch(CoverLoader.PARALLEL_LOADS);var release=new CountDownLatch(1);

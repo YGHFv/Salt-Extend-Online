@@ -68,11 +68,61 @@ public final class PlaylistWorkflowContractTest {
             library.accountChanged(AccountPlatform.BILIBILI); check(rows(library).isEmpty() && !library.currentRow(token));
             library.snapshot(AccountPlatform.NETEASE); check(rows(library).size()==1);
         }
+        filterAndPlaybackOrder();
         searchAndRetry();
         failedFullLoad();
         playbackDiagnostics();
         directTrackLists();
         System.out.println("PASS: "+checks+" platform-local navigation, whole-list filter/sort, search/retry, unfiltered replacement intent and revocation checks");
+    }
+    private static void filterAndPlaybackOrder() throws Exception {
+        var tracks=List.of(
+                new Item(Kind.TRACK,"1","歌曲 ALPHA","Artist 123",3000,true),
+                new Item(Kind.TRACK,"2","Beta","",2000,true),
+                new Item(Kind.TRACK,"3","beta","Singer",1000,true),
+                new Item(Kind.TRACK,"4","\u0130stanbul","\u039f\u03a3",5000,true),
+                new Item(Kind.TRACK,"5","\ud801\udc00","ÉTOILE",4000,true));
+        var refreshed=new AtomicBoolean();
+        try(var c=new LibraryController(p->null,()->true,t->{},()->{},Clock.systemUTC(),a->(q,k,s,r)->{
+            if(q.view()==View.MINE) return new Page("Lists",List.of(
+                    new Item(Kind.COLLECTION,"10","List","Creator",5,true,null,99)),false,Instant.MAX);
+            return new Page("List",refreshed.get()?tracks.reversed():tracks,false,Instant.MAX);
+        })) {
+            c.browse(AccountPlatform.BILIBILI,View.MINE);
+            ready(c);
+            c.choose((String)rows(c).getFirst().get("token"));
+            ready(c);
+            c.filter("beta");
+            c.sort(Sort.TITLE);
+            check(rows(c).stream().map(row->row.get("title")).toList().equals(List.of("Beta","beta")));
+            c.requestPlaylist();
+            var original=c.takePlaylist().items();
+            check(original.stream().map(Item::target).toList().equals(List.of("2","3","4","1","5")));
+            check(original.getFirst().subtitle().equals("Creator"));
+            try { original.clear(); throw new AssertionError("Mutable queue"); }
+            catch(UnsupportedOperationException expected) { check(true); }
+            for(String query:List.of("alpha art","歌曲","ARTIST 123","beta creator","i\u0307","\u03bf\u03c2",
+                    "\u03bf\u03c3","\ud801\udc28","\udc00","étoile","missing","")) {
+                c.filter(query);
+                var expected=original.stream().filter(item->(item.title()+" "+item.subtitle())
+                        .toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))).map(Item::target).toList();
+                check(rows(c).stream().map(row->c.selection((String)row.get("token")).item().target()).toList().equals(expected));
+                c.requestPlaylist();
+                check(c.takePlaylist().items().equals(original));
+            }
+            c.sort(Sort.DURATION);
+            c.requestPlaylist();
+            check(c.takePlaylist().items().getFirst().target().equals("3"));
+            c.sort(Sort.DEFAULT);
+            refreshed.set(true);
+            c.reload();
+            ready(c);
+            c.requestPlaylist();
+            check(c.takePlaylist().items().getFirst().target().equals("5"));
+            check(original.getFirst().target().equals("2"));
+            c.accountChanged(AccountPlatform.BILIBILI);
+            check(rows(c).isEmpty() && c.takePlaylist()==null);
+        }
     }
     private static void directTrackLists() throws Exception {
         var requests=new AtomicInteger();

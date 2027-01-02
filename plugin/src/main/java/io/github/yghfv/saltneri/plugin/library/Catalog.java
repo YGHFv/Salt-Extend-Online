@@ -42,8 +42,13 @@ public final class Catalog {
     public static String duration(long millis) {
         if(millis<=0) return "--:--";
         long seconds=millis/1000;
-        return seconds>=3600 ? String.format(java.util.Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)
-                : String.format(java.util.Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+        int minutes = (int) (seconds / 60 % 60);
+        int remainder = (int) (seconds % 60);
+        String time = twoDigits(minutes) + ":" + twoDigits(remainder);
+        return seconds >= 3600 ? seconds / 3600 + ":" + time : time;
+    }
+    private static String twoDigits(int value) {
+        return value < 10 ? "0" + value : Integer.toString(value);
     }
     public static String plays(long count) {
         if(count<0) return "--";

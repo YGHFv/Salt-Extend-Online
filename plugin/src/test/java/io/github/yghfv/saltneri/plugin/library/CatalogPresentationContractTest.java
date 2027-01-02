@@ -21,6 +21,9 @@ public final class CatalogPresentationContractTest {
     public static void main(String[] args) throws Exception {
         batches(); authors(); navigation(); remoteOrder(); authorOrder(); audioPresentation();
         check(Catalog.duration(125000).equals("02:05") && Catalog.duration(3661000).equals("1:01:01") && Catalog.duration(0).equals("--:--"));
+        check(Catalog.duration(-1).equals("--:--") && Catalog.duration(1).equals("00:00"));
+        check(Catalog.duration(3599999).equals("59:59") && Catalog.duration(3600000).equals("1:00:00"));
+        check(Catalog.duration(360609000).equals("100:10:09"));
         check(Catalog.plays(-1).equals("--") && Catalog.plays(0).equals("0") && Catalog.plays(12345).equals("1.2\u4e07"));
         check(Catalog.updated(1700000000).equals("2023-11-15") && Catalog.updated(0).equals("--"));
         System.out.println("PASS: "+checks+" cached bounded parallel catalog, uploader APIs/navigation, duration and no redundant sort checks; fixtures only");

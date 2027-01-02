@@ -30,6 +30,7 @@ public final class CatalogPagingContractTest {
         for(String invalid:Arrays.asList(null,"","-1","200","unlimited","020"," 30"))check(CatalogPaging.parse(invalid)==30);
         for(int option:new int[]{0,20,30,50,60,100})check(CatalogPaging.parse(""+option)==option);
         windows();navigation();retryAndCancel();failedFullPrefix();snapshotReuse();preloadedHome();
+        playAllTransition();mixedPages();
         System.out.println("PASS: "+checks+" configurable windows/30-item default/incremental append/stable rows/search/sort/play-all/retry/revocation checks; fixtures only");
     }
     private static void preloadedHome() throws Exception {
@@ -90,8 +91,12 @@ public final class CatalogPagingContractTest {
             c.pageLimit(0);c.browse(AccountPlatform.NETEASE,View.DISCOVER);await(()->rows(c).size()==30);
             var first=rows(c);
             for(int size=60;size<=600;size+=30) {
+                var previous=rows(c);
+                var iterator=previous.iterator();
                 int expected=size;c.loadMore(AccountPlatform.NETEASE,token(c));await(()->rows(c).size()==expected);
                 check(rows(c).getFirst()==first.getFirst());
+                check(previous.size()==size-30 && iterator.next()==first.getFirst());
+                check(previous.getLast()==rows(c).get(size-31));
             }
             var stable=rows(c);
             for(int poll=0;poll<100;poll++)check(rows(c)==stable);
@@ -99,13 +104,79 @@ public final class CatalogPagingContractTest {
             try {stable.clear();throw new AssertionError("Mutable presentation snapshot");}
             catch(UnsupportedOperationException expected) {check(true);}
             String stale=(String)stable.getFirst().get("token");
+            c.requestPlaylist();
+            var queue=c.takePlaylist();
+            check(queue.items().size()==600 && queue.items().getFirst().target().equals("1"));
+            check(queue.items().getLast().target().equals("600"));
             c.accountChanged(AccountPlatform.NETEASE);
             check(rows(c).isEmpty() && !c.currentRow(stale) && c.snapshot().get("canPlayAll").equals(false));
             check(stable.size()==600); // Existing readers retain an immutable historical snapshot.
             c.browse(AccountPlatform.NETEASE,View.DISCOVER);await(()->rows(c).size()==30);
             check(rows(c).getFirst()!=first.getFirst());
+            check(stable.getFirst().get("token").equals(stale));
             permitted.set(false);
             check(rows(c).isEmpty() && c.snapshot().get("canPlayAll").equals(false));
+        }
+    }
+    private static void playAllTransition() throws Exception {
+        var platform=AccountPlatform.NETEASE;
+        try(var c=new LibraryController(p->null,()->true,t->{},()->{},Clock.systemUTC(),a->(q,k,s,r)->{
+            if(q.view()==View.MINE) return new Page("Lists",List.of(
+                    new Item(Kind.FOLDER,"10","List","Artist",137,true)),false,Instant.MAX);
+            var page=page(q,137,true);
+            if(q.page()!=1 || !k.equals("all")) return page;
+            var changed=new ArrayList<>(page.items());
+            changed.set(1,item(900));
+            return new Page(page.title(),changed,true,Instant.MAX,7,137);
+        })) {
+            c.pageLimit(0);
+            c.browse(platform,View.MINE);
+            await(()->rows(c).size()==1);
+            c.choose((String)rows(c).getFirst().get("token"));
+            await(()->rows(c).size()==30);
+            var first=rows(c);
+            String replaced=(String)first.get(1).get("token");
+            c.requestPlaylist();
+            await(()->c.snapshot().get("loadingAll").equals(false));
+            check(c.takePlaylist().items().size()==137 && rows(c)==first);
+            c.loadMore(platform,token(c));
+            check(rows(c).size()==60 && rows(c).getFirst()==first.getFirst());
+            check(!c.currentRow(replaced) && rows(c).get(1).get("title").equals("Song 900"));
+            check(first.get(1).get("title").equals("Song 002"));
+            c.filter("Song 0");
+            c.sort(Sort.REVERSE);
+            c.loadMore(platform,token(c));
+            check(rows(c).size()==60 && rows(c).getLast().get("title").equals("Song 040"));
+            c.pageLimit(20);
+            c.turn(1);
+            check(rows(c).getFirst().get("title").equals("Song 079"));
+            c.filter("");
+            c.sort(Sort.TITLE);
+            c.turn(1);
+            check(rows(c).getFirst().get("title").equals("Song 022"));
+        }
+    }
+    private static void mixedPages() throws Exception {
+        var platform=AccountPlatform.NETEASE;
+        try(var c=new LibraryController(p->null,()->true,t->{},()->{},Clock.systemUTC(),a->(q,k,s,r)->{
+            var page=page(q,91,true);
+            var items=new ArrayList<>(page.items());
+            if(q.page()==1) items.set(0,new Item(Kind.FOLDER,"1","Folder","Artist",1,true));
+            if(q.page()==2) items.set(12,new Item(Kind.TRACK,"33","Hidden","Artist",1000,false));
+            return new Page(page.title(),items,page.hasMore(),Instant.MAX,5,91);
+        })) {
+            c.pageLimit(0);
+            c.browse(platform,View.DISCOVER);
+            await(()->rows(c).size()==30);
+            c.loadMore(platform,token(c));
+            await(()->rows(c).size()==59);
+            check(c.snapshot().get("canPlayAll").equals(false));
+            c.choose((String)rows(c).getFirst().get("token"));
+            c.back();
+            check(rows(c).size()==59 && rows(c).get(32).get("title").equals("Song 034"));
+            c.loadMore(platform,token(c));
+            await(()->rows(c).size()==89);
+            check(rows(c).getLast().get("title").equals("Song 090") && c.snapshot().get("canPlayAll").equals(false));
         }
     }
     private static void navigation() throws Exception {

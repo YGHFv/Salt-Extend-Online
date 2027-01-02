@@ -203,9 +203,9 @@ private fun PageButton(ui: SaltNativeUi,label: String,enabled: Boolean,click: ()
 
 @Composable
 private fun decodedThumbnail(ui: SaltNativeUi, png: ByteArray?): SaltNativeUi.Thumbnail? {
+    if (png == null) return null
     var image by remember(ui,png) { mutableStateOf<SaltNativeUi.Thumbnail?>(null) }
     LaunchedEffect(ui,png) {
-        if(png==null)return@LaunchedEffect
         var owned: SaltNativeUi.Thumbnail?=null
         try {
             withContext(Dispatchers.Default) {
@@ -223,24 +223,27 @@ private fun decodedThumbnail(ui: SaltNativeUi, png: ByteArray?): SaltNativeUi.Th
 }
 
 @Composable
-private fun Cover(ui: SaltNativeUi, token: String, platform: AccountPlatform, mode: CoverMode, card: Boolean = false, stats: Map<*,*>? = null, audio: Boolean = false) {
+private fun Cover(ui: SaltNativeUi, styles: CatalogStyles, token: String, platform: AccountPlatform, mode: CoverMode, card: Boolean = false, stats: Map<*,*>? = null, audio: Boolean = false) {
     var png by remember(ui,token) { mutableStateOf(ui.cover(token)) }
-    LaunchedEffect(ui, token) {
+    if (png == null) LaunchedEffect(ui, token) {
         var attempts=0
-        while (true) { png = ui.cover(token); if (png != null) break; delay(if(attempts++<10) 100 else 500) }
+        while (png == null) {
+            delay(if(attempts++<10) 100 else 500)
+            png = ui.cover(token)
+        }
     }
     val thumbnail = decodedThumbnail(ui,png)
     val ratio=if(platform==AccountPlatform.BILIBILI && !audio) 16f/9f else 1f
     val frame=if(card) Modifier.fillMaxWidth().aspectRatio(if(mode==CoverMode.FIT) ratio else 1f)
         else Modifier.width(coverWidth(platform,mode,audio)).height(48.dp)
-    Box(frame.clip(ui.palette(currentComposer).shape()).semantics { if(card) contentDescription="\u5361\u7247\u5c01\u9762" }, contentAlignment = Alignment.Center) {
-        if (thumbnail == null) NativeText(ui, "\u97f3\u4e50", true)
+    Box(frame.clip(styles.palette.shape()).semantics { if(card) contentDescription="\u5361\u7247\u5c01\u9762" }, contentAlignment = Alignment.Center) {
+        if (thumbnail == null) styles.text(ui, "\u97f3\u4e50", true)
         else Image(thumbnail.bitmap(), "\u5c01\u9762", Modifier.fillMaxSize(), contentScale = if(mode==CoverMode.FIT) ContentScale.Fit else ContentScale.Crop,
             alignment=when(mode) { CoverMode.LEFT -> Alignment.CenterStart; CoverMode.RIGHT -> Alignment.CenterEnd; else -> Alignment.Center })
         if(card && stats!=null) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=0.72f))))
             .padding(start=8.dp,end=8.dp,top=18.dp,bottom=6.dp),verticalAlignment=Alignment.CenterVertically) {
-            val style=ui.palette(currentComposer).sub().copy(color=Color.White)
+            val style=styles.overlay
             if(platform==AccountPlatform.BILIBILI)ui.text((stats["playCount"] as? String) ?: "--",Modifier.weight(1f).semantics {contentDescription="\u5c01\u9762\u64ad\u653e\u91cf"},style,1,1,currentComposer)
             else Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
@@ -612,33 +615,39 @@ private fun RowScope.primaryCell() = Modifier.weight(1f).padding(start=12.dp,end
 private fun RowScope.middleCell() = Modifier.weight(0.65f).padding(horizontal=8.dp)
 private fun coverWidth(platform: AccountPlatform, mode: CoverMode, audio: Boolean = false) = if(mode==CoverMode.FIT && platform==AccountPlatform.BILIBILI && !audio) (48f*16f/9f).dp else 48.dp
 
-@Composable
-private fun TrackStats(ui: SaltNativeUi,row: Map<*,*>,modifier: Modifier=Modifier) {
-    Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-        NativeText(ui,(row["playCount"] as? String) ?: "--",true,Modifier.height(20.dp),maxLines=1)
-        NativeText(ui,(row["duration"] as? String) ?: "--:--",true,Modifier.height(20.dp),maxLines=1)
+// All visible cells use the host theme read by OnlinePage in this composition.
+private class CatalogStyles(val palette: SaltNativeUi.Palette) {
+    private val main = palette.main().copy(color = Color(palette.text().toULong()))
+    private val sub = palette.sub().copy(color = Color(palette.secondary().toULong()))
+    val author = palette.sub().copy(color = Color(palette.accent().toULong()))
+    val overlay = palette.sub().copy(color = Color.White)
+
+    @Composable
+    fun text(ui: SaltNativeUi, text: String, secondary: Boolean = false, modifier: Modifier = Modifier,
+             maxLines: Int = Int.MAX_VALUE, minLines: Int = 1) {
+        ui.text(text, modifier, if (secondary) sub else main, maxLines, minLines, currentComposer)
     }
 }
 
 @Composable
-private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,memory: PageMemory,card: Boolean,compact: Boolean,mode: CoverMode,middleLabel: String,action: (() -> Unit) -> Unit) {
-    val palette=ui.palette(currentComposer)
+private fun TrackStats(ui: SaltNativeUi,styles: CatalogStyles,row: Map<*,*>,modifier: Modifier=Modifier) {
+    Column(modifier,verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        styles.text(ui,(row["playCount"] as? String) ?: "--",true,Modifier.height(20.dp),maxLines=1)
+        styles.text(ui,(row["duration"] as? String) ?: "--:--",true,Modifier.height(20.dp),maxLines=1)
+    }
+}
+
+@Composable
+private fun CatalogRow(ui: SaltNativeUi,styles: CatalogStyles,platform: AccountPlatform,row: Map<*,*>,memory: PageMemory,card: Boolean,compact: Boolean,mode: CoverMode,middleLabel: String,action: (() -> Unit) -> Unit) {
+    val palette=styles.palette
     val token=row["token"] as String
     val track=row["kind"]=="TRACK"
     val audio=row["audio"]==true
     var menu by remember(platform,token) {mutableStateOf(false)}
-    var playlists by remember(platform,token) {mutableStateOf(ui.desk().savedPlaylists())}
-    var favorites by remember(platform,token) {mutableStateOf(ui.desk().platformPlaylists(token))}
-    LaunchedEffect(menu) {
-        if(menu) {
-            if(track)ui.desk().loadSavedPlaylists()
-            if(row["album"]!=true)ui.desk().loadPlatformPlaylists(token)
-            while(true) {playlists=ui.desk().savedPlaylists();favorites=ui.desk().platformPlaylists(token);delay(100)}
-        }
-    }
     val middle=if(middleLabel=="\u66f4\u65b0\u65f6\u95f4" || middleLabel=="\u53d1\u5e03\u65e5\u671f") (row["updated"] as? String).orEmpty() else (row["collection"] as? String).orEmpty()
     val count=(row["count"] as? Number)?.toLong() ?: -1
-    val title=(row["title"] as String)+if(!track && count>=0) " ($count)" else ""
+    val name = row["title"] as String
+    val title = if (!track && count >= 0) "$name ($count)" else name
     val click={action {if(track) memory.selectedRow=token else {ui.desk().choose(token);memory.localSearch=false;memory.localText=""}}}
     val modifier=Modifier.fillMaxWidth().clip(palette.shape())
         .background(if(memory.selectedRow==token) Color(palette.background().toULong()).copy(alpha=0.65f) else Color.Transparent)
@@ -657,35 +666,46 @@ private fun CatalogRow(ui: SaltNativeUi,platform: AccountPlatform,row: Map<*,*>,
         if(row["author"]==true && label.isNotBlank()) ui.text(label,
             Modifier.height(20.dp).clickable {action {ui.desk().author(token);memory.localSearch=false;memory.localText=""}}
                 .semantics {contentDescription="\u4f5c\u8005\u4e3b\u9875"},
-            palette.sub().copy(color=Color(palette.accent().toULong())),1,1,currentComposer)
-        else NativeText(ui,label,true,Modifier.height(20.dp),maxLines=1)
+            styles.author,1,1,currentComposer)
+        else styles.text(ui,label,true,Modifier.height(20.dp),maxLines=1)
     }
-    Box(Modifier.fillMaxWidth()) {
     if(card) Column(modifier,verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Cover(ui,token,platform,mode,true,if(track) row else null,audio)
-        NativeText(ui,title,modifier=Modifier.fillMaxWidth(),maxLines=2,minLines=2)
+        Cover(ui,styles,token,platform,mode,true,if(track) row else null,audio)
+        styles.text(ui,title,modifier=Modifier.fillMaxWidth(),maxLines=2,minLines=2)
         author()
-        if(track && middleLabel.isNotEmpty() && middle.isNotBlank()) NativeText(ui,middle,true,maxLines=1)
+        if(track && middleLabel.isNotEmpty() && middle.isNotBlank()) styles.text(ui,middle,true,maxLines=1)
     } else Row(modifier,verticalAlignment=Alignment.CenterVertically) {
-        Cover(ui,token,platform,mode,false,null,audio)
+        Cover(ui,styles,token,platform,mode,false,null,audio)
         Column(primaryCell(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            NativeText(ui,title,modifier=Modifier.fillMaxWidth().height(20.dp),maxLines=1)
+            styles.text(ui,title,modifier=Modifier.fillMaxWidth().height(20.dp),maxLines=1)
             author()
-            if(track && compact && middleLabel.isNotEmpty() && middle.isNotBlank()) NativeText(ui,middle,true)
+            if(track && compact && middleLabel.isNotEmpty() && middle.isNotBlank()) styles.text(ui,middle,true)
         }
-        if(track && !compact && middleLabel.isNotEmpty()) NativeText(ui,middle,true,middleCell())
-        if(track) TrackStats(ui,row,Modifier.width(80.dp))
+        if(track && !compact && middleLabel.isNotEmpty()) styles.text(ui,middle,true,middleCell())
+        if(track) TrackStats(ui,styles,row,Modifier.width(80.dp))
     }
-    if(menu && track && row["enabled"]==true) {
-        ui.trackContextMenu(rememberCursorPositionProvider(), {menu=false}, {position ->
-            action {ui.desk().insertRow(token,position)}
-        }, playlists, {playlist -> action {ui.desk().addToPlaylist(token,playlist)}},
-            favorites,{playlist->action {ui.desk().favoriteRow(token,playlist)}}, currentComposer)
-    } else if(menu && !track && row["enabled"]==true) {
-        ui.onlinePlaylistContextMenu(rememberCursorPositionProvider(),{menu=false},
-            {action {ui.desk().playPlaylist(token);memory.localSearch=false;memory.localText=""}},
-            {action {ui.desk().subscribePlaylist(token)}},if(row["album"]==true) null else favorites,currentComposer)
-    }
+    if(menu && row["enabled"]==true) {
+        var playlists by remember(token) { mutableStateOf(ui.desk().savedPlaylists()) }
+        var favorites by remember(token) { mutableStateOf(ui.desk().platformPlaylists(token)) }
+        LaunchedEffect(token) {
+            if(track) ui.desk().loadSavedPlaylists()
+            if(row["album"]!=true) ui.desk().loadPlatformPlaylists(token)
+            while(true) {
+                if(track) playlists=ui.desk().savedPlaylists()
+                if(row["album"]!=true) favorites=ui.desk().platformPlaylists(token)
+                delay(100)
+            }
+        }
+        if(track) {
+            ui.trackContextMenu(rememberCursorPositionProvider(), {menu=false}, {position ->
+                action {ui.desk().insertRow(token,position)}
+            }, playlists, {playlist -> action {ui.desk().addToPlaylist(token,playlist)}},
+                favorites,{playlist->action {ui.desk().favoriteRow(token,playlist)}}, currentComposer)
+        } else {
+            ui.onlinePlaylistContextMenu(rememberCursorPositionProvider(),{menu=false},
+                {action {ui.desk().playPlaylist(token);memory.localSearch=false;memory.localText=""}},
+                {action {ui.desk().subscribePlaylist(token)}},if(row["album"]==true) null else favorites,currentComposer)
+        }
     }
 }
 
@@ -698,6 +718,13 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
     val action: (() -> Unit) -> Unit = { block ->
         try { block() }
         catch (failure: Exception) { ui.desk().error("\u64cd\u4f5c\u672a\u5b8c\u6210\uff08${failure.javaClass.simpleName}\uff09\uff0c\u8bf7\u68c0\u67e5\u6388\u6743\u548c\u9002\u914d\u72b6\u6001\u3002") }
+    }
+    // Publish synchronous list changes in the event that produced them. Polling handles background work.
+    val catalogAction: (() -> Unit) -> Unit = { block ->
+        action {
+            block()
+            state = if (ui.available()) ui.desk().snapshot(platform) else null
+        }
     }
     LaunchedEffect(ui, platform) {
         while (true) {
@@ -719,6 +746,7 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
         onDispose { memory.cookieLogin=false;ui.pageLeft(lease); ui.desk().leave(); ui.releaseCovers() }
     }
     val palette = ui.palette(currentComposer)
+    val styles = remember(palette) { CatalogStyles(palette) }
     val catalog = state?.catalog()?.takeIf { it["platform"] == platform.name }
     val login = state?.login()
     val rows = catalog?.get("items") as? List<*>
@@ -753,7 +781,7 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                 previous=position
                 val layout=listState.layoutInfo
                 if(forward && (layout.visibleItemsInfo.lastOrNull()?.index ?: -1)>=layout.totalItemsCount-3) {
-                    action {ui.desk().loadMore(platform,loadToken)}
+                    catalogAction {ui.desk().loadMore(platform,loadToken)}
                 }
             }
         }
@@ -774,7 +802,7 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
             Column(Modifier.fillMaxWidth().padding(horizontal=if(secondary && ui.nativeSecondaryHeaderAvailable()) 0.dp else 16.dp).padding(bottom=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 CatalogTitle(ui,platform,if(author) (catalog?.get("authorName") as? String).orEmpty() else title,
                     if(folder || author) (catalog?.get("totalCount") as? Number)?.toLong() ?: -1 else -1,
-                    action,memory,(catalog?.get("sort") as? String) ?: "DEFAULT",catalog?.get("back")==true,folder,author,sortAuthor,catalog?.get("canPlayAll")==true)
+                    catalogAction,memory,(catalog?.get("sort") as? String) ?: "DEFAULT",catalog?.get("back")==true,folder,author,sortAuthor,catalog?.get("canPlayAll")==true)
                 if(author) NativeButtons(ui,listOf(
                     NativeButton("\u89c6\u9891",catalog?.get("view")=="AUTHOR_VIDEOS") {action {ui.desk().authorTab(false)}},
                     NativeButton("\u5408\u96c6",catalog?.get("view")=="AUTHOR_COLLECTIONS") {action {ui.desk().authorTab(true)}},
@@ -869,7 +897,7 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.Top) {
                         repeat(groupSize) { column ->
                             val value=rows!![start+column]
-                            Box(Modifier.weight(1f)) {CatalogRow(ui,platform,value as Map<*,*>,memory,memory.layout==ListLayout.CARDS,columns>1 || narrow,coverMode,middleLabel,action)}
+                            Box(Modifier.weight(1f)) {CatalogRow(ui,styles,platform,value as Map<*,*>,memory,memory.layout==ListLayout.CARDS,columns>1 || narrow,coverMode,middleLabel,action)}
                         }
                         repeat(columns-groupSize) {Spacer(Modifier.weight(1f))}
                     }
@@ -884,15 +912,15 @@ private fun OnlinePage(ui: SaltNativeUi, platform: AccountPlatform) {
                 if(infinite && next) item(key="load-more") {
                     PageButton(ui,if(catalog?.get("loadingMore")==true) "\u6b63\u5728\u52a0\u8f7d" else if((catalog?.get("error") as? String).isNullOrEmpty()) "\u52a0\u8f7d\u66f4\u591a" else "\u91cd\u8bd5\u52a0\u8f7d",
                         enabled=catalog?.get("loadingMore")!=true && catalog?.get("loadingAll")!=true,
-                        click={action {ui.desk().loadMore(platform,loadToken)}})
+                        click={catalogAction {ui.desk().loadMore(platform,loadToken)}})
                 }
                 if (!infinite && (previous || next)) item(key = "pagination") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { PageButton(ui, "\u4e0a\u4e00\u9875", enabled = previous && catalog?.get("loaded") == true && catalog["loadingAll"] != true,
-                            click = { action { ui.desk().page(-1) } }) }
+                            click = { catalogAction { ui.desk().page(-1) } }) }
                         NativeText(ui, "$page/${if (total > 0) total.toString() else "?"}", modifier = Modifier.padding(horizontal = 16.dp))
                         Box(Modifier.weight(1f)) { PageButton(ui, "\u4e0b\u4e00\u9875", enabled = next && catalog?.get("loaded") == true && catalog["loadingAll"] != true,
-                            click = { action { ui.desk().page(1) } }) }
+                            click = { catalogAction { ui.desk().page(1) } }) }
                     }
                 }
             }

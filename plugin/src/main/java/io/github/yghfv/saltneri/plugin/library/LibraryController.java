@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.function.*;
 import static io.github.yghfv.saltneri.plugin.library.Catalog.*;
+import static java.util.Map.entry;
 import io.github.yghfv.saltneri.plugin.library.CatalogPaging.Window;
 
 /** In-memory platform-local catalogs; account changes revoke every cached row capability. */
@@ -38,11 +39,15 @@ public final class LibraryController implements AutoCloseable {
         PlatformResolutionController<Query, String, Contents> complete;
         CatalogPageCache cache;
         Query query;
+        // The current window holds page metadata. Rows retain the full visible prefix in order.
         Window visible, delivered;
         int chunks=1,visibleChunks=1;
         boolean appending;
         String loadToken=UUID.randomUUID().toString();
         Contents contents;
+        // Playback always uses the whole order. The displayed subset may change independently.
+        List<Item> playbackOrder;
+        List<Item> filteredItems;
         List<Item> radioPlayback=List.of();
         AccountCredentials account;
         int knownPages;
@@ -56,10 +61,17 @@ public final class LibraryController implements AutoCloseable {
         final Deque<Location> history=new ArrayDeque<>();
         final Map<String, Item> rows = new LinkedHashMap<>();
         // UI polls at 10 Hz. Format rows only when publishing a new catalog window.
-        List<Map<String,Object>> presentedRows=List.of();
+        Map<?,?>[] rowStorage = new Map<?,?>[0];
+        List<Map<?,?>> presentedRows=List.of();
         boolean onlyTracks;
         final LinkedHashMap<String,java.net.URI> resolvedCovers=new LinkedHashMap<>(32,0.75f,true);
         State(AccountPlatform platform) { this.platform = platform; }
+        void clearContents() {
+            complete.invalidate("");
+            contents=null;
+            playbackOrder=null;
+            filteredItems=null;
+        }
     }
     public LibraryController(Function<AccountPlatform, AccountCredentials> accounts, BooleanSupplier authorized,
                              Consumer<OnlinePlaybackController.Target> prepare, Runnable navigation) {
@@ -117,7 +129,7 @@ public final class LibraryController implements AutoCloseable {
             s.chunks=1;s.appending=false;s.playPending=false;s.radioPlayback=List.of();s.preserveWindow=false;s.loadToken=UUID.randomUUID().toString();
             if(s.query==null)continue;
             s.query=at(s.query,1);s.resultPage=1;
-            if(s.contents!=null)rebuild(s);
+            if(s.contents!=null)showPage(s,false);
             else if(!s.fullMode)load(s,s.query);
             else {s.visible=null;s.delivered=null;clearRows(s);}
         }
@@ -172,7 +184,7 @@ public final class LibraryController implements AutoCloseable {
         State s = current(); if (s.query == null) throw new IllegalStateException("No current catalog");
         s.cache.clear();
         s.resolvedCovers.clear();
-        s.loader.invalidate(""); s.complete.invalidate(""); s.contents = null; s.visible = null; s.delivered=null; clearRows(s);
+        s.loader.invalidate(""); s.clearContents(); s.visible = null; s.delivered=null; clearRows(s);
         s.chunks=1;s.appending=false;s.loadToken=UUID.randomUUID().toString();
         s.playPending = false; s.preserveWindow = false; s.error = ""; s.knownPages = 0; s.totalCount = -1;
         s.radioPlayback=List.of();
@@ -181,7 +193,7 @@ public final class LibraryController implements AutoCloseable {
         } else load(s,s.query);
     }
     private void reset(State s) {
-        s.complete.invalidate(""); s.contents = null; s.fullMode = false; s.playPending = false; s.preserveWindow = false;
+        s.clearContents(); s.fullMode = false; s.playPending = false; s.preserveWindow = false;
         s.radioPlayback=List.of();
         s.knownPages = 0; s.totalCount = -1; s.creator = ""; s.filter = ""; s.sort = Sort.DEFAULT; s.error = ""; s.title="";
         s.completedPages=0; s.requestedPages=0;
@@ -211,12 +223,12 @@ public final class LibraryController implements AutoCloseable {
         if (s.visible == null || direction != -1 && direction != 1) throw new IllegalStateException("No current page");
         if (direction == 1 && !s.visible.hasMore() || direction == -1 && s.query.page() == 1) throw new IllegalArgumentException("No more pages");
         Query next = at(s.query,s.query.page()+direction);
-        if (s.fullMode) { s.query = next; rebuild(s); } else load(s,next);
+        if (s.fullMode) { s.query = next; showPage(s,false); } else load(s,next);
     }
     public synchronized void loadMore(AccountPlatform destination,String token) {
         State s=states.get(destination);refresh(s);
         if(pageLimit!=0 || !s.loadToken.equals(token) || s.visible==null || !s.visible.hasMore() || s.appending || s.fullMode && s.contents==null)return;
-        if(s.fullMode) {s.chunks++;rebuild(s,true);}
+        if(s.fullMode) {s.chunks++;showPage(s,true);}
         else {s.appending=true;s.error="";s.loader.start(at(s.query,s.chunks+1),CatalogPaging.CHUNK);}
     }
     public synchronized void choose(String token) {
@@ -232,8 +244,12 @@ public final class LibraryController implements AutoCloseable {
     private void remember(State s) {
         if(s.query==null) return;
         if(s.history.size()>=16) s.history.removeFirst();
+        Window visible=s.visible;
+        if(pageLimit==0 && visible!=null && s.contents==null && s.visibleChunks>1) {
+            visible=new Window(visible.title(),List.copyOf(s.rows.values()),visible.hasMore(),visible.totalPages(),visible.totalCount());
+        }
         s.history.addLast(new Location(s.query,s.creator,s.authorName,s.contents==null?(s.query.reverse()?Sort.REVERSE:s.query.order()):s.sort,
-                s.contents==null?"":s.filter,s.contents,s.visible,s.visibleChunks,pageLimit));
+                s.contents==null?"":s.filter,s.contents,visible,s.visibleChunks,pageLimit));
     }
     public synchronized void author(String token) {
         State s=stateFor(token); if(s==null) throw new IllegalStateException("Stale author"); refresh(s);
@@ -294,75 +310,93 @@ public final class LibraryController implements AutoCloseable {
         if(raw.failed() && s.visible==null && !s.rows.isEmpty())clearRows(s);
         if(s.appending && raw.failed())s.appending=false;
         if (page != null && page != s.delivered) {
-            if (page != null && page.totalPages() > 0 && s.query.page() > page.totalPages()) {
+            if (page.totalPages() > 0 && s.query.page() > page.totalPages()) {
                 // A refreshed catalog can shrink; fetch its last page rather than publishing 2/1.
                 load(s,at(s.query,page.totalPages())); return s.loader.snapshot();
             }
             boolean append=s.appending;
-            boolean retainRows=append || s.visible==null && !s.rows.isEmpty();
+            boolean preview=s.visible==null && !s.rows.isEmpty();
             s.delivered=page;s.appending=false;
-            if(append) {
-                var joined=new ArrayList<>(s.visible.items());joined.addAll(page.items());s.chunks++;
-                s.visible=new Window(page.title(),joined,page.hasMore(),page.totalPages(),page.totalCount());
-            } else s.visible=page;
+            if(append) s.chunks++;
+            s.visible=page;
             s.visibleChunks=s.chunks;
             s.loadToken=UUID.randomUUID().toString();
-            if (page != null) {
-                s.title=page.title();
-                if (page.totalPages() > 0) s.knownPages = page.totalPages();
-                else if (!page.hasMore()) s.knownPages = s.query.page();
-                if (page.totalCount() >= 0) s.totalCount = page.totalCount();
-                publish(s,s.visible.items(),retainRows);
-            }
+            s.title=page.title();
+            if (page.totalPages() > 0) s.knownPages = page.totalPages();
+            else if (!page.hasMore()) s.knownPages = s.query.page();
+            if (page.totalCount() >= 0) s.totalCount = page.totalCount();
+            if(append) publish(s,page.items(),Publication.APPEND);
+            else publish(s,page.items(),preview ? Publication.RECONCILE : Publication.REPLACE);
         }
         return raw;
     }
     private boolean permitted() { try { return authorized.getAsBoolean(); } catch (RuntimeException error) { return false; } }
+    private enum Publication { REPLACE, RECONCILE, APPEND }
     private void publish(State s, List<Item> items) {
-        publish(s,items,false);
+        publish(s,items,Publication.REPLACE);
     }
-    private void publish(State s,List<Item> items,boolean retainPrefix) {
-        var old=retainPrefix?new ArrayList<>(s.rows.entrySet()):List.<Map.Entry<String,Item>>of();
+    private void publish(State s,List<Item> items,Publication mode) {
+        // Only a preview or a switch from remote pages to play-all needs a row-by-row comparison.
+        List<Map.Entry<String,Item>> old=mode==Publication.RECONCILE ? new ArrayList<>(s.rows.entrySet()) : List.of();
         var previous=s.presentedRows;
+        if(mode!=Publication.APPEND) clearRows(s);
         // A pasted space link has no display name until the first audio row or card response arrives.
         if(s.query!=null && s.query.view()==View.AUTHOR_AUDIO && s.authorName.equals("UP "+s.query.owner())) {
             for(Item item:items) if(item.enabled() && !item.subtitle().isBlank() && !item.subtitle().equals("Bilibili")) { s.authorName=item.subtitle(); break; }
         }
-        clearRows(s);int index=0;
-        var presented=new ArrayList<Map<String,Object>>(items.size());
-        boolean onlyTracks=true;
-        for(Item item:items)if(item.enabled()) {
-            if(retainPrefix && index<old.size() && old.get(index).getValue().equals(item)) {
-                var row=old.get(index);s.rows.put(row.getKey(),row.getValue());
-                presented.add(previous.get(index));
+        // Published prefixes are immutable. Only write beyond them, and detach storage on reset.
+        int size=s.presentedRows.size();
+        int required=size+items.size();
+        if(required>s.rowStorage.length) {
+            s.rowStorage=Arrays.copyOf(s.rowStorage,Math.max(required,s.rowStorage.length*2));
+        }
+        boolean onlyTracks=s.rows.isEmpty() || s.onlyTracks;
+        int index=0;
+        for(Item item:items) {
+            if(!item.enabled()) continue;
+            if(index<old.size() && old.get(index).getValue().equals(item)) {
+                var row=old.get(index);
+                s.rows.put(row.getKey(),row.getValue());
+                s.rowStorage[size++]=previous.get(index);
             } else {
-                String token=UUID.randomUUID().toString();s.rows.put(token,item);
-                presented.add(presentRow(s,token,item));
+                String token=UUID.randomUUID().toString();
+                s.rowStorage[size++]=presentRow(s,token,item);
+                s.rows.put(token,item);
             }
             onlyTracks &= item.kind()==Kind.TRACK;
             index++;
         }
-        s.presentedRows=List.copyOf(presented);
-        s.onlyTracks=onlyTracks && !presented.isEmpty();
+        s.presentedRows=Collections.unmodifiableList(Arrays.asList(s.rowStorage).subList(0,size));
+        s.onlyTracks=onlyTracks && size>0;
     }
     private static void clearRows(State s) {
-        s.rows.clear();s.presentedRows=List.of();s.onlyTracks=false;
+        s.rows.clear();
+        s.presentedRows=List.of();
+        s.rowStorage=new Map<?,?>[0];
+        s.onlyTracks=false;
+        s.filteredItems=null;
     }
     private static Map<String,Object> presentRow(State s,String token,Item item) {
-        Map<String,Object> row=new HashMap<>();
-        row.put("token",token); row.put("kind",item.kind().name()); row.put("title",item.title());
-        row.put("album",s.platform==AccountPlatform.NETEASE && item.kind()==Kind.FOLDER && item.target().startsWith("albums/"));
-        row.put("subtitle",item.subtitle().isEmpty() ? (s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_COLLECTIONS || s.query.view()==View.AUTHOR_AUDIO)?s.authorName:s.creator) : item.subtitle());
-        row.put("count",item.count()); row.put("enabled",item.enabled()); row.put("author",s.platform==AccountPlatform.BILIBILI && item.owner()>0);
-        row.put("audio",s.platform==AccountPlatform.BILIBILI && item.kind()==Kind.TRACK && item.target().matches("au[1-9][0-9]{0,18}"));
-        row.put("collection",""); row.put("updated",Catalog.updated(item.updatedAt())); row.put("playCount",Catalog.plays(item.playCount()));
-        row.put("duration",item.kind()==Kind.TRACK?Catalog.duration(item.count()):"");
-        return Map.copyOf(row);
+        boolean track=item.kind()==Kind.TRACK;
+        boolean bili=s.platform==AccountPlatform.BILIBILI;
+        String subtitle=item.subtitle();
+        if(subtitle.isEmpty()) {
+            subtitle=switch(s.query.view()) {
+                case AUTHOR_VIDEOS, AUTHOR_COLLECTIONS, AUTHOR_AUDIO -> s.authorName;
+                default -> s.creator;
+            };
+        }
+        return Map.ofEntries(
+                entry("token",token), entry("kind",item.kind().name()), entry("title",item.title()),
+                entry("album",s.platform==AccountPlatform.NETEASE && item.kind()==Kind.FOLDER && item.target().startsWith("albums/")),
+                entry("subtitle",subtitle), entry("count",item.count()), entry("enabled",item.enabled()),
+                entry("author",bili && item.owner()>0),
+                entry("audio",bili && track && item.target().matches("au[1-9][0-9]{0,18}")),
+                entry("collection",""), entry("updated",Catalog.updated(item.updatedAt())),
+                entry("playCount",Catalog.plays(item.playCount())), entry("duration",track?Catalog.duration(item.count()):""));
     }
-    private List<Item> ordered(State s, boolean filter) {
-        List<Item> items = new ArrayList<>(s.contents.items().stream().map(i->withAuthor(s,i)).toList());
-        if (filter && !s.filter.isBlank()) { String needle=s.filter.toLowerCase(Locale.ROOT); items.removeIf(i -> !(i.title()+" "+i.subtitle()).toLowerCase(Locale.ROOT).contains(needle)); }
-        switch (s.sort) {
+    private static void sortItems(List<Item> items, Sort order) {
+        switch (order) {
             case DEFAULT -> { }
             case REVERSE -> Collections.reverse(items);
             case TITLE -> items.sort(Comparator.comparing(Item::title,String.CASE_INSENSITIVE_ORDER));
@@ -371,22 +405,84 @@ public final class LibraryController implements AutoCloseable {
             // Missing counts (-1) follow real zeroes; stable sort preserves upstream ties.
             case PLAY_COUNT -> items.sort(Comparator.comparingLong(Item::playCount).reversed());
         }
-        return items;
+    }
+    private List<Item> playbackOrder(State s) {
+        if(s.playbackOrder!=null) return s.playbackOrder;
+        var source=s.contents.items();
+        if(s.sort==Sort.DEFAULT && (s.query.view()!=View.COLLECTION || s.creator.isBlank())) {
+            s.playbackOrder=source;
+        } else {
+            var items=new ArrayList<Item>(source.size());
+            for(Item item:source) items.add(withAuthor(s,item));
+            sortItems(items,s.sort);
+            s.playbackOrder=items;
+        }
+        return s.playbackOrder;
+    }
+    private List<Item> filteredItems(State s) {
+        if(s.filter.isEmpty()) return playbackOrder(s);
+        String needle=s.filter.toLowerCase(Locale.ROOT);
+        boolean wholeCharacters=!Character.isLowSurrogate(needle.charAt(0))
+                && !Character.isHighSurrogate(needle.charAt(needle.length()-1));
+        boolean hasOrder=s.playbackOrder!=null;
+        var source=hasOrder ? s.playbackOrder : s.contents.items();
+        var result=new ArrayList<Item>(source.size());
+        var search=new StringBuilder();
+        for(Item raw:source) {
+            var item=hasOrder ? raw : withAuthor(s,raw);
+            if(wholeCharacters && (item.title().contains(needle) || item.subtitle().contains(needle))
+                    || matches(item,needle,search)) result.add(item);
+        }
+        // A new sort with a restrictive filter only needs to order the matching tracks.
+        if(!hasOrder) sortItems(result,s.sort);
+        if(result.size()!=source.size()) return result;
+        if(!hasOrder) s.playbackOrder=result;
+        return s.playbackOrder;
+    }
+    private static boolean matches(Item item, String needle, StringBuilder search) {
+        String title=item.title(), artist=item.subtitle();
+        // Keep the separating space searchable, using one scratch buffer for the entire list.
+        search.setLength(0);
+        search.append(title).append(' ').append(artist);
+        for(int i=0;i<search.length();i++) {
+            char c=search.charAt(i);
+            if(c<128) {
+                if(c>='A' && c<='Z') search.setCharAt(i,(char)(c+'a'-'A'));
+                continue;
+            }
+            if(c>='\u4e00' && c<='\u9fff') continue;
+            // Locale.ROOT handles final sigma, expanding dotted I and supplementary characters.
+            if(c=='\u03a3' || c=='\u0130' || Character.isSurrogate(c))
+                return (title+" "+artist).toLowerCase(Locale.ROOT).contains(needle);
+            search.setCharAt(i,Character.toLowerCase(c));
+        }
+        return search.indexOf(needle)>=0;
     }
     private Item withAuthor(State s,Item item) {
         if(s.platform!=AccountPlatform.BILIBILI || s.query==null || s.query.view()!=View.COLLECTION || !item.subtitle().isBlank() || s.creator.isBlank()) return item;
         return new Item(item.kind(),item.target(),item.title(),s.creator,item.count(),item.enabled(),item.cover(),item.owner(),item.playCount(),item.updatedAt());
     }
     private void rebuild(State s) {
-        rebuild(s,false);
+        s.filteredItems=null;
+        showPage(s,false);
     }
-    private void rebuild(State s,boolean append) {
-        List<Item> items=ordered(s,true);int width=CatalogPaging.width(pageLimit);
-        s.knownPages=Math.max(1,(items.size()+width-1)/width); int page=pageLimit==0?1:Math.min(s.query.page(),s.knownPages);
-        s.query=at(s.query,page); int from=(page-1)*width,to=Math.min(pageLimit==0?s.chunks*width:from+width,items.size());
+    private void showPage(State s,boolean append) {
+        List<Item> items=s.filteredItems==null?filteredItems(s):s.filteredItems;
+        int width=CatalogPaging.width(pageLimit);
+        s.knownPages=Math.max(1,(items.size()+width-1)/width);
+        int page=pageLimit==0?1:Math.min(s.query.page(),s.knownPages);
+        // The first append after play-all can replace a remote window with a different prefix.
+        boolean incremental=append && s.filteredItems!=null;
+        s.query=at(s.query,page);
+        int from=incremental?s.rows.size():(page-1)*width;
+        int to=Math.min(pageLimit==0?s.chunks*width:from+width,items.size());
         s.visible=new Window(s.contents.title(),items.subList(from,to),to<items.size(),s.knownPages,s.contents.items().size());
         s.visibleChunks=s.chunks;
-        s.loadToken=UUID.randomUUID().toString();s.title=s.contents.title(); if(s.totalCount<0) s.totalCount=s.contents.items().size(); publish(s,s.visible.items(),append);
+        s.loadToken=UUID.randomUUID().toString();s.title=s.contents.title();
+        if(s.totalCount<0) s.totalCount=s.contents.items().size();
+        if(incremental) publish(s,s.visible.items(),Publication.APPEND);
+        else publish(s,s.visible.items(),append ? Publication.RECONCILE : Publication.REPLACE);
+        s.filteredItems=items;
     }
     private void requireFolder(State s) {
         refresh(s); if (s.query == null || s.query.view()!=View.FOLDER && s.query.view()!=View.COLLECTION) throw new IllegalStateException("Open a playlist first");
@@ -398,7 +494,7 @@ public final class LibraryController implements AutoCloseable {
     private void complete(State s) {
         s.error="";
         if(!s.fullMode && s.visible!=null && s.query.page()==1 && !s.visible.hasMore()) {
-            var items=new ArrayList<>(s.visible.items().stream().filter(i->i.enabled() && i.kind()==Kind.TRACK).toList());
+            var items=new ArrayList<>(s.rows.values().stream().filter(i->i.kind()==Kind.TRACK).toList());
             if(s.query.reverse()) Collections.reverse(items);
             s.contents=new Contents(s.title,List.copyOf(items));
             s.fullMode=true; return;
@@ -416,14 +512,14 @@ public final class LibraryController implements AutoCloseable {
         if(s.query!=null && (s.query.view()==View.AUTHOR_VIDEOS || s.query.view()==View.AUTHOR_AUDIO)) {
             if(order!=Sort.DEFAULT && order!=Sort.REVERSE && order!=Sort.PLAY_COUNT) throw new IllegalArgumentException("Unsupported author order");
             if(s.sort==order && s.error.isEmpty() && !s.loader.snapshot().failed()) return;
-            s.complete.invalidate("");s.contents=null;s.fullMode=false;s.playPending=false;s.preserveWindow=false;
+            s.clearContents();s.fullMode=false;s.playPending=false;s.preserveWindow=false;
             s.sort=order;
             load(s,new Query(s.platform,s.query.view(),0,1,s.query.owner(),"",order==Sort.REVERSE,order==Sort.PLAY_COUNT?order:Sort.DEFAULT));
             return;
         }
         requireFolder(s);
         if(s.sort==order && s.error.isEmpty() && !s.complete.snapshot().failed()) return;
-        s.sort=order;s.preserveWindow=false;s.resultPage=1;
+        s.sort=order;s.playbackOrder=null;s.preserveWindow=false;s.resultPage=1;
         s.chunks=1;
         if(s.platform==AccountPlatform.BILIBILI && s.query.view()==View.COLLECTION && s.contents==null && s.filter.isEmpty()
                 && (order==Sort.DEFAULT || order==Sort.REVERSE)) {
@@ -452,9 +548,15 @@ public final class LibraryController implements AutoCloseable {
         if(!radio && s.contents==null) return null; s.playPending=false;
         if(accounts.apply(s.platform)!=s.account || s.account!=null && !s.account.isActive()) { invalidate(s); return null; }
         // Play means the whole collection in the selected order, not only the current page/filter.
-        List<Item> items=radio?s.radioPlayback:ordered(s,false);s.radioPlayback=List.of();
+        List<Item> items=radio?s.radioPlayback:playbackOrder(s);s.radioPlayback=List.of();
         if(items.isEmpty()) { s.error="\u5408\u96c6\u4e2d\u6ca1\u6709\u53ef\u64ad\u653e\u5185\u5bb9"; return null; }
-        return new Playlist(s.platform,items,s.account);
+        var playlist=new Playlist(s.platform,items,s.account);
+        if(!radio) {
+            // Freeze the order once at the handoff to the playback worker.
+            s.playbackOrder=playlist.items();
+            if(s.filteredItems==items) s.filteredItems=playlist.items();
+        }
+        return playlist;
     }
     public synchronized Map<String,Object> snapshot(AccountPlatform p) { platform=p; return snapshot(); }
     public synchronized Map<String,Object> snapshot() {

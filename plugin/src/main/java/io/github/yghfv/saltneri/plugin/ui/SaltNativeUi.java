@@ -448,14 +448,17 @@ public final class SaltNativeUi implements AutoCloseable {
     }
     public Thumbnail thumbnail(byte[] png) {
         org.jetbrains.skia.Bitmap bitmap = new org.jetbrains.skia.Bitmap();
-        try (org.jetbrains.skia.Image image = org.jetbrains.skia.Image.Companion.makeFromEncoded(png)) {
-            int width = image.getWidth(), height = image.getHeight();
+        try (var data = org.jetbrains.skia.Data.Companion.makeFromBytes(png, 0, png.length);
+             var codec = org.jetbrains.skia.Codec.Companion.makeFromData(data)) {
+            int width = codec.getWidth(), height = codec.getHeight();
             if (width < 1 || height < 1 || width > CoverLoader.LIST_EDGE || height > CoverLoader.LIST_EDGE
-                    || !bitmap.allocN32Pixels(width, height, false) || !image.readPixels(bitmap)) {
+                    || !bitmap.allocN32Pixels(width, height, false)) {
                 throw new IllegalArgumentException("Invalid thumbnail");
             }
+            codec.readPixels(bitmap);
+            bitmap.setImmutable();
             return new Thumbnail(androidx.compose.ui.graphics.SkiaImageAsset_skikoKt.asComposeImageBitmap(bitmap), bitmap);
-        } catch (RuntimeException error) { bitmap.close(); throw error; }
+        } catch (RuntimeException | Error error) { bitmap.close(); throw error; }
     }
     public ProvidableCompositionLocal<Object> styleLocal() { return styleLocal; }
     public Object readSidebarStyle(Composer composer) { return composer.consume(styleLocal); }
